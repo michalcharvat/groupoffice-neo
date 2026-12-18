@@ -11,16 +11,16 @@ const t = translator('community', 'marketplaceserver');
  *
  *     {module: BranchChips, name: 'settings.supportedGoBranches', labelText: t('Supported Group-Office branches')}
  *
- * @class GO.marketplaceserver.form.BranchChips
+ * @class GO.community.marketplaceserver.form.BranchChips
  * @extends GO.form.ChipsField
  */
 class BranchChips extends ChipsField {
     static config = {
         /**
-         * @member {String} className='GO.marketplaceserver.form.BranchChips'
+         * @member {String} className='GO.community.marketplaceserver.form.BranchChips'
          * @protected
          */
-        className    : 'GO.marketplaceserver.form.BranchChips',
+        className    : 'GO.community.marketplaceserver.form.BranchChips',
         labelPosition: 'inline',
         placeholder  : t('Type a branch and press Enter, e.g. 6.8')
     }

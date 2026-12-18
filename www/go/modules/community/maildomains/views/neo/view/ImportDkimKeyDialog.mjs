@@ -16,7 +16,7 @@ import {t}           from './util.mjs';
  */
 class ImportDkimKeyDialog extends Window {
     static config = {
-        className   : 'GO.maildomains.view.ImportDkimKeyDialog',
+        className   : 'GO.community.maildomains.view.ImportDkimKeyDialog',
         cls         : ['go-md-dkim-import'],
         modal       : true,
         headerConfig: headerTools('close'),

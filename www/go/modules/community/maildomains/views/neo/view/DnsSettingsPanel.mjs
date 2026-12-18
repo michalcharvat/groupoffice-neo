@@ -26,7 +26,7 @@ import {moduleSettings, statusIcon, t} from './util.mjs';
  */
 class DnsSettingsPanel extends Container {
     static config = {
-        className: 'GO.maildomains.view.DnsSettingsPanel',
+        className: 'GO.community.maildomains.view.DnsSettingsPanel',
         baseCls  : ['go-md-dns', 'neo-container'],
         layout   : {ntype: 'vbox', align: 'stretch'},
         items    : [{

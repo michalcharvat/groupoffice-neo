@@ -83,7 +83,7 @@ test('ActiveSync devices: find, show, edit, resync and delete a device', async (
 	// Edit: allow the device to connect and add a comment
 	await page.locator('#' + await component(app, {reference: 'editButton'}, {rootId: detailId})).click();
 
-	const dialogId  = await component(app, {className: 'GO.zpushadmin.view.DeviceDialog'}),
+	const dialogId  = await component(app, {className: 'GO.legacy.zpushadmin.view.DeviceDialog'}),
 		  connectId = await component(app, {name: 'can_connect'}, {rootId: dialogId}),
 		  commentId = await component(app, {name: 'comment'}, {rootId: dialogId});
 

@@ -18,11 +18,11 @@ const text = ({value}) => escapeHtml(value ?? '');
  * Name, group and the default mark; the search field filters the names. A double click or Ok picks
  * the template; the buttons store the selected (or else the current) template as the default.
  *
- *     TemplatePickerDialog.open({appName, windowId, composer}) // composer: GO.email.composer.ComposerWindow
+ *     TemplatePickerDialog.open({appName, windowId, composer}) // composer: GO.legacy.email.composer.ComposerWindow
  */
 class TemplatePickerDialog extends Window {
     static config = {
-        className   : 'GO.email.composer.TemplatePickerDialog',
+        className   : 'GO.legacy.email.composer.TemplatePickerDialog',
         cls         : ['go-email-template-picker'],
         modal       : true,
         resizable   : true,

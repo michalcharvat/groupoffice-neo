@@ -22,7 +22,7 @@ const PASSWORD_REQUIRED = 4011;
 const hasCert = alias => !!alias?.has_smime_cert;
 
 /**
- * @param {GO.email.composer.ComposerWindow} composer
+ * @param {GO.legacy.email.composer.ComposerWindow} composer
  * @returns {{sign: Boolean, encrypt: Boolean}}
  */
 function state(composer) {
@@ -31,7 +31,7 @@ function state(composer) {
 
 /**
  * The From changed or a message loaded: what the alias allows (ExtJS checkSmimeSupport)
- * @param {GO.email.composer.ComposerWindow} composer
+ * @param {GO.legacy.email.composer.ComposerWindow} composer
  * @param {Object|null} alias
  */
 function applyAlias(composer, alias) {
@@ -43,7 +43,7 @@ function applyAlias(composer, alias) {
 
 /**
  * Asks the certificate password until it is correct (null: cancelled)
- * @param {GO.email.composer.ComposerWindow} composer
+ * @param {GO.legacy.email.composer.ComposerWindow} composer
  * @param {Number} accountId
  * @returns {Promise<Boolean>} the server has the password
  */

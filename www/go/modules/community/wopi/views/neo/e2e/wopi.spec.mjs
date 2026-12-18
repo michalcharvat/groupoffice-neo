@@ -9,7 +9,7 @@ test('wopi: the services card, the service dialog and its alternative WOPI clien
 
 	const app      = await neuralLink.connectToApp('go'),
 		  dialogId = await openSystemSettings(app, 'wopi'),
-		  panelId  = await component(app, {className: 'GO.wopi.view.SystemSettingsPanel'}, {rootId: dialogId}),
+		  panelId  = await component(app, {className: 'GO.community.wopi.view.SystemSettingsPanel'}, {rootId: dialogId}),
 		  [[, {ids: before}]] = await jmap(page, [['WopiService/query', {}, 'q']]);
 
 	// the card lists the services: name, type, URL
@@ -17,7 +17,7 @@ test('wopi: the services card, the service dialog and its alternative WOPI clien
 	await expect(page.locator('#' + panelId)).toContainText('URL');
 
 	await page.locator('#' + await component(app, {reference: 'addButton'}, {rootId: panelId})).click();
-	const serviceId = await component(app, {className: 'GO.wopi.view.ServiceDialog'}),
+	const serviceId = await component(app, {className: 'GO.community.wopi.view.ServiceDialog'}),
 		  urlId     = await component(app, {name: 'url'}, {rootId: serviceId}),
 		  altId     = await component(app, {reference: 'wopiClientUri'}, {rootId: serviceId}),
 		  [, [, {list: [core]}]] = await jmap(page, [['Module/query', {filter: {package: 'core', name: 'core'}}, 'q'],
@@ -37,7 +37,7 @@ test('wopi: the services card, the service dialog and its alternative WOPI clien
 	await until(async () => (await app.getComponent(urlId, ['value'])).value === 'http://localhost/no-wopi-here', 'the typed URL');
 	await page.locator('#' + serviceId).getByRole('button', {name: 'Save'}).click();
 	await until(async () => /WOPI/i.test(String((await app.getComponent(urlId, ['error'])).error || '')), 'the URL refused');
-	expect((await app.queryComponent({className: 'GO.wopi.view.ServiceDialog'}, ['mounted'])).some(c => c.properties.mounted)).toBe(true);
+	expect((await app.queryComponent({className: 'GO.community.wopi.view.ServiceDialog'}, ['mounted'])).some(c => c.properties.mounted)).toBe(true);
 	const [[, {ids: after}]] = await jmap(page, [['WopiService/query', {}, 'q']]);
 	expect(after).toEqual(before);
 

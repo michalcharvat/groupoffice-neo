@@ -188,7 +188,7 @@ test('tasks west: create, edit, unsubscribe, subscribe and delete a list; add, e
 		// row 17: ⋮ → Create task list..., the new list is listed (push)
 		await menuButton.click();
 		await menuItem('Create task list').click();
-		await saveDialog('GO.tasks.TaskListDialog', T('new'));
+		await saveDialog('GO.community.tasks.TaskListDialog', T('new'));
 		await expect(checkRow(page, listId, T('new'))).toBeVisible({timeout: 20000});
 		const [[, {ids: [newId]}]] = await jmap(page, [['TaskList/query', {filter: {text: T('new')}}, 'q']]),
 			  [[, {list: [created]}]] = await jmap(page, [['TaskList/get', {ids: [newId], properties: ['role', 'name']}, 'g']]);
@@ -196,7 +196,7 @@ test('tasks west: create, edit, unsubscribe, subscribe and delete a list; add, e
 
 		// row 18: ⋮ Edit renames it
 		await (await rowMenuItem(page, listId, T('new'), 'Edit')).click();
-		await saveDialog('GO.tasks.TaskListDialog', T('renamed'));
+		await saveDialog('GO.community.tasks.TaskListDialog', T('renamed'));
 		await expect(checkRow(page, listId, T('renamed'))).toBeVisible({timeout: 20000});
 
 		// row 19: ⋮ Unsubscribe takes it out of the west
@@ -206,7 +206,7 @@ test('tasks west: create, edit, unsubscribe, subscribe and delete a list; add, e
 		// row 20: ⋮ → Subscribe to task list...: the list among the unsubscribed ones, its Subscribe button
 		await menuButton.click();
 		await menuItem('Subscribe to task list').click();
-		const subId = await component(app, {className: 'GO.tasks.SubscribeDialog'}),
+		const subId = await component(app, {className: 'GO.community.tasks.SubscribeDialog'}),
 			  subRow = page.locator(`#${subId} .neo-list-item`, {hasText: T('renamed')});
 		await expect(subRow).toBeVisible({timeout: 20000});
 		await subRow.locator('.go-tasks-subscribe-button').click();
@@ -224,14 +224,14 @@ test('tasks west: create, edit, unsubscribe, subscribe and delete a list; add, e
 
 		// row 28: + of Categories adds the user's own category
 		await page.locator(`#${viewId} .neo-toolbar`, {has: page.locator('h3', {hasText: /^Categories$/})}).locator('button').click();
-		await saveDialog('GO.tasks.CategoryDialog', T('cat'));
+		await saveDialog('GO.community.tasks.CategoryDialog', T('cat'));
 		await expect(checkRow(page, catId, T('cat'))).toBeVisible({timeout: 60000});
 		const newCat = (await records(app, catId)).find(c => c.name === T('cat'));
 		expect(String(newCat.ownerId), 'the own category').toBe(await userId(page));
 
 		// row 29: ⋮ Edit renames, ⋮ Delete asks and deletes
 		await (await rowMenuItem(page, catId, T('cat'), 'Edit')).click();
-		await saveDialog('GO.tasks.CategoryDialog', T('cat 2'));
+		await saveDialog('GO.community.tasks.CategoryDialog', T('cat 2'));
 		await expect(checkRow(page, catId, T('cat 2'))).toBeVisible({timeout: 20000});
 		await (await rowMenuItem(page, catId, T('cat 2'), 'Delete')).click();
 		await clickYes(page, app);

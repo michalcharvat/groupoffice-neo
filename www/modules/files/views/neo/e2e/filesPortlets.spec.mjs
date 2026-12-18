@@ -25,7 +25,7 @@ test('portlets: recent files, expired files and Show folder', async ({browser, n
 
 		const viewId = await openModule(app, 'summary'),
 			  addId  = await component(app, {reference: 'addButton'}, {rootId: viewId}),
-			  portletsOf = async id => (await app.queryComponent({className: 'GO.summary.Portlet'}, ['portlet.id']))
+			  portletsOf = async id => (await app.queryComponent({className: 'GO.legacy.summary.Portlet'}, ['portlet.id']))
 				  .filter(c => c.properties['portlet.id'] === id).map(c => c.id),
 			  add = async (id, title) => {
 				  const before = await portletsOf(id);
@@ -40,12 +40,12 @@ test('portlets: recent files, expired files and Show folder', async ({browser, n
 
 		// recent files: the file just uploaded, a double click opens it in Files
 		const recentId = await add('portlet-files', 'Files modified in the past 7 days'),
-			  recentGrid = await component(app, {className: 'GO.files.view.RecentFilesPortlet'}, {rootId: recentId});
+			  recentGrid = await component(app, {className: 'GO.legacy.files.view.RecentFilesPortlet'}, {rootId: recentId});
 		await until(async () => (await records(app, recentGrid)).some(r => String(r.id) === recent), 'recent.txt in the recent files');
 
 		// expired files: the file whose content expired
 		const expiredId = await add('portlet-expired-files', 'Expired files'),
-			  expiredGrid = await component(app, {className: 'GO.files.view.ExpiredFilesPortlet'}, {rootId: expiredId});
+			  expiredGrid = await component(app, {className: 'GO.legacy.files.view.ExpiredFilesPortlet'}, {rootId: expiredId});
 		await until(async () => (await records(app, expiredGrid)).some(r => String(r.id) === expired), 'expired.txt in the expired files');
 		expect((await records(app, expiredGrid)).some(r => String(r.id) === recent)).toBe(false);
 
@@ -53,8 +53,8 @@ test('portlets: recent files, expired files and Show folder', async ({browser, n
 		const folderId = await add('portlet-folder-browser', 'Show folder');
 		await expect(page.locator('#' + folderId)).toContainText('Choose a folder in the settings');
 		await page.locator(`#${folderId} .go-portlet-header`).getByRole('button', {name: 'Settings'}).click();
-		const pickId = await component(app, {className: 'GO.files.view.SelectFolderDialog'}),
-			  treeId = await component(app, {className: 'GO.files.view.TreePanel'}, {rootId: pickId}),
+		const pickId = await component(app, {className: 'GO.legacy.files.view.SelectFolderDialog'}),
+			  treeId = await component(app, {className: 'GO.legacy.files.view.TreePanel'}, {rootId: pickId}),
 			  okId   = await component(app, {reference: 'okButton'}, {rootId: pickId});
 		expect((await app.getComponent(okId, ['disabled'])).disabled).toBe(true);
 		await app.callMethod(treeId, 'reveal', [work.id]);
@@ -63,13 +63,13 @@ test('portlets: recent files, expired files and Show folder', async ({browser, n
 		await page.locator('#' + okId).click();
 
 		// a tab per subfolder, the first one listed; the title names the folder
-		const browser1 = await component(app, {className: 'GO.files.view.FolderBrowserPortlet'}, {rootId: folderId});
+		const browser1 = await component(app, {className: 'GO.legacy.files.view.FolderBrowserPortlet'}, {rootId: folderId});
 		await expect(page.locator('#' + folderId)).toContainText('Folder: ');
 		await expect(page.locator('#' + folderId)).toContainText(work.name);
 		await expect(page.locator(`#${browser1} .neo-tab-header-button`, {hasText: 'Alpha'})).toBeVisible();
 		await page.locator(`#${browser1} .neo-tab-header-button`, {hasText: 'Beta'}).click();
 		const betaGrid = await until(async () => {
-			const grids = (await app.queryComponent({className: 'GO.files.view.FileListPortlet'}, ['folderId', 'mounted']))
+			const grids = (await app.queryComponent({className: 'GO.legacy.files.view.FileListPortlet'}, ['folderId', 'mounted']))
 				.filter(c => String(c.properties.folderId) === String(bId) && c.properties.mounted);
 			return grids[0]?.id
 		}, 'the Beta tab');
@@ -82,7 +82,7 @@ test('portlets: recent files, expired files and Show folder', async ({browser, n
 		expect(aId).toBeTruthy();
 	} finally {
 		// back to the start page (a folder picker left open would block it), close what the test added
-		for (const {id} of await app.queryComponent({className: 'GO.files.view.SelectFolderDialog'}, ['mounted'])) {
+		for (const {id} of await app.queryComponent({className: 'GO.legacy.files.view.SelectFolderDialog'}, ['mounted'])) {
 			await app.callMethod(id, 'close').catch(() => {})
 		}
 		await openModule(app, 'summary').catch(() => null);

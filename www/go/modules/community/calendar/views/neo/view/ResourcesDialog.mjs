@@ -28,7 +28,7 @@ const t = translator('community', 'calendar');
  */
 class ResourcesDialog extends Window {
     static config = {
-        className   : 'GO.calendar.ResourcesDialog',
+        className   : 'GO.community.calendar.ResourcesDialog',
         cls         : ['go-cal-resources-dialog'],
         modal       : true,
         resizable   : true,

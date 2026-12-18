@@ -10,7 +10,7 @@ const t = translator('community', 'history');
  */
 class SystemSettingsPanel extends SettingsPanel {
     static config = {
-        className    : 'GO.history.view.SystemSettingsPanel',
+        className    : 'GO.community.history.view.SystemSettingsPanel',
         modulePackage: 'community',
         moduleName   : 'history'
     }

@@ -10,7 +10,7 @@ const t = translator('community', 'dokuwiki');
  */
 class SystemSettingsPanel extends SettingsPanel {
     static config = {
-        className    : 'GO.dokuwiki.view.SystemSettingsPanel',
+        className    : 'GO.community.dokuwiki.view.SystemSettingsPanel',
         modulePackage: 'community',
         moduleName   : 'dokuwiki',
         // the title names the module in the header

@@ -19,12 +19,12 @@ const t = translator('community', 'marketplace');
  *     Neo.create(RepositoryDialog, {appName, windowId});              // new
  *     Neo.create(RepositoryDialog, {appName, windowId, entityId: 3}); // edit
  *
- * @class GO.marketplace.view.RepositoryDialog
+ * @class GO.community.marketplace.view.RepositoryDialog
  * @extends GO.form.Dialog
  */
 class RepositoryDialog extends Dialog {
     static config = {
-        className   : 'GO.marketplace.view.RepositoryDialog',
+        className   : 'GO.community.marketplace.view.RepositoryDialog',
         entityName  : 'MarketplaceRepository',
         properties  : ['id', 'name', 'url', 'keyMismatch'],
         title       : t('Repository'),

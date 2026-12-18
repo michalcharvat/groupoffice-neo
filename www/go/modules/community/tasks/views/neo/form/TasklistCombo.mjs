@@ -13,16 +13,16 @@ const t = translator('community', 'tasks');
  *     {module: TasklistCombo, required: true}
  *     {module: TasklistCombo, name: 'tasksSettings.defaultTasklistId', labelText: t('Default list')}
  *
- * @class GO.tasks.form.TasklistCombo
+ * @class GO.community.tasks.form.TasklistCombo
  * @extends GO.form.ComboBox
  */
 class TasklistCombo extends ComboBox {
     static config = {
         /**
-         * @member {String} className='GO.tasks.form.TasklistCombo'
+         * @member {String} className='GO.community.tasks.form.TasklistCombo'
          * @protected
          */
-        className    : 'GO.tasks.form.TasklistCombo',
+        className    : 'GO.community.tasks.form.TasklistCombo',
         selectOnFocus: true,
         entity       : 'TaskList',
         name         : 'tasklistId',

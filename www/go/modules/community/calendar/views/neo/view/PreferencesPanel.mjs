@@ -19,7 +19,7 @@ const select = (name, labelText, options, hint) => ({module: SelectField, name: 
  */
 class PreferencesPanel extends Container {
     static config = {
-        className: 'GO.calendar.PreferencesPanel',
+        className: 'GO.community.calendar.PreferencesPanel',
         baseCls  : ['go-cal-preferences', 'neo-container'],
         layout   : {ntype: 'vbox', align: 'stretch'}
     }

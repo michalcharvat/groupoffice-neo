@@ -18,18 +18,18 @@ const TYPE_BUTTONS = [['typeAll', null, () => coreT('All')], ['typeModule', 'mod
 /**
  * @summary The Products tab (classic ProductGrid): the catalog sorted by sort order, a type filter (All / Modules /
  * Collections, one pressed at a time), search, Add, double click / row ⋮ Edit and Delete
- * (GO.marketplaceserver.view.ProductDialog). A product whose "available until" day is over shows that date red.
+ * (GO.community.marketplaceserver.view.ProductDialog). A product whose "available until" day is over shows that date red.
  * Loads when the main view asks (load()).
- * @class GO.marketplaceserver.view.ProductGrid
+ * @class GO.community.marketplaceserver.view.ProductGrid
  * @extends GO.grid.EntityList
  */
 class ProductGrid extends EntityList {
     static config = {
         /**
-         * @member {String} className='GO.marketplaceserver.view.ProductGrid'
+         * @member {String} className='GO.community.marketplaceserver.view.ProductGrid'
          * @protected
          */
-        className: 'GO.marketplaceserver.view.ProductGrid',
+        className: 'GO.community.marketplaceserver.view.ProductGrid',
         mayAdd   : true
     }
 

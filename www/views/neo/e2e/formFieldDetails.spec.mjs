@@ -24,7 +24,7 @@ test('PasswordGeneratorField trigger tooltip, GroupCombo and SelectCountry place
 	await app.callMethod(viewId, 'initialLoad.then');
 	await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
 
-	const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
 		  tabId    = await component(app, {reference: 'generalTab'}, {rootId: dialogId});
 
 	try {

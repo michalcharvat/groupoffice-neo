@@ -133,7 +133,7 @@ test('history: the System settings card saves how many days entries are kept', a
 		const app      = await neuralLink.connectToApp('go'),
 			  dialogId = await openSystemSettings(app),
 			  saveId   = await settingsReady(app, dialogId, 90000),
-			  panelId  = await openCard(page, app, dialogId, 'History', 'GO.history.view.SystemSettingsPanel'),
+			  panelId  = await openCard(page, app, dialogId, 'History', 'GO.community.history.view.SystemSettingsPanel'),
 			  input    = page.locator(`#${await component(app, {name: 'settings.deleteAfterDays'}, {rootId: panelId})} input`);
 
 		// loaded from the server

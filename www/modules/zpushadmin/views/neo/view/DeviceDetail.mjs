@@ -28,17 +28,17 @@ export function decodeRecord(data) {
 }
 
 /**
- * @summary Right pane of GO.zpushadmin.view.Main on GO.detail.Panel (classic DevicePanel): the device's details
+ * @summary Right pane of GO.legacy.zpushadmin.view.Main on GO.detail.Panel (classic DevicePanel): the device's details
  * from Z-Push (zpushadmin/device/display). Toolbar: Resync (zpushadmin/admin/resyncDevice), Refresh, Edit, ⋮ Print.
  * Devices are no JMAP entity: no links, no standard cards, no push; deleting is the grid's.
  *
  * Events: edit {record} (GO.detail.Panel; Main opens the device dialog)
- * @class GO.zpushadmin.view.DeviceDetail
+ * @class GO.legacy.zpushadmin.view.DeviceDetail
  * @extends GO.detail.Panel
  */
 class DeviceDetail extends Panel {
     static config = {
-        className: 'GO.zpushadmin.view.DeviceDetail',
+        className: 'GO.legacy.zpushadmin.view.DeviceDetail',
         hasLinks : false
     }
 

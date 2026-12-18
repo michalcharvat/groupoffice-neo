@@ -6,20 +6,20 @@ Ported by component (reference: `community/notes/views/neo/PORTING.md`). The mod
 | 6.8 ExtJS (`views/extjs3`) | neo (`views/neo`) | Used by (neo) |
 |---|---|---|
 | `Module.js` (register, entity relations) | `Index.mjs` (`ModuleRegistry.register`, `relations.register` per entity) | |
-| `MainPanel.js` (ModulePanel + TabPanel, manager-only tabs) | `view/Main.mjs` `GO.marketplaceserver.view.Main` (TabContainer, a tab loads when first opened) | route `#marketplaceserver` |
+| `MainPanel.js` (ModulePanel + TabPanel, manager-only tabs) | `view/Main.mjs` `GO.community.marketplaceserver.view.Main` (TabContainer, a tab loads when first opened) | route `#marketplaceserver` |
 | `ProductGrid.js` | `view/ProductGrid.mjs` (`GO.grid.EntityList`: type buttons, search, Add, row ⋮) | Products tab |
 | `ProductDialog.js` | `view/ProductDialog.mjs` (`GO.form.Dialog`) | ProductGrid |
 | `ReleaseGrid.js` | `view/ReleaseGrid.mjs` (`GO.grid.EntityList`: latest toggle, ⋮ Release new version) | Releases tab |
 | `ReleaseDialog.js` (FileField + drop zone) | `view/ReleaseDialog.mjs` + `form/PackageField.mjs` (`GO.form.BlobField` submitting the blob id) | ReleaseGrid |
 | `CustomerGrid.js` (account actions, Issue token window) | `view/CustomerGrid.mjs` (token shown in a `ConfirmDialog.alert`) | Customers tab |
 | `CustomerDialog.js` | `view/CustomerDialog.mjs` (user: core `PrincipalCombo` of Users) | CustomerGrid |
-| `CustomerCombo.js` | `form/CustomerCombo.mjs` `GO.marketplaceserver.form.CustomerCombo` (`GO.form.ComboBox`, server `displayName`) | ActivityPanel |
-| product combos inline in `ReleaseDialog.js` / `EntitlementDialog.js` | `form/ProductCombo.mjs` `GO.marketplaceserver.form.ProductCombo` | ReleaseDialog (`type: module`), EntitlementDialog |
+| `CustomerCombo.js` | `form/CustomerCombo.mjs` `GO.community.marketplaceserver.form.CustomerCombo` (`GO.form.ComboBox`, server `displayName`) | ActivityPanel |
+| product combos inline in `ReleaseDialog.js` / `EntitlementDialog.js` | `form/ProductCombo.mjs` `GO.community.marketplaceserver.form.ProductCombo` | ReleaseDialog (`type: module`), EntitlementDialog |
 | `EntitlementPanel.js` (border: customers west, grants center) | `view/EntitlementPanel.mjs` (`GO.modules.ModulePanel`, no east) | Entitlements tab |
 | `EntitlementGrid.js` (panel mode) | `view/EntitlementGrid.mjs` (`GO.grid.EntityList`) | EntitlementPanel |
 | `EntitlementDialog.js` | `view/EntitlementDialog.mjs` | EntitlementGrid |
 | `ActivityPanel.js` + `ActivityGrid.js` | `view/ActivityPanel.mjs` (`GO.modules.ModulePanel`: west period / customer / event types, center an `EntityList`) | Activity tab |
-| `BranchChips.js` | `form/BranchChips.mjs` `GO.marketplaceserver.form.BranchChips` (`GO.form.ChipsField`, value = comma string) | SettingsPanel |
+| `BranchChips.js` | `form/BranchChips.mjs` `GO.community.marketplaceserver.form.BranchChips` (`GO.form.ChipsField`, value = comma string) | SettingsPanel |
 | `SettingsPanel.js` (go.systemsettings.Panel as a module tab) | `view/SettingsPanel.mjs` (`GO.systemsettings.Panel` with its own Save) | Settings tab |
 | store `fields` per grid | `model/models.mjs` | grids |
 | labels, status, branch list, title | `marketplaceserverRules.mjs` (node tests in `tests/`) | |

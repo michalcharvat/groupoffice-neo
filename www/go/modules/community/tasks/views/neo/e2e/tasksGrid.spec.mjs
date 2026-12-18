@@ -61,7 +61,7 @@ test('tasks grid: check column, row → detail and route, double click edits, Ad
 
 		// row 36: a double click edits it
 		await taskRow(page, gridId, T('one')).locator('[role=gridcell]').nth(2).dblclick();
-		let dialogId = await component(app, {className: 'GO.tasks.TaskDialog'});
+		let dialogId = await component(app, {className: 'GO.community.tasks.TaskDialog'});
 		const titleField = await component(app, {name: 'title'}, {rootId: dialogId});
 		await until(async () => (await app.getComponent(titleField, ['value'])).value === T('one'), 'the task in the dialog');
 		await app.callMethod(dialogId, 'close');
@@ -70,7 +70,7 @@ test('tasks grid: check column, row → detail and route, double click edits, Ad
 		// rows 39, 40: Add with list B checked: list B and today as start and due; the saved task is selected and shown
 		await checkOnly(page, app, listId, [T('B')]);
 		await page.locator('#' + newId).click();
-		dialogId = await component(app, {className: 'GO.tasks.TaskDialog'});
+		dialogId = await component(app, {className: 'GO.community.tasks.TaskDialog'});
 		const listCombo = await component(app, {reference: 'tasklistId'}, {rootId: dialogId}),
 			  startId   = await component(app, {reference: 'start'}, {rootId: dialogId}),
 			  dueId     = await component(app, {reference: 'due'}, {rootId: dialogId}),
@@ -117,7 +117,7 @@ test('tasks grid: the multi select toolbar merges and deletes the selected tasks
 		await expect(toolbar).toBeVisible();
 		await toolbar.getByRole('button', {name: 'Merge'}).click();
 		await clickYes(page, app);
-		const dialogId = await component(app, {className: 'GO.tasks.TaskDialog'});
+		const dialogId = await component(app, {className: 'GO.community.tasks.TaskDialog'});
 		await until(async () => String((await app.getComponent(dialogId, ['form.currentId']))['form.currentId']) === m1, 'the merged task m1 in the dialog');
 		await app.callMethod(dialogId, 'close');
 		await untilGone(app, dialogId, 'the dialog to close');
@@ -210,7 +210,7 @@ test('tasks grid: export and import from the ⋮ menu', async ({neuralLink, page
 		// its task to the list
 		await more.click();
 		await menu.filter({hasText: 'Import'}).click();
-		const dialogId = await component(app, {className: 'GO.tasks.ImportTaskDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.tasks.ImportTaskDialog'}),
 			  comboId  = await component(app, {reference: 'tasklistId'}, {rootId: dialogId}),
 			  idFromId = await component(app, {reference: 'idFromFile'}, {rootId: dialogId});
 		await until(async () => String(await app.callMethod(comboId, 'getSubmitValue')) === list, 'the checked list preset');

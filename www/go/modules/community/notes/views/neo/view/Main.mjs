@@ -49,7 +49,7 @@ const mayChangeNoteBooks = () => !!client.session?.capabilities?.['go:community:
  */
 class Main extends ModulePanel {
     static config = {
-        className: 'GO.notes.view.Main',
+        className: 'GO.community.notes.view.Main',
         cls      : ['go-notes'],
         // GOUI's id: the panel widths are shared with the GOUI notes module
         stateName: 'notes',

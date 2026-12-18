@@ -49,7 +49,7 @@ test('task detail: the card, the status chip, Continue task and ⋮ Delete', asy
 
 	// row 57: Continue task: tomorrow 08:00 preset; saving sets due, an alert at that time, progress and a comment
 	await page.locator('#' + detailId).getByRole('button', {name: 'Continue task'}).click();
-	const dialogId = await component(app, {className: 'GO.tasks.ContinueTaskDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.tasks.ContinueTaskDialog'}),
 		  atId     = await component(app, {reference: 'continueAt'}, {rootId: dialogId}),
 		  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId});
 	// the field's value may come in another offset (UTC vs local): compare instants
@@ -96,7 +96,7 @@ test('task dialog: start → due and recurrence, list → categories, an alert, 
 		expect(viewId).toBeTruthy();
 
 		await page.locator('#' + newId).click();
-		const dialogId = await component(app, {className: 'GO.tasks.TaskDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.tasks.TaskDialog'}),
 			  ref      = reference => component(app, {reference}, {rootId: dialogId}),
 			  startId  = await ref('start'),
 			  dueId    = await ref('due'),
@@ -157,7 +157,7 @@ test('task dialog: start → due and recurrence, list → categories, an alert, 
 		// rows 62, 66: editing: no comment fieldset; list B offers its categories
 		const detailId = await openDetail(app, 'tasks/task/' + id);
 		await page.locator('#' + await component(app, {reference: 'editButton'}, {rootId: detailId})).click();
-		const editId = await component(app, {className: 'GO.tasks.TaskDialog'});
+		const editId = await component(app, {className: 'GO.community.tasks.TaskDialog'});
 		await until(async () => String((await app.getComponent(editId, ['form.currentId']))['form.currentId']) === String(id), 'the task in the dialog');
 		await until(async () => (await app.getComponent(await component(app, {reference: 'commentSet'}, {rootId: editId}), ['hidden'])).hidden === true, 'no comment when editing');
 		const editList = await component(app, {reference: 'tasklistId'}, {rootId: editId});

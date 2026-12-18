@@ -26,6 +26,48 @@ class Dialog extends Window {
 words in config and method docs (the echo), so a search for a term finds the whole feature.
 Point to related symbols or examples with `@see`.
 
+### Module class names: GO.<package>.<module>.* (2026-12-18)
+
+A module in `go/modules/<package>/<module>` names every class `GO.<package>.<module>.*`: `GO.community.notes.view.Main`,
+`GO.amd.tasks.view.Main`, `GO.sf.invoices.view.Main`. The package is the folder under `go/modules/` (community,
+business, nuw, amd, sf, …). A legacy module in `www/modules/<module>` is package `legacy`, as the ModuleRegistry
+calls it: `GO.legacy.email.view.Main`. Core classes (`www/views/neo/src`, `apps`: `GO.form.*`, `GO.grid.*`,
+`GO.Window`) keep their names.
+Why: `Neo.setupClass()` silently returns the class already defined under a className, so when amd/projects and
+sf/projects both defined the same `GO.projects.view.*` classes, `#projects` opened whichever main view loaded first.
+
+A class's theme sheet follows its className (neo's `getThemeNamespace()`: `GO.community.calendar.WeekView` →
+`resources/scss/src/apps/go/community/calendar/WeekView.scss`; a `view` right after `GO` is dropped).
+
+`www/views/neo/tests/moduleNamespaces.test.mjs` guards the rule: every className defined in a packaged module's
+`views/neo` starts with `GO.<package>.<module>.` (`GO.legacy.<module>.` in `www/modules`), and no className is defined twice (core and modules; with
+`NEO_E2E_MODULES` set, the amd/sf checkouts too).
+
+`www/views/neo/buildScripts/renameModuleNamespaces.mjs` renames a branch that still has old names:
+
+```sh
+# preview, then rename: the GroupOffice checkout and, for amd/sf work, the module checkouts in one run
+node www/views/neo/buildScripts/renameModuleNamespaces.mjs --dry-run . ../groupoffice26-neo-amd ../groupoffice26-neo-sf
+node www/views/neo/buildScripts/renameModuleNamespaces.mjs . ../groupoffice26-neo-amd ../groupoffice26-neo-sf
+```
+
+- Package and module come from the module's `Module.php` namespace (`go\modules\<package>\<module>`); a module in
+  `www/modules/<module>` (no such namespace) is package `legacy`.
+- It maps the classes a module defines, not its folder name: amd/tasks' `GO.amdtasks.*` becomes `GO.amd.tasks.*`.
+  Only exact class names are replaced (core has `GO.comments.*` and `GO.dev.*` classes of its own); a dynamic
+  `className: 'GO.x.model.' + name` is a namespace and renames the names below it.
+- It rewrites the `.mjs`, `.md` and `.scss` files of every root (specs, docs, sheet comments, neural-link lookups;
+  not `CHANGELOG*`), moves the theme sheets (and the partials of a folder whose sheets all move) and fixes their relative `@use` paths.
+- Inside a module, a computed lookup `'GO.x.view.' + name` becomes `'GO.<package>.<module>.view.' + name` when
+  every class of the module below it gets that namespace.
+- Idempotent: a second run changes nothing. After the rename, a stale `GO.<module>.<rest>` of a renamed class (a
+  branch merged later) is rewritten too (not an old namespace that differed from the folder, such as
+  `GO.amdtasks`: run the script on such a branch before merging the renamed one). A name two modules define, or a
+  module and core, is renamed inside each module and reported, not rewritten, elsewhere. It refuses (and changes
+  nothing) when a new name is already defined or a sheet's new path already exists.
+- Code that reads the module from a className must allow for the package (`moduleOfClass()` in
+  `src/detail/Panel.mjs`).
+
 ## Configs
 
 A new class documents `className` and `ntype` as `@protected` members (as `src/button/Split.mjs`).
@@ -104,15 +146,16 @@ detail, settings panel, pickers), then assemble the pages from them; no page con
 another page configures again. The reference is notes: `www/go/modules/community/notes/views/neo/PORTING.md`
 (the 6.8 → 26 → neo component map). The rule below is one consequence of it.
 
-A module's main view is `view/Main.mjs`, class `GO.<module>.view.Main` (2026-12-15), the same name in every
-stack: classic `MainPanel.js` → GOUI `Main.ts` → neo `Main.mjs`. The namespace makes it unique; don't add the
-module name (`NotesMain`). Its theme file follows the className: `resources/scss/src/apps/go/<module>/view/Main.scss`.
+A module's main view is `view/Main.mjs`, class `GO.<package>.<module>.view.Main` (2026-12-15, package since
+2026-12-18), the same name in every stack: classic `MainPanel.js` → GOUI `Main.ts` → neo `Main.mjs`. The namespace
+makes it unique; don't add the module name (`NotesMain`). Its theme file follows the className:
+`resources/scss/src/apps/go/<package>/<module>/view/Main.scss`.
 `stateName` / `stateId` keep their values (saved user state). Exception: summary's `StartPage`.
 
 ## A picker of a module entity is a module component (2026-12-07)
 
 A picker of a module's own entity (its books, lists, categories) is a class in the module's
-`views/neo/form/`, named `GO.<module>.form.<Name>` after the ExtJS / GOUI combo where there is one:
+`views/neo/form/`, named `GO.<package>.<module>.form.<Name>` after the ExtJS / GOUI combo where there is one:
 a subclass of core `GO.form.ComboBox` (or another core picker, e.g. `GO.form.Chips`) that sets the entity,
 field name, label, sort, properties and the permission filter its entity needs. Dialogs, settings panels and
 filters use it and override only what differs (`name`, `labelText`, `jmapFilter`); they don't configure the
@@ -124,7 +167,7 @@ module's component. No module CSS for it: the core picker carries the look.
 // notes/views/neo/form/NoteBookCombo.mjs
 class NoteBookCombo extends ComboBox {
     static config = {
-        className : 'GO.notes.form.NoteBookCombo',
+        className : 'GO.community.notes.form.NoteBookCombo',
         entity    : 'NoteBook',
         name      : 'noteBookId',
         labelText : t('Notebook'),

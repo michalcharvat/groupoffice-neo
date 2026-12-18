@@ -30,7 +30,7 @@ const messageKey = data => [data.accountId ?? data.account_id, data.mailbox, dat
 
 /**
  * Asks the password of the certificate and views the message again with it
- * @param {GO.email.message.MessagePanel} panel
+ * @param {GO.legacy.email.message.MessagePanel} panel
  * @param {Object} data the email/message/view response
  * @param {Boolean} wrong the last password was wrong
  */
@@ -48,9 +48,9 @@ async function decrypt(panel, data, wrong) {
 }
 
 /**
- * @param {GO.email.message.MessagePanel} panel
+ * @param {GO.legacy.email.message.MessagePanel} panel
  * @param {Object} data
- * @param {GO.smime.SmimeBar} bar
+ * @param {GO.legacy.smime.SmimeBar} bar
  */
 async function verify(panel, data, bar) {
     const button = bar.getReference('button');

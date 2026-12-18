@@ -8,7 +8,7 @@ test('opening the column menu adds no neo "Columns" button above the grid (notes
 
 	const app    = await neuralLink.connectToApp('go'),
 		  viewId = await openModule(app, 'notes'),
-		  gridId = await component(app, {className: 'GO.notes.view.NoteGrid'}, {rootId: viewId});
+		  gridId = await component(app, {className: 'GO.community.notes.view.NoteGrid'}, {rootId: viewId});
 
 	const menu = page.locator('.neo-menu-list:visible');
 

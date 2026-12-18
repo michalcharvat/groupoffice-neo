@@ -72,7 +72,7 @@ const clipboard = {mode: null, typeIds: []};
  */
 class Main extends ModulePanel {
     static config = {
-        className: 'GO.files.view.Main',
+        className: 'GO.legacy.files.view.Main',
         cls      : ['go-files'],
         stateName: 'files',
         /**

@@ -46,7 +46,7 @@ describe('files module components', () => {
     });
 
     it('ThumbsPanel: click selects one tile, ctrl toggles, shift selects the range from the last click', () => {
-        const Model   = Neo.ns('GO.files.view.ThumbsSelectionModel'),
+        const Model   = Neo.ns('GO.legacy.files.view.ThumbsSelectionModel'),
               items   = ['a', 'b', 'c', 'd'].map(id => ({type_id: id})),
               store   = {items, get: id => items.find(r => r.type_id === id), indexOf: r => items.indexOf(r)};
         let selected  = [];
@@ -58,7 +58,7 @@ describe('files module components', () => {
               click   = (id, keys={}) => Model.prototype.onListClick.call(model, {currentTarget: id, ...keys}),
               ids     = () => selected.map(r => r.type_id);
 
-        assert.equal(ThumbsPanel.prototype.className, 'GO.files.view.ThumbsPanel');
+        assert.equal(ThumbsPanel.prototype.className, 'GO.legacy.files.view.ThumbsPanel');
         click('b');
         assert.deepEqual(ids(), ['b']);
         click('d', {ctrlKey: true});

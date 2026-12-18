@@ -31,16 +31,16 @@ export function contactItemHtml(contact) {
 
 /**
  * @summary The ContactCombo list: rows of contactItemHtml() in core PrincipalList's look.
- * @class GO.addressbook.form.ContactList
+ * @class GO.community.addressbook.form.ContactList
  * @extends GO.form.PrincipalList
  */
 class ContactList extends PrincipalList {
     static config = {
         /**
-         * @member {String} className='GO.addressbook.form.ContactList'
+         * @member {String} className='GO.community.addressbook.form.ContactList'
          * @protected
          */
-        className: 'GO.addressbook.form.ContactList',
+        className: 'GO.community.addressbook.form.ContactList',
         // the combo replaces `cls` of its list
         baseCls  : ['go-principal-list', 'neo-list']
     }
@@ -69,16 +69,16 @@ Neo.setupClass(ContactList);
  *     {module: ContactCombo, name: 'organizationId', isOrganization: true, labelText: t('Organization')}
  *     {module: ContactCombo, isOrganization: null, addressBookId: [3, 5], createDialog: null}
  *
- * @class GO.addressbook.form.ContactCombo
+ * @class GO.community.addressbook.form.ContactCombo
  * @extends GO.form.ComboBox
  */
 class ContactCombo extends ComboBox {
     static config = {
         /**
-         * @member {String} className='GO.addressbook.form.ContactCombo'
+         * @member {String} className='GO.community.addressbook.form.ContactCombo'
          * @protected
          */
-        className    : 'GO.addressbook.form.ContactCombo',
+        className    : 'GO.community.addressbook.form.ContactCombo',
         entity       : 'Contact',
         name         : 'contactId',
         labelText    : t('Contact'),

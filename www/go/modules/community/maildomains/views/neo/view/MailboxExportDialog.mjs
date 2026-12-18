@@ -15,7 +15,7 @@ import {t}          from './util.mjs';
  */
 class MailboxExportDialog extends Window {
     static config = {
-        className   : 'GO.maildomains.view.MailboxExportDialog',
+        className   : 'GO.community.maildomains.view.MailboxExportDialog',
         cls         : ['go-md-export'],
         modal       : true,
         headerConfig: headerTools('close'),

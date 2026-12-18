@@ -27,12 +27,12 @@ const t     = translator('community', 'calendar'),
  * attachment, birthdays, holidays) get no toolbar, links or cards; an .ics event gets "Add".
  *
  * Events: edit {item, record}, changed {}
- * @class GO.calendar.EventDetail
+ * @class GO.community.calendar.EventDetail
  * @extends GO.detail.Panel
  */
 class EventDetail extends Panel {
     static config = {
-        className : 'GO.calendar.EventDetail',
+        className : 'GO.community.calendar.EventDetail',
         baseCls   : ['go-cal-detail', 'go-detail-panel', 'neo-container'],
         entityName: 'CalendarEvent',
         cards     : ['links', 'comments', 'customFields']

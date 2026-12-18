@@ -15,16 +15,16 @@ const t = translator('community', 'addressbook');
  * (User.birthdayPortletAddressBooks, all readable ones when none), soonest first: avatar, name, address book,
  * birthday and the age they turn. A click opens the contact.
  *
- * @class GO.addressbook.BirthdaysPortlet
+ * @class GO.community.addressbook.BirthdaysPortlet
  * @extends GO.grid.GridPanel
  */
 class BirthdaysPortlet extends GridPanel {
     static config = {
         /**
-         * @member {String} className='GO.addressbook.BirthdaysPortlet'
+         * @member {String} className='GO.community.addressbook.BirthdaysPortlet'
          * @protected
          */
-        className: 'GO.addressbook.BirthdaysPortlet',
+        className: 'GO.community.addressbook.BirthdaysPortlet',
         autoExpandColumn: 'name',
         columns: [{
             dataField: 'photoBlobId',

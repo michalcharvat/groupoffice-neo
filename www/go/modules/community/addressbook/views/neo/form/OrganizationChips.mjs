@@ -14,16 +14,16 @@ import {notifyError}      from '../../../../../../../views/neo/src/Notify.mjs';
  *
  *     {module: OrganizationChips, textInputToValue(text) { return findOrCreateOrganization(text, addressBookId, this) }}
  *
- * @class GO.addressbook.form.OrganizationChips
+ * @class GO.community.addressbook.form.OrganizationChips
  * @extends GO.form.Chips
  */
 class OrganizationChips extends Chips {
     static config = {
         /**
-         * @member {String} className='GO.addressbook.form.OrganizationChips'
+         * @member {String} className='GO.community.addressbook.form.OrganizationChips'
          * @protected
          */
-        className    : 'GO.addressbook.form.OrganizationChips',
+        className    : 'GO.community.addressbook.form.OrganizationChips',
         name         : 'organizationIds',
         labelText    : t('Organizations'),
         placeholder  : t('Type a name and press Enter'),

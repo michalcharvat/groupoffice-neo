@@ -128,7 +128,7 @@ test('calendar on a phone: swipe changes the period, the title jumps to a date, 
 		await expect(fab).toBeVisible();
 		await fab.tap();
 
-		const dialogId = await component(app, {className: 'GO.calendar.EventDialog'});
+		const dialogId = await component(app, {className: 'GO.community.calendar.EventDialog'});
 		await until(async () => {
 			const {'item.data.start': start} = await app.getComponent(dialogId, ['item.data.start']);
 			return String(start).startsWith('2026-12-24')
@@ -209,7 +209,7 @@ test('calendar on a phone: the schedule list groups by day, scrolls endlessly, t
 		// a tap opens the detail (the side detail is hidden on a phone)
 		await openModule(app, 'calendar/list/2026-12-16');
 		await row(prefix + ' moved').tap();
-		const detailId = await component(app, {className: 'GO.calendar.EventDetailDialog'});
+		const detailId = await component(app, {className: 'GO.community.calendar.EventDetailDialog'});
 		await app.callMethod(detailId, 'close');
 
 		// swipe left: Delete, right: Edit (the period swipe stays out of the list)
@@ -297,12 +297,12 @@ test('calendar on a phone: the month shows dots, a tapped day shows its agenda',
 
 		// a tap on an item opens the detail
 		await row(prefix + ' weekly').tap();
-		const detailId = await component(app, {className: 'GO.calendar.EventDetailDialog'});
+		const detailId = await component(app, {className: 'GO.community.calendar.EventDetailDialog'});
 		await app.callMethod(detailId, 'close');
 
 		// + adds on the selected day
 		await page.getByRole('button', {name: 'New event'}).tap();
-		const dialogId = await component(app, {className: 'GO.calendar.EventDialog'});
+		const dialogId = await component(app, {className: 'GO.community.calendar.EventDialog'});
 		await until(async () => {
 			const {'item.data.start': start} = await app.getComponent(dialogId, ['item.data.start']);
 			return String(start).startsWith('2026-12-16')
@@ -401,7 +401,7 @@ test('calendar on a phone: a long press moves an item, its grips resize it', asy
 		// a recurring item asks what to change, as with the mouse
 		const d = await center(week.locator('[data-uid]', {hasText: prefix + ' daily'}).nth(2));
 		await touchDrag(page, d, {x: d.x, y: d.y + hour});
-		const choiceId = await component(app, {className: 'GO.calendar.ChoiceDialog'});
+		const choiceId = await component(app, {className: 'GO.community.calendar.ChoiceDialog'});
 		await app.callMethod(choiceId, 'close');
 
 		// a touch that moves at once scrolls the hours and leaves the item

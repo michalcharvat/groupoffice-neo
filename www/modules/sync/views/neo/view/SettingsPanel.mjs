@@ -19,7 +19,7 @@ const t = translator('legacy', 'sync');
  */
 class SettingsPanel extends Container {
     static config = {
-        className: 'GO.sync.view.SettingsPanel',
+        className: 'GO.legacy.sync.view.SettingsPanel',
         baseCls  : ['go-sync-settings', 'neo-container'],
         layout   : {ntype: 'vbox', align: 'stretch'}
     }

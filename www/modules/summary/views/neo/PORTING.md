@@ -9,17 +9,17 @@ descriptions (neo follows 26).
 | Classic ExtJS (module root) | neo (`views/neo`) | Used by (neo) |
 |---|---|---|
 | `scripts.txt`, `SummaryModule.php` | `Index.mjs` (`ModuleRegistry.register`, the summary's own `portlets`) | |
-| `MainPanel.js` | `view/StartPage.mjs` `GO.summary.StartPage` (two columns, "Add", layout state `summary-active-portlets`) | route `#summary` |
+| `MainPanel.js` | `view/StartPage.mjs` `GO.legacy.summary.StartPage` (two columns, "Add", layout state `summary-active-portlets`) | route `#summary` |
 | `Portal.js`, `PortalColumn.js` | `view/StartPage.mjs` (the columns: `Neo.dashboard.Container`s, portlets dragged by their header, also to the other column) | StartPage |
-| `Portlet.js` (an `Ext.Panel`) | `view/Portlet.mjs` `GO.summary.Portlet`, a neo `container/Panel` (top header: title, collapse, settings, close as the classic tools); a body that was a grid in 26 is a `GO.grid.GridPanel` with `autoHeight` | StartPage; the portlets of every module (`portlets` in their registry entry) |
+| `Portlet.js` (an `Ext.Panel`) | `view/Portlet.mjs` `GO.legacy.summary.Portlet`, a neo `container/Panel` (top header: title, collapse, settings, close as the classic tools); a body that was a grid in 26 is a `GO.grid.GridPanel` with `autoHeight` | StartPage; the portlets of every module (`portlets` in their registry entry) |
 | `Portlets.js` (`GO.summary.portlets[...]`) | `Index.mjs` `portlets` | StartPage "Add" |
-| `AnnouncementsViewGrid.js` (a `GO.grid.GridPanel`, row body preview) | `view/AnnouncementsPortlet.mjs` `GO.summary.AnnouncementsPortlet`, a `GO.grid.GridPanel` (no header row, the title over the content in a `wrapText` column, rows as tall as their content) | portlet `portlet-announcements` |
-| `AnnouncementsGrid.js` (a grid in a `go.Window` of MainPanel) | `view/AnnouncementsDialog.mjs` `GO.summary.AnnouncementsDialog` (the window with its table) | StartPage "Manage announcements" |
-| `AnnouncementDialog.js` (`addPermissionsPanel`) | `view/AnnouncementDialog.mjs` `GO.summary.AnnouncementDialog`, a `GO.dialog.TabbedFormDialog` with its Permissions tab (`addPermissionsPanel()`) | AnnouncementsDialog |
-| `rssFeedPortlet.js` (a `GO.grid.GridPanel` per feed, an `Ext.TabPanel` in `Portlets.js`) | `view/RssPortlet.mjs` `GO.summary.RssPortlet` (a neo `tab/Container`), `view/RssFeedGrid.mjs` `GO.summary.RssFeedGrid` (title with the preview, author hidden, date; double click opens the item), `rss.mjs` (feed parser, no DOMParser in the App worker) | portlet `portlet-rss-reader` |
-| `WebFeedsGrid.js` (an editor grid in an `Ext.Window` of `Portlets.js`) | `view/FeedsDialog.mjs` `GO.summary.FeedsDialog` (the window with its table and form) | RssPortlet settings |
-| `Portlets.js` `portlet-note` | `view/NotePortlet.mjs` `GO.summary.NotePortlet` | portlet `portlet-note` |
-| `CalendarPortlet.js` (an `Ext.grid.GridPanel`, GroupingView by day) | `view/CalendarPortlet.mjs` `GO.summary.CalendarPortlet`, a `GO.grid.GridPanel` (`groupBy: 'day'` with the count, time, name with the details as title, calendar; no header row) | portlet `portlet-calendar` |
+| `AnnouncementsViewGrid.js` (a `GO.grid.GridPanel`, row body preview) | `view/AnnouncementsPortlet.mjs` `GO.legacy.summary.AnnouncementsPortlet`, a `GO.grid.GridPanel` (no header row, the title over the content in a `wrapText` column, rows as tall as their content) | portlet `portlet-announcements` |
+| `AnnouncementsGrid.js` (a grid in a `go.Window` of MainPanel) | `view/AnnouncementsDialog.mjs` `GO.legacy.summary.AnnouncementsDialog` (the window with its table) | StartPage "Manage announcements" |
+| `AnnouncementDialog.js` (`addPermissionsPanel`) | `view/AnnouncementDialog.mjs` `GO.legacy.summary.AnnouncementDialog`, a `GO.dialog.TabbedFormDialog` with its Permissions tab (`addPermissionsPanel()`) | AnnouncementsDialog |
+| `rssFeedPortlet.js` (a `GO.grid.GridPanel` per feed, an `Ext.TabPanel` in `Portlets.js`) | `view/RssPortlet.mjs` `GO.legacy.summary.RssPortlet` (a neo `tab/Container`), `view/RssFeedGrid.mjs` `GO.legacy.summary.RssFeedGrid` (title with the preview, author hidden, date; double click opens the item), `rss.mjs` (feed parser, no DOMParser in the App worker) | portlet `portlet-rss-reader` |
+| `WebFeedsGrid.js` (an editor grid in an `Ext.Window` of `Portlets.js`) | `view/FeedsDialog.mjs` `GO.legacy.summary.FeedsDialog` (the window with its table and form) | RssPortlet settings |
+| `Portlets.js` `portlet-note` | `view/NotePortlet.mjs` `GO.legacy.summary.NotePortlet` | portlet `portlet-note` |
+| `CalendarPortlet.js` (an `Ext.grid.GridPanel`, GroupingView by day) | `view/CalendarPortlet.mjs` `GO.legacy.summary.CalendarPortlet`, a `GO.grid.GridPanel` (`groupBy: 'day'` with the count, time, name with the details as title, calendar; no header row) | portlet `portlet-calendar` |
 | `CalendarPortlet.js` gear (`GO.base.model.multiselect.dialog` over `summary/calendar`) | core `form/multiselect/Window.mjs` (`EntitySelectDialog`) over `Calendar`, saved through `summary/calendar/selectedStore`; the calendar module has no multi-calendar picker | CalendarPortlet settings |
 | `CalendarPortletSettings.js` | — not needed: no caller in classic either (the gear opens the multiselect dialog) | |
 | `MainPanel.js` (unread announcements open the start page) | `Index.mjs` `onMainView` | the shell after login |

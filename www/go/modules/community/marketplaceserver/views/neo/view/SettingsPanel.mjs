@@ -30,16 +30,16 @@ const SECRETS = [['stripeSecretKey', 'stripeSecretConfigured', 'sk_live_…'],
  * "Configured — leave blank to keep" hint, an empty field keeps the stored secret, and a saved one is cleared again.
  * The Stripe fields (with the webhook URL and the events to subscribe) show only while Stripe is the gateway; the
  * webhook URL comes from the server (`webhookUrl`, built from the configured URL of the installation).
- * @class GO.marketplaceserver.view.SettingsPanel
+ * @class GO.community.marketplaceserver.view.SettingsPanel
  * @extends GO.systemsettings.Panel
  */
 class SettingsPanel extends SettingsPanelBase {
     static config = {
         /**
-         * @member {String} className='GO.marketplaceserver.view.SettingsPanel'
+         * @member {String} className='GO.community.marketplaceserver.view.SettingsPanel'
          * @protected
          */
-        className    : 'GO.marketplaceserver.view.SettingsPanel',
+        className    : 'GO.community.marketplaceserver.view.SettingsPanel',
         modulePackage: 'community',
         moduleName   : 'marketplaceserver'
     }

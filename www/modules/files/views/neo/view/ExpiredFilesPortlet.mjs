@@ -5,16 +5,16 @@ import FileListPortlet, {COLUMNS, FIELDS} from './FileListPortlet.mjs';
  * @summary Start page portlet "Expired files" (classic GO.files.PortletExpiredFilesGrid, files/file/expiredList):
  * readable files whose content expiry date has passed, with that date; type, size and modification time can be shown.
  *
- * @class GO.files.view.ExpiredFilesPortlet
- * @extends GO.files.view.FileListPortlet
+ * @class GO.legacy.files.view.ExpiredFilesPortlet
+ * @extends GO.legacy.files.view.FileListPortlet
  */
 class ExpiredFilesPortlet extends FileListPortlet {
     static config = {
         /**
-         * @member {String} className='GO.files.view.ExpiredFilesPortlet'
+         * @member {String} className='GO.legacy.files.view.ExpiredFilesPortlet'
          * @protected
          */
-        className: 'GO.files.view.ExpiredFilesPortlet'
+        className: 'GO.legacy.files.view.ExpiredFilesPortlet'
     }
 
     /**

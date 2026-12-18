@@ -35,7 +35,7 @@ test('files: upload with the overwrite question, the detail, its buttons and the
 
 		// a click shows the file in the detail: name, location, size, Open and Download; the route names the file
 		const fileId   = String((await fileOf(legacy, work.id, 'up.txt')).id),
-			  detailId = await component(app, {className: 'GO.files.view.FileDetail'}, {rootId: viewId});
+			  detailId = await component(app, {className: 'GO.legacy.files.view.FileDetail'}, {rootId: viewId});
 		await (await row(page, app, gridId, 'f:' + fileId)).click();
 		await expect(page.locator('#' + detailId)).toContainText('up.txt');
 		await expect(page.locator('#' + detailId)).toContainText(work.name + '/up.txt');
@@ -90,7 +90,7 @@ test('files: properties of a file, lock and unlock', async ({browser, neuralLink
 		// right click → Properties: name with extension, Open with; changes are saved with file/submit
 		await (await row(page, app, gridId, 'f:' + fileId)).click({button: 'right'});
 		await menuItem(page, 'Properties').click();
-		const dialogId = await component(app, {className: 'GO.files.view.FilePropertiesDialog'}),
+		const dialogId = await component(app, {className: 'GO.legacy.files.view.FilePropertiesDialog'}),
 			  nameId   = await component(app, {name: 'name'}, {rootId: dialogId}),
 			  noteId   = await component(app, {name: 'comment'}, {rootId: dialogId});
 		await until(async () => (await app.getComponent(nameId, ['value'])).value === 'p.txt', 'the name with its extension');
@@ -111,7 +111,7 @@ test('files: properties of a file, lock and unlock', async ({browser, neuralLink
 		await page.locator(`#${dateId} input`).press('Tab');
 		await until(async () => (await app.getComponent(dateId, ['value'])).value === '2031-01-31', 'the typed expiry date');
 		await page.locator('#' + dialogId).getByRole('button', {name: 'Save'}).click();
-		await until(async () => !(await app.queryComponent({className: 'GO.files.view.FilePropertiesDialog'}, ['mounted'])).some(c => c.properties.mounted), 'the dialog closed');
+		await until(async () => !(await app.queryComponent({className: 'GO.legacy.files.view.FilePropertiesDialog'}, ['mounted'])).some(c => c.properties.mounted), 'the dialog closed');
 
 		const {data} = await legacy('files/file/load', {id: fileId});
 		expect(data).toMatchObject({name: 'renamed', extension: 'txt', comment: 'a comment', content_expire_date: expires});
@@ -119,7 +119,7 @@ test('files: properties of a file, lock and unlock', async ({browser, neuralLink
 		await listed(app, gridId, 'renamed.txt');
 
 		// the file menu: Lock, then Unlock (shown while locked) clears it; the detail names who locked it
-		const detailId = await component(app, {className: 'GO.files.view.FileDetail'}, {rootId: viewId});
+		const detailId = await component(app, {className: 'GO.legacy.files.view.FileDetail'}, {rootId: viewId});
 		await (await row(page, app, gridId, 'f:' + fileId)).click({button: 'right'});
 		await menuItem(page, 'Lock').click();
 		await until(async () => +(await legacy('files/file/load', {id: fileId})).data.locked_user_id > 0, 'locked on the server');
@@ -132,7 +132,7 @@ test('files: properties of a file, lock and unlock', async ({browser, neuralLink
 
 		// the detail's Edit opens the properties too; the versions card lists the version the rename made
 		await app.callMethod(detailId, 'onEdit');
-		const againId = await component(app, {className: 'GO.files.view.FilePropertiesDialog'});
+		const againId = await component(app, {className: 'GO.legacy.files.view.FilePropertiesDialog'});
 		await app.callMethod(againId, 'close');
 	} finally {
 		await work.remove();
@@ -195,9 +195,9 @@ test('files: email files and email download link open the composer', async ({bro
 		  {app, viewId, gridId, homeId, legacy, worker} = f,
 		  work = await workFolder(legacy, homeId, 'mail'),
 		  closeComposer = async () => {
-			  const id = await component(app, {className: 'GO.email.composer.ComposerWindow'});
+			  const id = await component(app, {className: 'GO.legacy.email.composer.ComposerWindow'});
 			  await app.callMethod(id, 'close');
-			  await until(async () => !(await app.queryComponent({className: 'GO.email.composer.ComposerWindow'})).length, 'the composer closed')
+			  await until(async () => !(await app.queryComponent({className: 'GO.legacy.email.composer.ComposerWindow'})).length, 'the composer closed')
 		  };
 
 	try {
@@ -208,7 +208,7 @@ test('files: email files and email download link open the composer', async ({bro
 		// Email files: the composer with the file attached from the file storage
 		await (await row(page, app, gridId, 'f:' + fileId)).click({button: 'right'});
 		await menuItem(page, 'Email files').click();
-		const composerId = await component(app, {className: 'GO.email.composer.ComposerWindow'}),
+		const composerId = await component(app, {className: 'GO.legacy.email.composer.ComposerWindow'}),
 			  attachId   = await component(app, {reference: 'attachmentsField'}, {rootId: composerId});
 		await until(async () => ((await app.getComponent(attachId, ['value'])).value || []).some(a => a.name === 'm.txt' && a.from_file_storage), 'm.txt attached');
 		await closeComposer();
@@ -216,14 +216,14 @@ test('files: email files and email download link open the composer', async ({bro
 		// Email download link: the expiry dialog (a week ahead), Ok, the composer with the link
 		await (await row(page, app, gridId, 'f:' + fileId)).click({button: 'right'});
 		await menuItem(page, 'Email download link').click();
-		const linkId = await component(app, {className: 'GO.files.view.DownloadLinkDialog'}),
+		const linkId = await component(app, {className: 'GO.legacy.files.view.DownloadLinkDialog'}),
 			  dateId = await component(app, {reference: 'expireDate'}, {rootId: linkId});
 		const week = new Date();
 		week.setDate(week.getDate() + 7);
 		expect((await app.getComponent(dateId, ['value'])).value).toBe(
 			`${week.getFullYear()}-${String(week.getMonth() + 1).padStart(2, '0')}-${String(week.getDate()).padStart(2, '0')}`);
 		await page.locator('#' + linkId).getByRole('button', {name: 'Ok'}).click();
-		const withLink = await component(app, {className: 'GO.email.composer.ComposerWindow'}),
+		const withLink = await component(app, {className: 'GO.legacy.email.composer.ComposerWindow'}),
 			  htmlId   = await component(app, {reference: 'htmlField'}, {rootId: withLink});
 		// the body links the file's download link of the server (created by the Ok)
 		const {data} = await legacy('files/file/display', {id: fileId});

@@ -13,7 +13,7 @@ test.afterEach(async ({page}) => {
 
 /** fills the open note dialog's name, clicks Save and waits until it closes; returns the dialog's id */
 async function saveNoteDialog(app, page, noteName) {
-	const id     = await component(app, {className: 'GO.notes.view.NoteDialog'}),
+	const id     = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
 		  saveId = await component(app, {reference: 'saveButton'}, {rootId: id});
 
 	await until(async () => (await app.getComponent(saveId, ['disabled'])).disabled === false, 'the note dialog ready');
@@ -58,7 +58,7 @@ test('notes entry points: header + Note, header search, link detail window, Add 
 
 	const quick = await until(() => noteByName(page, name + ' quick'), 'the quick note saved');
 	await until(async () => new URL(page.url()).hash === '#notes/note/' + quick.id, 'the route of the new note');
-	const detailId = await component(app, {className: 'GO.notes.view.NoteDetail'});
+	const detailId = await component(app, {className: 'GO.community.notes.view.NoteDetail'});
 	await until(async () => String((await app.getComponent(detailId, ['record'])).record?.id) === String(quick.id), 'the new note in the detail');
 
 	// row 4: the header search finds it, a click on the result opens it
@@ -81,7 +81,7 @@ test('notes entry points: header + Note, header search, link detail window, Add 
 	await card.locator('.go-row-action').first().click();
 	await page.locator('.go-menu').getByText('Open', {exact: true}).click();
 	const winId = await component(app, {className: 'GO.links.LinkDetailWindow'}),
-		  noteDetailId = await component(app, {className: 'GO.notes.view.NoteDetail'}, {rootId: winId});
+		  noteDetailId = await component(app, {className: 'GO.community.notes.view.NoteDetail'}, {rootId: winId});
 	await until(async () => (await app.getComponent(noteDetailId, ['record'])).record?.name === name + ' found', 'the note in the link window');
 	await expect(page.locator('#' + noteDetailId + ' .go-notes-detail h3, #' + noteDetailId + ' .go-card h3').first()).toHaveText(name + ' found');
 	await page.locator('#' + winId).getByRole('button', {name: 'Close', exact: true}).first().click();
@@ -101,8 +101,8 @@ test('notes entry points: header + Note, header search, link detail window, Add 
 	await until(async () => !(await app.getComponent(addId, ['disabled'])).disabled, 'the add button enabled');
 	await page.locator('#' + addId).click();
 	await page.locator('.go-menu').getByText('Note', {exact: true}).click();
-	const linkedDialogId = await component(app, {className: 'GO.notes.view.NoteDialog'}),
-		  comboId = await component(app, {className: 'GO.notes.form.NoteBookCombo'}, {rootId: linkedDialogId});
+	const linkedDialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
+		  comboId = await component(app, {className: 'GO.community.notes.form.NoteBookCombo'}, {rootId: linkedDialogId});
 	await until(async () => String((await app.getComponent(comboId, ['value'])).value?.id) === defaultId, 'the default book preset');
 	// and the default editor
 	expect((await app.getComponent(linkedDialogId, ['type'])).type).toBe(notesSettings?.defaultType === 'markdown' ? 'markdown' : 'html');
@@ -140,7 +140,7 @@ test('notes settings in My account: default book, start book, remember last, def
 			await page.locator('.go-menu').getByText('My account', {exact: true}).click();
 			const dialogId = await component(app, {className: 'GO.usersettings.UserSettingsDialog'});
 			await page.locator(`#${dialogId} .neo-tab-header-button`, {hasText: /^\s*(sticky_note_2\s*)?Notes\s*$/}).first().click();
-			const panelId = await component(app, {className: 'GO.notes.view.SettingsPanel'}, {rootId: dialogId});
+			const panelId = await component(app, {className: 'GO.community.notes.view.SettingsPanel'}, {rootId: dialogId});
 			await expect(page.locator('#' + panelId)).toBeVisible();
 			return {dialogId, panelId}
 		};
@@ -178,7 +178,7 @@ test('notes settings in My account: default book, start book, remember last, def
 
 		// row 48: Add opens the Markdown editor, in the checked default book
 		await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
-		const noteDialogId = await component(app, {className: 'GO.notes.view.NoteDialog'});
+		const noteDialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'});
 		await until(async () => (await app.getComponent(noteDialogId, ['type'])).type === 'markdown', 'the Markdown editor of a new note');
 		await component(app, {className: 'GO.form.MarkdownField'}, {rootId: noteDialogId});
 		await saveNoteDialog(app, page, name + ' md');

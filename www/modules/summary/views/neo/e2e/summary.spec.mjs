@@ -26,7 +26,7 @@ for (const [who, isAdmin, user] of [['an administrator', true, credentials('admi
 			// the button opens the announcements admin with its table
 			await page.locator('#' + buttonId).click();
 
-			const dialogId = await component(app, {className: 'GO.summary.AnnouncementsDialog'});
+			const dialogId = await component(app, {className: 'GO.legacy.summary.AnnouncementsDialog'});
 
 			await component(app, {reference: 'table'}, {rootId: dialogId});
 			await app.callMethod(dialogId, 'close');
@@ -38,8 +38,8 @@ for (const [who, isAdmin, user] of [['an administrator', true, credentials('admi
 		// StartPage.load() reads the saved layout asynchronously and fills "Add" last: until then no portlet is there
 		// (without the announcements dialog above nothing waited for it)
 		const addId     = await component(app, {reference: 'addButton'}, {rootId: viewId}),
-			  // the wrapper (GO.summary.Portlet) is added with the layout, its RSS view only after an import
-			  newsId    = async () => (await app.queryComponent({className: 'GO.summary.Portlet'}, ['portlet.id']))
+			  // the wrapper (GO.legacy.summary.Portlet) is added with the layout, its RSS view only after an import
+			  newsId    = async () => (await app.queryComponent({className: 'GO.legacy.summary.Portlet'}, ['portlet.id']))
 				  .find(c => c.properties['portlet.id'] === 'portlet-rss-reader')?.id,
 			  // the layout reaches the server after a delay (State.mjs setState())
 			  savedNews = async () => ((await jmap(page, [['core/Webclient/getState', {}, 's']]))[0][1].state['summary-active-portlets'] || '')
@@ -59,21 +59,21 @@ for (const [who, isAdmin, user] of [['an administrator', true, credentials('admi
 		try {
 			portletId = await until(newsId, 'the News portlet');
 
-			const rssId = await component(app, {className: 'GO.summary.RssPortlet'}, {rootId: portletId});
+			const rssId = await component(app, {className: 'GO.legacy.summary.RssPortlet'}, {rootId: portletId});
 
 			await app.callMethod(rssId, 'openSettings');
 
-			const feedsId    = await component(app, {className: 'GO.summary.FeedsDialog'}),
+			const feedsId    = await component(app, {className: 'GO.legacy.summary.FeedsDialog'}),
 				  allUsersId = await component(app, {reference: 'allUsers'}, {rootId: feedsId});
 
 			expect((await app.getComponent(allUsersId, ['hidden'])).hidden).toBe(hidden)
 		} finally {
 			// a failed check leaves the modal feeds dialog open over the header menu
-			for (const {id} of await app.queryComponent({className: 'GO.summary.FeedsDialog'}, ['id'])) {
+			for (const {id} of await app.queryComponent({className: 'GO.legacy.summary.FeedsDialog'}, ['id'])) {
 				await app.callMethod(id, 'close')
 			}
 
-			await until(async () => !(await app.queryComponent({className: 'GO.summary.FeedsDialog'}, ['id'])).length, 'the feeds dialog to close');
+			await until(async () => !(await app.queryComponent({className: 'GO.legacy.summary.FeedsDialog'}, ['id'])).length, 'the feeds dialog to close');
 
 			portletId ??= await newsId();
 
@@ -129,11 +129,11 @@ test('announcement: the Permissions tab saves a group to the announcement\'s ACL
 
 	await page.locator('#' + buttonId).click();
 
-	const listId = await component(app, {className: 'GO.summary.AnnouncementsDialog'});
+	const listId = await component(app, {className: 'GO.legacy.summary.AnnouncementsDialog'});
 
 	await app.callMethod(listId, 'openAnnouncement', [{id}]);
 
-	const dialogId = await component(app, {className: 'GO.summary.AnnouncementDialog'}),
+	const dialogId = await component(app, {className: 'GO.legacy.summary.AnnouncementDialog'}),
 		  panelId  = await component(app, {reference: 'sharePanel'}, {rootId: dialogId}),
 		  gridId   = await component(app, {reference: 'grid'}, {rootId: panelId});
 

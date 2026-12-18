@@ -18,7 +18,7 @@ import {centered, field} from './RecordDialog.mjs';
  */
 class ImapAclUserDialog extends LegacyFormWindow {
     static config = {
-        className   : 'GO.email.account.ImapAclUserDialog',
+        className   : 'GO.legacy.email.account.ImapAclUserDialog',
         title       : t('Share'),
         wrapperStyle: centered(440, 520),
         /**

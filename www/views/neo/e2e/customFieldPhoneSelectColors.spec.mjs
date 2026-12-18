@@ -65,7 +65,7 @@ async function setUp(baseURL, page, neuralLink) {
 
 		await page.locator('#' + await component(app, {reference: 'editButton'}, {rootId: detailId})).click();
 
-		const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
 			  left     = page.locator(`#${dialogId} input[name="customFields.${db.a}"]`),
 			  right    = page.locator(`#${dialogId} input[name="customFields.${db.c}"]`);
 

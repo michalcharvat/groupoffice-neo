@@ -121,7 +121,7 @@ test('My account: enable asks the password (again when wrong), checks the code, 
 
 	await page.locator(`#${cardsId} > .neo-tab-header-toolbar`).getByText('Two Factor Authentication', {exact: true}).click();
 
-	const panelId = await until(() => component(app, {className: 'GO.otp.view.OtpSettingsPanel'}, {rootId: dialogId}), 'the OTP card'),
+	const panelId = await until(() => component(app, {className: 'GO.community.otp.view.OtpSettingsPanel'}, {rootId: dialogId}), 'the OTP card'),
 		  panel   = page.locator('#' + panelId);
 
 	await expect(panel.getByText('Disable OTP Authenticator')).toBeHidden();
@@ -131,7 +131,7 @@ test('My account: enable asks the password (again when wrong), checks the code, 
 	await answerPrompt(page, app, 'wrong-' + Date.now(), 'Provide your current password before you can enable OTP Authenticator.');
 	await answerPrompt(page, app, password, 'The password was incorrect.');
 
-	const enableId = await until(() => component(app, {className: 'GO.otp.view.EnableAuthenticatorDialog'}), 'the enable dialog'),
+	const enableId = await until(() => component(app, {className: 'GO.community.otp.view.EnableAuthenticatorDialog'}), 'the enable dialog'),
 		  enable   = page.locator('#' + enableId),
 		  secret   = (await app.getComponent(await component(app, {name: 'secret'}, {rootId: enableId}), ['value'])).value;
 
@@ -186,7 +186,7 @@ test('Login: a user with OTP is asked for the code; a wrong one is refused, a sp
 	await page.locator('input[name=password]').press('Enter');
 
 	const app     = await neuralLink.connectToApp('go'),
-		  panelId = await until(() => component(app, {className: 'GO.otp.view.OtpLoginPanel'}), 'the OTP login step'),
+		  panelId = await until(() => component(app, {className: 'GO.community.otp.view.OtpLoginPanel'}), 'the OTP login step'),
 		  panel   = page.locator('#' + panelId),
 		  codeId  = await component(app, {name: 'otp_code'}, {rootId: panelId});
 
@@ -217,7 +217,7 @@ test('Enforced for a group, with a count down: the setup asks the password and "
 	// the password first (the prompt can't be cancelled while a count down runs)
 	await answerPrompt(page, app, password, 'Your system administrator requires you to setup two factor authentication.');
 
-	const dialogId = await until(() => component(app, {className: 'GO.otp.view.EnableAuthenticatorDialog'}), 'the enforced setup'),
+	const dialogId = await until(() => component(app, {className: 'GO.community.otp.view.EnableAuthenticatorDialog'}), 'the enforced setup'),
 		  laterId  = await component(app, {reference: 'laterButton'}, {rootId: dialogId});
 
 	await expect(page.locator(`#${dialogId} .go-otp-info`)).toContainText('Your system administrator requires you to setup two factor authentication');
@@ -245,7 +245,7 @@ test('Enforced and blocking: no "Setup later", no Escape; a right code finishes 
 
 	await answerPrompt(page, app, password);
 
-	const dialogId = await until(() => component(app, {className: 'GO.otp.view.EnableAuthenticatorDialog'}), 'the enforced setup');
+	const dialogId = await until(() => component(app, {className: 'GO.community.otp.view.EnableAuthenticatorDialog'}), 'the enforced setup');
 
 	expect((await app.getComponent(await component(app, {reference: 'laterButton'}, {rootId: dialogId}), ['hidden'])).hidden).toBe(true);
 	await page.keyboard.press('Escape');
@@ -264,7 +264,7 @@ test('System settings: the enforced group, "Block" switches the count down off, 
 
 	const app      = await neuralLink.connectToApp('go'),
 		  dialogId = await openSystemSettings(app, 'community-otp'),
-		  panelId  = await until(() => component(app, {className: 'GO.otp.view.SystemSettingsPanel'}, {rootId: dialogId}), 'the OTP card'),
+		  panelId  = await until(() => component(app, {className: 'GO.community.otp.view.SystemSettingsPanel'}, {rootId: dialogId}), 'the OTP card'),
 		  panel    = page.locator('#' + panelId),
 		  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId}),
 		  countId  = await component(app, {name: 'settings.countDown'}, {rootId: panelId}),

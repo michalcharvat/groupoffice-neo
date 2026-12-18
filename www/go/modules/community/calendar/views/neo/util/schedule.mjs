@@ -1,6 +1,6 @@
 /**
  * The day list of the schedule view (ListView) and the month agenda: calendar items grouped by day, as rows of a
- * GO.calendar.DayList (docs/neo-calendar-phone.md).
+ * GO.community.calendar.DayList (docs/neo-calendar-phone.md).
  *
  *     const days = groupByDay(items, start, end),
  *           rows = scheduleRows(days, {start, end, today: new Date()});

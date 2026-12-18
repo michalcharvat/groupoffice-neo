@@ -28,7 +28,7 @@ import RuleDialog    from './RuleDialog.mjs';
  */
 class SieveRulesPanel extends Container {
     static config = {
-        className: 'GO.sieve.SieveRulesPanel',
+        className: 'GO.legacy.sieve.SieveRulesPanel',
         cls      : ['go-sieve-rules-panel'],
         layout   : {ntype: 'vbox', align: 'stretch'}
     }

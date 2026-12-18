@@ -20,7 +20,7 @@ import {centered, field} from './RecordDialog.mjs';
  */
 class MoveOldMailDialog extends LegacyFormWindow {
     static config = {
-        className    : 'GO.email.account.MoveOldMailDialog',
+        className    : 'GO.legacy.email.account.MoveOldMailDialog',
         title        : t('Move old mails'),
         wrapperStyle : centered(480, 440),
         generalHeader: {text: t('Move old mails')},

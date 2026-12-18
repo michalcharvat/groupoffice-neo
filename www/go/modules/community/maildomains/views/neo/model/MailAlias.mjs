@@ -2,7 +2,7 @@ import Model from '../../../../../../../views/neo/node_modules/neo.mjs/src/data/
 
 class MailAlias extends Model {
     static config = {
-        className  : 'GO.maildomains.model.MailAlias',
+        className  : 'GO.community.maildomains.model.MailAlias',
         keyProperty: 'id',
         // no type: objects, arrays, numbers and booleans stay as JMAP sends them
         fields     : [

@@ -16,9 +16,9 @@ test('files: tree, grid, favorites and trash components', async ({neuralLink, pa
 
 	const app    = await neuralLink.connectToApp('go'),
 		  viewId = await openModule(app, 'files'),
-		  treeId = await component(app, {className: 'GO.files.view.TreePanel'}, {rootId: viewId}),
-		  gridId = await component(app, {className: 'GO.files.view.FilesGrid'}, {rootId: viewId}),
-		  favId  = await component(app, {className: 'GO.files.view.BookmarksGrid'}, {rootId: viewId});
+		  treeId = await component(app, {className: 'GO.legacy.files.view.TreePanel'}, {rootId: viewId}),
+		  gridId = await component(app, {className: 'GO.legacy.files.view.FilesGrid'}, {rootId: viewId}),
+		  favId  = await component(app, {className: 'GO.legacy.files.view.BookmarksGrid'}, {rootId: viewId});
 
 	await app.callMethod(viewId, 'initialLoad.then');
 
@@ -52,7 +52,7 @@ test('files: tree, grid, favorites and trash components', async ({neuralLink, pa
 	before || await until(async () => !(await records(app, favId)).some(r => r.folder_id === homeId), 'the favorite removed');
 
 	// the trash shows its own grid, the files grid hides
-	const trashId = await component(app, {className: 'GO.files.view.TrashGrid'}, {rootId: viewId});
+	const trashId = await component(app, {className: 'GO.legacy.files.view.TrashGrid'}, {rootId: viewId});
 
 	await app.callMethod(viewId, 'openFolder', ['trash']);
 	await until(async () => !(await app.getComponent(trashId, ['hidden'])).hidden && (await app.getComponent(gridId, ['hidden'])).hidden, 'the trash grid shown');
@@ -79,8 +79,8 @@ test('files: the file picker of a folder uses the files tree with files', async 
 	// resolves when the dialog closes: not awaited
 	app.callMethod(viewId, 'emailFiles', [[{type_id: 'd:' + homeId, id: homeId, name: 'home'}]]).catch(() => {});
 
-	const dialogId = await component(app, {className: 'GO.files.view.SelectFilesDialog'}),
-		  treeId   = await component(app, {className: 'GO.files.view.TreePanel'}, {rootId: dialogId}),
+	const dialogId = await component(app, {className: 'GO.legacy.files.view.SelectFilesDialog'}),
+		  treeId   = await component(app, {className: 'GO.legacy.files.view.TreePanel'}, {rootId: dialogId}),
 		  props    = await app.getComponent(treeId, ['showFiles', 'rootFolderId']);
 
 	expect(props).toMatchObject({showFiles: true, rootFolderId: homeId});
@@ -96,7 +96,7 @@ test('files: the properties of a file list its versions', async ({neuralLink, pa
 
 	const app    = await neuralLink.connectToApp('go'),
 		  viewId = await openModule(app, 'files'),
-		  gridId = await component(app, {className: 'GO.files.view.FilesGrid'}, {rootId: viewId});
+		  gridId = await component(app, {className: 'GO.legacy.files.view.FilesGrid'}, {rootId: viewId});
 
 	await app.callMethod(viewId, 'initialLoad.then');
 
@@ -106,8 +106,8 @@ test('files: the properties of a file list its versions', async ({neuralLink, pa
 
 	await app.callMethod(viewId, 'openProperties', [{id: file.id, type_id: file.type_id}]);
 
-	const dialogId   = await component(app, {className: 'GO.files.view.FilePropertiesDialog'}),
-		  versionsId = await component(app, {className: 'GO.files.view.VersionsGrid'}, {rootId: dialogId});
+	const dialogId   = await component(app, {className: 'GO.legacy.files.view.FilePropertiesDialog'}),
+		  versionsId = await component(app, {className: 'GO.legacy.files.view.VersionsGrid'}, {rootId: dialogId});
 
 	// the store gets the server's versions (maybe none)
 	await until(async () => (await app.getComponent(versionsId, ['store.isLoaded']))['store.isLoaded'], 'the versions loaded');
@@ -129,7 +129,7 @@ for (const user of ['', 'admin_']) {
 
 		const app    = await neuralLink.connectToApp('go'),
 			  viewId = await openModule(app, 'files'),
-			  gridId = await component(app, {className: 'GO.files.view.FilesGrid'}, {rootId: viewId});
+			  gridId = await component(app, {className: 'GO.legacy.files.view.FilesGrid'}, {rootId: viewId});
 
 		await app.callMethod(viewId, 'initialLoad.then');
 
@@ -164,8 +164,8 @@ test('files: thumbnails view', async ({browser, neuralLink, page}) => {
 
 	const app      = await neuralLink.connectToApp('go'),
 		  viewId   = await openModule(app, 'files'),
-		  gridId   = await component(app, {className: 'GO.files.view.FilesGrid'}, {rootId: viewId}),
-		  thumbsId = await component(app, {className: 'GO.files.view.ThumbsPanel'}, {rootId: viewId}),
+		  gridId   = await component(app, {className: 'GO.legacy.files.view.FilesGrid'}, {rootId: viewId}),
+		  thumbsId = await component(app, {className: 'GO.legacy.files.view.ThumbsPanel'}, {rootId: viewId}),
 		  buttonId = await component(app, {reference: 'thumbsButton'}, {rootId: viewId}),
 		  worker   = await attachPageSharedAppWorker({browser, page}),
 		  legacy   = (route, params) => worker.evaluate(async ([route, params]) => {
@@ -260,9 +260,9 @@ test.describe('files: the file browser window of a detail', () => {
 		await until(async () => !(await app.getComponent(browseId, ['hidden'])).hidden, 'the Browse files button');
 		await page.locator('#' + browseId).click();
 
-		const winId  = await component(app, {className: 'GO.files.view.FileBrowserWindow'}),
-			  mainId = await component(app, {className: 'GO.files.view.Main'}, {rootId: winId}),
-			  treeId = await component(app, {className: 'GO.files.view.TreePanel'}, {rootId: winId}),
+		const winId  = await component(app, {className: 'GO.legacy.files.view.FileBrowserWindow'}),
+			  mainId = await component(app, {className: 'GO.legacy.files.view.Main'}, {rootId: winId}),
+			  treeId = await component(app, {className: 'GO.legacy.files.view.TreePanel'}, {rootId: winId}),
 			  [[, {list: [note]}]] = await jmap(page, [['Note/get', {ids: [noteId], properties: ['filesFolderId']}, 'g']]),
 			  folderId = String(note.filesFolderId);
 
@@ -272,11 +272,11 @@ test.describe('files: the file browser window of a detail', () => {
 			return roots?.length === 1 && String(roots[0].id) === folderId
 		}, 'the note folder as the only root of the tree');
 		await until(async () => (await app.getComponent(mainId, ['folderId'])).folderId === folderId, 'the note folder shown');
-		const gridId = await component(app, {className: 'GO.files.view.FilesGrid'}, {rootId: winId});
+		const gridId = await component(app, {className: 'GO.legacy.files.view.FilesGrid'}, {rootId: winId});
 		await until(async () => (await app.getComponent(gridId, ['store.isLoaded']))['store.isLoaded'], 'the note folder listed');
 
 		// no favorites, no way up, the route stays on the note
-		expect(await app.callMethod(winId, 'down', [{className: 'GO.files.view.BookmarksGrid'}])).toBeFalsy();
+		expect(await app.callMethod(winId, 'down', [{className: 'GO.legacy.files.view.BookmarksGrid'}])).toBeFalsy();
 		const upId = await component(app, {reference: 'upButton'}, {rootId: mainId});
 		await until(async () => (await app.getComponent(upId, ['disabled'])).disabled, 'up disabled at the root');
 		expect(await page.evaluate(() => location.hash)).toBe(`#notes/note/${noteId}`);

@@ -60,7 +60,7 @@ function libraryUrls(settings) {
  */
 class EditorWindow extends Window {
     static config = {
-        className: 'GO.syncfusion.view.EditorWindow',
+        className: 'GO.community.syncfusion.view.EditorWindow',
         cls      : ['go-syncfusion-window'],
         modal    : false,
         resizable: true,
@@ -136,7 +136,7 @@ class EditorWindow extends Window {
     }
 
     get addon() {
-        return Neo.ns('GO.syncfusion.main.addon.Syncfusion')
+        return Neo.ns('GO.community.syncfusion.main.addon.Syncfusion')
     }
 
     get hostId() {
@@ -392,7 +392,7 @@ class EditorWindow extends Window {
 
     /**
      * @param {Object} config appName, windowId, fileId or blobId, fileName, editorType
-     * @returns {GO.syncfusion.view.EditorWindow}
+     * @returns {GO.community.syncfusion.view.EditorWindow}
      */
     static open(config) {
         return Neo.create(EditorWindow, config)

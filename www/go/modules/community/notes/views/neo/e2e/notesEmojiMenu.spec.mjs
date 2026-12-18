@@ -25,7 +25,7 @@ test('notes: the editor\'s emoji menu inserts the clicked emoji at the caret', a
 
 	await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
 
-	const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
 		  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId});
 
 	// the user's default editor may be Markdown, which has no emoji button
@@ -52,7 +52,7 @@ test('notes: the editor\'s emoji menu inserts the clicked emoji at the caret', a
 	await expect(menu, 'a pick closes the menu').toHaveCount(0);
 	await until(async () => (await content.innerText()).includes('thanks 👍end'), 'the emoji at the caret');
 
-	await saveDialog(app, 'GO.notes.view.NoteDialog', {name}, page);
+	await saveDialog(app, 'GO.community.notes.view.NoteDialog', {name}, page);
 
 	const [, [, {list: [note]}]] = await jmap(page, [['Note/query', {filter: {text: name}}, 'q'],
 		['Note/get', {'#ids': {resultOf: 'q', name: 'Note/query', path: '/ids'}, properties: ['content']}, 'g']]);

@@ -12,7 +12,7 @@ const t = translator('legacy', 'site');
  */
 class MenuDialog extends TabbedFormDialog {
     static config = {
-        className    : 'GO.site.view.MenuDialog',
+        className    : 'GO.legacy.site.view.MenuDialog',
         title        : t('Menu'),
         generalHeader: {text: t('Menu')},
         wrapperStyle : {height: 'auto', width: 'min(440px, 100vw)'},

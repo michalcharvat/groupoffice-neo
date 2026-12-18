@@ -17,7 +17,7 @@ const FIELDS = ['name', 'domain', 'base_path', 'language', 'ssl', 'mod_rewrite',
  */
 class SiteDialog extends TabbedFormDialog {
     static config = {
-        className   : 'GO.site.view.SiteDialog',
+        className   : 'GO.legacy.site.view.SiteDialog',
         // custom fields of the site (the legacy model has CustomFieldsTrait)
         entityName  : 'Site',
         title       : t('Options'),

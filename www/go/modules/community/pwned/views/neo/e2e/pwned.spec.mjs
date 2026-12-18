@@ -46,7 +46,7 @@ test('Have I been Pwned: the checked group is required, picked by name and saved
 
 	const app      = await neuralLink.connectToApp('go'),
 		  dialogId = await openSystemSettings(app, 'community-pwned'),
-		  panelId  = await until(() => component(app, {className: 'GO.pwned.view.SystemSettingsPanel'}, {rootId: dialogId}), 'the Pwned card'),
+		  panelId  = await until(() => component(app, {className: 'GO.community.pwned.view.SystemSettingsPanel'}, {rootId: dialogId}), 'the Pwned card'),
 		  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId}),
 		  groupId  = await component(app, {name: 'settings.enableForGroupId'}, {rootId: panelId});
 

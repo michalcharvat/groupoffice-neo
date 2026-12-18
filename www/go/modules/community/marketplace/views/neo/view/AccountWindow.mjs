@@ -16,12 +16,12 @@ const t = translator('community', 'marketplace');
  *
  *     Neo.create(AccountWindow, {appName, windowId, account: await client.call('MarketplaceRepository/account', …)})
  *
- * @class GO.marketplace.view.AccountWindow
+ * @class GO.community.marketplace.view.AccountWindow
  * @extends GO.Window
  */
 class AccountWindow extends Window {
     static config = {
-        className   : 'GO.marketplace.view.AccountWindow',
+        className   : 'GO.community.marketplace.view.AccountWindow',
         modal       : true,
         headerConfig: headerTools('close'),
         wrapperStyle: {height: 'min(420px, 90vh)', width: 'min(520px, 100vw)'},

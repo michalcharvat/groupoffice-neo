@@ -25,12 +25,12 @@ const t = translator('community', 'marketplace');
  *
  *     {module: RepositorySection, repo: {id, name, url, keyMismatch, permissionLevel}, viewMode: 'table', filter}
  *
- * @class GO.marketplace.view.RepositorySection
+ * @class GO.community.marketplace.view.RepositorySection
  * @extends GO.detail.Card
  */
 class RepositorySection extends Card {
     static config = {
-        className: 'GO.marketplace.view.RepositorySection',
+        className: 'GO.community.marketplace.view.RepositorySection',
         /**
          * Repository data: {id, name, url, keyMismatch, lastError, permissionLevel}
          * @member {Object} repo={}

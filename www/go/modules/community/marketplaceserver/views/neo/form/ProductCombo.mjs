@@ -10,16 +10,16 @@ const t = translator('community', 'marketplaceserver');
  *     {module: ProductCombo, required: true}
  *     {module: ProductCombo, labelText: t('Module'), jmapFilter: {type: 'module'}, jmapSort: [{property: 'title', isAscending: true}]}
  *
- * @class GO.marketplaceserver.form.ProductCombo
+ * @class GO.community.marketplaceserver.form.ProductCombo
  * @extends GO.form.ComboBox
  */
 class ProductCombo extends ComboBox {
     static config = {
         /**
-         * @member {String} className='GO.marketplaceserver.form.ProductCombo'
+         * @member {String} className='GO.community.marketplaceserver.form.ProductCombo'
          * @protected
          */
-        className    : 'GO.marketplaceserver.form.ProductCombo',
+        className    : 'GO.community.marketplaceserver.form.ProductCombo',
         entity       : 'MarketplaceServerProduct',
         name         : 'productId',
         labelText    : t('Product'),

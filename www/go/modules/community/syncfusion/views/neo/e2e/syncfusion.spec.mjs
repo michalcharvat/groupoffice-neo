@@ -129,7 +129,7 @@ test.describe('syncfusion', () => {
 
 		try {
 			const dialogId = await openSystemSettings(app, 'syncfusion'),
-				  panelId  = await component(app, {className: 'GO.syncfusion.view.SystemSettingsPanel'}, {rootId: dialogId}),
+				  panelId  = await component(app, {className: 'GO.community.syncfusion.view.SystemSettingsPanel'}, {rootId: dialogId}),
 				  field    = name => component(app, {name: 'settings.' + name}, {rootId: panelId}),
 				  sourceId = await field('librarySource'),
 				  cdnId    = await field('cdnUrl'),
@@ -172,7 +172,7 @@ test.describe('syncfusion', () => {
 			  editWith = async fileId => {
 				  await (await row(page, app, gridId, 'f:' + fileId)).click({button: 'right'});
 				  await menuItem(page, 'Edit with Syncfusion').click();
-				  return until(async () => (await app.queryComponent({className: 'GO.syncfusion.view.EditorWindow'}, ['mounted'])).find(c => c.properties.mounted)?.id, 'the editor window')
+				  return until(async () => (await app.queryComponent({className: 'GO.community.syncfusion.view.EditorWindow'}, ['mounted'])).find(c => c.properties.mounted)?.id, 'the editor window')
 			  },
 			  size = async name => (await legacy('files/folder/list', {folder_id: work.id, skip_fs_sync: 1})).results.find(r => r.name === name)?.size;
 
@@ -246,7 +246,7 @@ test.describe('syncfusion', () => {
 
 			await (await row(page, app, gridId, 'f:' + sheet)).click({button: 'right'});
 			await menuItem(page, 'Edit with Syncfusion').click();
-			const winId = await component(app, {className: 'GO.syncfusion.view.EditorWindow'});
+			const winId = await component(app, {className: 'GO.community.syncfusion.view.EditorWindow'});
 			await until(async () => (await log()).some(e => e.openFromJson?.Workbook?.sheets?.[0]?.name === 'Opened'), 'the workbook in the spreadsheet');
 			const created = (await log()).find(e => e.created === 'spreadsheet');
 			expect(created).toMatchObject({allowEditing: true, openUrl: `http://host.docker.internal:${service.port}/api/spreadsheet/Open`});
@@ -265,7 +265,7 @@ test.describe('syncfusion', () => {
 			await (await row(page, app, gridId, 'f:' + broken)).click({button: 'right'});
 			await menuItem(page, 'Edit with Syncfusion').click();
 			await expect(page.getByText('Failed to convert spreadsheet via Docker service.')).toBeVisible();
-			await until(async () => !(await app.queryComponent({className: 'GO.syncfusion.view.EditorWindow'}, ['mounted'])).some(c => c.properties.mounted), 'the window closed');
+			await until(async () => !(await app.queryComponent({className: 'GO.community.syncfusion.view.EditorWindow'}, ['mounted'])).some(c => c.properties.mounted), 'the window closed');
 		} finally {
 			await restore();
 			await work.remove();

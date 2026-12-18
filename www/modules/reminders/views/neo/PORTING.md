@@ -6,12 +6,12 @@ GOUI client in 26: the 26 column is the classic module root, the same as 6.8.
 | 6.8 / 26 ExtJS (module root) | neo (`views/neo`) | Used by (neo) |
 |---|---|---|
 | `RemindersModule.php` + `scripts.txt`, `MainPanel.js` (`GO.moduleManager.addModule('reminders', RemindersGrid)`) | `Index.mjs` (`ModuleRegistry.register`) | |
-| `RemindersGrid.js` (the module tab: toolbar Add / Delete, grid) | `view/Main.mjs` `GO.reminders.view.Main` (toolbar + core `GO.grid.GridPanel` over `JsonStore`) | route `#reminders` |
-| `ReminderDialog.js` (with its Users tab grid) | `view/ReminderDialog.mjs` `GO.reminders.view.ReminderDialog` (core `GO.dialog.TabbedFormDialog`; users and groups picked with core `EntitySelectDialog` over Principal / Group) | Main |
+| `RemindersGrid.js` (the module tab: toolbar Add / Delete, grid) | `view/Main.mjs` `GO.legacy.reminders.view.Main` (toolbar + core `GO.grid.GridPanel` over `JsonStore`) | route `#reminders` |
+| `ReminderDialog.js` (with its Users tab grid) | `view/ReminderDialog.mjs` `GO.legacy.reminders.view.ReminderDialog` (core `GO.dialog.TabbedFormDialog`; users and groups picked with core `EntitySelectDialog` over Principal / Group) | Main |
 | core `GO.dialog.SelectUsers`, `GO.dialog.SelectGroups` (Users tab "Add users" / "Add user groups") | core `GO.form.multiselect.Window` (`EntitySelectDialog.ask()` over Principal / Group) in `ReminderDialog.addPrincipals()` | ReminderDialog |
 
 Component decisions: the grid is the module page itself (classic `addModule` showed `RemindersGrid`), so it stays in
-`Main`; the Users tab grid only exists in the dialog. Neo main views are named `Main` (`view/Main.mjs`, `GO.<module>.view.Main`), like GOUI `Main.ts`.
+`Main`; the Users tab grid only exists in the dialog. Neo main views are named `Main` (`view/Main.mjs`, `GO.legacy.<module>.view.Main`), like GOUI `Main.ts`.
 
 ## Behaviour (2026-12-06)
 

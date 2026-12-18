@@ -43,7 +43,7 @@ export function newInstanceId(type) {
  */
 class StartPage extends Container {
     static config = {
-        className: 'GO.summary.StartPage',
+        className: 'GO.legacy.summary.StartPage',
         cls      : ['go-start-page'],
         layout   : {ntype: 'vbox', align: 'stretch'},
         /**
@@ -241,7 +241,7 @@ class StartPage extends Container {
 
     /**
      * @summary Removes a portlet from the page.
-     * @param {GO.summary.Portlet} portlet
+     * @param {GO.legacy.summary.Portlet} portlet
      */
     removePortlet(portlet) {
         portlet.parent.remove(portlet);

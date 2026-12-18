@@ -11,7 +11,7 @@ const HEX = /^[0-9a-f]{6}$/i;
  */
 class TaskListList extends CheckList {
     static config = {
-        className    : 'GO.tasks.TaskListList',
+        className    : 'GO.community.tasks.TaskListList',
         groupField   : 'groupingId',
         groupRenderer: ({value}) => {
             const grouping = groupings.get(value);

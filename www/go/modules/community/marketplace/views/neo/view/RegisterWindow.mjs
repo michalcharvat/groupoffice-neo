@@ -22,12 +22,12 @@ const MIN_PASSWORD = 10;
  *
  *     Neo.create(RegisterWindow, {appName, windowId, url})
  *
- * @class GO.marketplace.view.RegisterWindow
+ * @class GO.community.marketplace.view.RegisterWindow
  * @extends GO.Window
  */
 class RegisterWindow extends Window {
     static config = {
-        className   : 'GO.marketplace.view.RegisterWindow',
+        className   : 'GO.community.marketplace.view.RegisterWindow',
         modal       : true,
         headerConfig: headerTools('close'),
         title       : t('Register account'),

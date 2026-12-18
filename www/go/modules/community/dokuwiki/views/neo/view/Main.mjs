@@ -12,7 +12,7 @@ const t = translator('community', 'dokuwiki');
  */
 class Main extends Container {
     static config = {
-        className : 'GO.dokuwiki.view.Main',
+        className : 'GO.community.dokuwiki.view.Main',
         baseCls   : ['go-dokuwiki', 'neo-container'],
         layout    : {ntype: 'vbox', align: 'stretch'},
         /**

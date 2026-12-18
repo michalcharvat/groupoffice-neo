@@ -9,7 +9,7 @@ of that date.
 Legend: ✓ an e2e test does it like a user and asserts component state and the server's end state; ◐ partly, or a unit
 test proves the logic; ✗ no test. Paths: `N` = `views/neo/`; spec `views/neo/e2e/sync.spec.mjs`, the account picker
 in `modules/email/views/neo/e2e/email.spec.mjs`, unit `www/views/neo/tests/smallFields.test.mjs`
-("GO.sync.view.SyncBooksField value").
+("GO.legacy.sync.view.SyncBooksField value").
 
 With the amd checkout mounted, amd/sync takes the legacy module's registry name (board card 20261217-203549): then
 My account has no legacy Synchronization card (the sync.spec settings test then fails to find it; email.spec skips). The device questions are answered with `confirm()` (the dialog's answer, then close), as every spec does.

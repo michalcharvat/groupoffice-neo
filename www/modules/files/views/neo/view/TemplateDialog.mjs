@@ -19,16 +19,16 @@ const t = translator('legacy', 'files');
  *
  *     TemplateDialog.open({appName, windowId, templateId}) // → the dialog, after loading; templateId 0 = new
  *
- * @class GO.files.view.TemplateDialog
+ * @class GO.legacy.files.view.TemplateDialog
  * @extends GO.dialog.TabbedFormDialog
  */
 class TemplateDialog extends TabbedFormDialog {
     static config = {
         /**
-         * @member {String} className='GO.files.view.TemplateDialog'
+         * @member {String} className='GO.legacy.files.view.TemplateDialog'
          * @protected
          */
-        className    : 'GO.files.view.TemplateDialog',
+        className    : 'GO.legacy.files.view.TemplateDialog',
         cls          : ['go-files-template-dialog'],
         title        : t('Template'),
         wrapperStyle : {height: 'min(560px, 90vh)', width: 'min(600px, 100vw)'},

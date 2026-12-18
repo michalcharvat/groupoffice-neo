@@ -337,6 +337,17 @@ class ModuleRegistry {
     }
 
     /**
+     * @summary The module registered for a package and folder (go/modules/<package>/<folder>), whatever its name
+     * (amd/tasks registers as 'amdtasks').
+     * @param {String} pkg
+     * @param {String} folder
+     * @returns {Object|undefined}
+     */
+    getByFolder(pkg, folder) {
+        return [...this.#modules.values()].find(m => m.package === pkg && folderOf(m) === folder)
+    }
+
+    /**
      * @summary Modules (apps) the logged-in user has access to; their routes work, also of those another `replaces`
      * @returns {Object[]}
      */

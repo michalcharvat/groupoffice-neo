@@ -9,14 +9,14 @@ and go:neo-port.
 | 6.8 ExtJS (`views/extjs3`) | 26 GOUI (`views/goui/script`) | neo (`views/neo`) | Used by (neo) |
 |---|---|---|---|
 | `Module.js` | `Index.ts` (`modules.register`) | `Index.mjs` (`ModuleRegistry.register`) | |
-| `MainPanel.js` | `Main.ts` | `view/Main.mjs` `GO.notes.view.Main` (a `GO.modules.ModulePanel`; neo modules name their main view `Main` like GOUI `Main.ts`: one name across stacks, the namespace keeps it unique) | route `#notes` |
-| `NoteBookGrid.js` (`go.NavGrid`) | `NoteBookGrid.ts` | `view/NoteBookGrid.mjs` `GO.notes.view.NoteBookGrid` (`GO.list.CheckList`) | Main west |
-| `NoteGrid.js` (`go.grid.GridPanel`) | `NoteGrid.ts` | `view/NoteGrid.mjs` `GO.notes.view.NoteGrid` (`GO.grid.GridPanel`) | Main center |
-| `NoteDetail.js` | `NoteDetail.ts` | `view/NoteDetail.mjs` `GO.notes.view.NoteDetail` | Main east, link detail window (`Index.mjs`) |
-| `NoteDialog.js` | `NoteDialog.ts` | `view/NoteDialog.mjs` `GO.notes.view.NoteDialog` | Main, linkWindow |
-| `NoteBookDialog.js` | `NoteBookDialog.ts` | `view/NoteBookDialog.mjs` `GO.notes.view.NoteBookDialog` | Main |
-| `NoteBookCombo.js` | `NoteBookCombo.ts` | `form/NoteBookCombo.mjs` `GO.notes.form.NoteBookCombo` (`GO.form.ComboBox`) | NoteDialog, SettingsPanel |
-| `SettingsPanel.js` | `SettingsPanel.ts` | `view/SettingsPanel.mjs` `GO.notes.view.SettingsPanel` | My account → Notes |
+| `MainPanel.js` | `Main.ts` | `view/Main.mjs` `GO.community.notes.view.Main` (a `GO.modules.ModulePanel`; neo modules name their main view `Main` like GOUI `Main.ts`: one name across stacks, the namespace keeps it unique) | route `#notes` |
+| `NoteBookGrid.js` (`go.NavGrid`) | `NoteBookGrid.ts` | `view/NoteBookGrid.mjs` `GO.community.notes.view.NoteBookGrid` (`GO.list.CheckList`) | Main west |
+| `NoteGrid.js` (`go.grid.GridPanel`) | `NoteGrid.ts` | `view/NoteGrid.mjs` `GO.community.notes.view.NoteGrid` (`GO.grid.GridPanel`) | Main center |
+| `NoteDetail.js` | `NoteDetail.ts` | `view/NoteDetail.mjs` `GO.community.notes.view.NoteDetail` | Main east, link detail window (`Index.mjs`) |
+| `NoteDialog.js` | `NoteDialog.ts` | `view/NoteDialog.mjs` `GO.community.notes.view.NoteDialog` | Main, linkWindow |
+| `NoteBookDialog.js` | `NoteBookDialog.ts` | `view/NoteBookDialog.mjs` `GO.community.notes.view.NoteBookDialog` | Main |
+| `NoteBookCombo.js` | `NoteBookCombo.ts` | `form/NoteBookCombo.mjs` `GO.community.notes.form.NoteBookCombo` (`GO.form.ComboBox`) | NoteDialog, SettingsPanel |
+| `SettingsPanel.js` | `SettingsPanel.ts` | `view/SettingsPanel.mjs` `GO.community.notes.view.SettingsPanel` | My account → Notes |
 | `Decrypt.js`, `Decrypter.js` | `Encrypt.ts` | `view/Encrypt.mjs` | NoteDialog, NoteDetail, Main, NoteGrid |
 | `Module.js` `links` | `Index.ts` `linkWindow` | `linkWindow.mjs` (ModuleRegistry `linkWindows`) | "Add link" → Note |
 | store `fields` per grid | `Index.ts` `Note`, `NoteBook` interfaces | `model/Note.mjs`, `model/NoteBook.mjs` (`Neo.data.Model`) | NoteGrid, NoteBookGrid |

@@ -49,7 +49,7 @@ const combo = (name, labelText, options) => ({
  */
 class LabelsDialog extends Window {
     static config = {
-        className   : 'GO.addressbook.view.LabelsDialog',
+        className   : 'GO.community.addressbook.view.LabelsDialog',
         cls         : ['go-addressbook-labels-dialog'],
         modal       : true,
         resizable   : true,

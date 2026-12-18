@@ -20,7 +20,7 @@ const t = translator('community', 'calendar');
  */
 class SubscribeDialog extends Window {
     static config = {
-        className   : 'GO.calendar.SubscribeDialog',
+        className   : 'GO.community.calendar.SubscribeDialog',
         cls         : ['go-cal-subscribe-dialog'],
         modal       : true,
         headerConfig: headerTools('close'),

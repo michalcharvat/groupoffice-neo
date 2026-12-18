@@ -12,7 +12,7 @@ class LabelDialog extends RecordDialog {
     static legacyController = 'label'
 
     static config = {
-        className   : 'GO.email.account.LabelDialog',
+        className   : 'GO.legacy.email.account.LabelDialog',
         title       : t('Label'),
         wrapperStyle: centered(420, 320)
     }

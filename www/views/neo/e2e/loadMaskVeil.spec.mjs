@@ -48,7 +48,7 @@ test('a saving dialog: veil, "Saving..." box, clicks blocked (light and dark)', 
 			await page.evaluate(dark => document.body.classList.toggle('dark', dark), theme === 'dark');
 			await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
 
-			const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'}),
+			const dialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
 				  formId   = await component(app, {reference: 'form'}, {rootId: dialogId}),
 				  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId}),
 				  mask     = page.locator(`#${dialogId} .neo-load-mask`);

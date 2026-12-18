@@ -83,7 +83,7 @@ async function answer(app, page, yes = true) {
 
 /** the open note dialog, ready (its Save button enabled) */
 async function noteDialog(app, page) {
-	const id     = await component(app, {className: 'GO.notes.view.NoteDialog'}),
+	const id     = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
 		  ref    = reference => component(app, {reference}, {rootId: id}),
 		  saveId = await ref('saveButton');
 
@@ -269,8 +269,8 @@ test('notes detail: Files button, link browser, custom fields card; phone back b
 		const filesButtonId = await component(app, {reference: 'filesButton'}, {rootId: detailId});
 		await until(async () => !(await app.getComponent(filesButtonId, ['disabled', 'hidden'])).disabled, 'the Files button enabled');
 		await page.locator('#' + filesButtonId).click();
-		const winId  = await component(app, {className: 'GO.files.view.FileBrowserWindow'}),
-			  mainId = await component(app, {className: 'GO.files.view.Main'}, {rootId: winId});
+		const winId  = await component(app, {className: 'GO.legacy.files.view.FileBrowserWindow'}),
+			  mainId = await component(app, {className: 'GO.legacy.files.view.Main'}, {rootId: winId});
 		await until(async () => (await getNote(page, noteId, ['filesFolderId'])).filesFolderId, 'the note folder made');
 		const {filesFolderId} = await getNote(page, noteId, ['filesFolderId']);
 		await until(async () => (await app.getComponent(mainId, ['folderId'])).folderId === String(filesFolderId), 'the note folder shown');
@@ -323,7 +323,7 @@ test('note dialog: required name, creatable books by name, move to another book,
 		// row 45: Add starts in the checked book, shown by name; the list holds the creatable books
 		await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
 		let dialog = await noteDialog(app, page);
-		const comboId = await component(app, {className: 'GO.notes.form.NoteBookCombo'}, {rootId: dialog.id}),
+		const comboId = await component(app, {className: 'GO.community.notes.form.NoteBookCombo'}, {rootId: dialog.id}),
 			  combo   = page.locator('#' + comboId);
 
 		await until(async () => String((await app.getComponent(comboId, ['value'])).value?.id) === bookB, 'the checked book preset');
@@ -352,7 +352,7 @@ test('note dialog: required name, creatable books by name, move to another book,
 		const detailId = await component(app, {reference: 'detail'}, {rootId: viewId});
 		await page.locator('#' + await component(app, {reference: 'editButton'}, {rootId: detailId})).click();
 		dialog = await noteDialog(app, page);
-		const moveComboId = await component(app, {className: 'GO.notes.form.NoteBookCombo'}, {rootId: dialog.id});
+		const moveComboId = await component(app, {className: 'GO.community.notes.form.NoteBookCombo'}, {rootId: dialog.id});
 		await page.locator(`#${moveComboId}-trigger-picker`).click();
 		const movePicker = page.locator(`#${moveComboId}__picker`);
 		await expect(movePicker.getByRole('option', {name: name + ' book', exact: true})).toBeVisible();

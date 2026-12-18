@@ -15,7 +15,7 @@ import {logoUrl, safeUrl, t} from '../util.mjs';
  */
 class BookmarksView extends Component {
     static config = {
-        className: 'GO.bookmarks.BookmarksView',
+        className: 'GO.community.bookmarks.BookmarksView',
         baseCls  : ['go-bookmarks-view'],
         /**
          * 'grid' or 'columns'

@@ -16,7 +16,7 @@ const HOUR_WIDTH = 4;
  */
 class TimelineView extends SplitView {
     static config = {
-        className: 'GO.calendar.TimelineView',
+        className: 'GO.community.calendar.TimelineView',
         baseCls  : ['go-cal', 'split', 'timeline']
     }
 

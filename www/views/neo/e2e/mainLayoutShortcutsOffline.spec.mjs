@@ -51,7 +51,7 @@ test('main layout: Ctrl+Shift+N / M, offline dialog, Success after a quick add',
 	await openModule(app, 'notes');
 	await page.keyboard.press('Control+Shift+N');
 	await addMenu.click();
-	const dialogId = await component(app, {className: 'GO.notes.view.NoteDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.notes.view.NoteDialog'}),
 		  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId});
 	await until(async () => (await app.getComponent(saveId, ['disabled'])).disabled === false, 'the note dialog ready');
 	await page.locator(`#${dialogId} input[name=name]`).fill(name);
@@ -64,7 +64,7 @@ test('main layout: Ctrl+Shift+N / M, offline dialog, Success after a quick add',
 	// header "+" → Event: the calendar's own editor ('saved')
 	await page.keyboard.press('Control+Shift+N');
 	await page.locator('.go-menu').getByText('Event', {exact: true}).click();
-	const eventId = await component(app, {className: 'GO.calendar.EventDialog'});
+	const eventId = await component(app, {className: 'GO.community.calendar.EventDialog'});
 	await page.locator(`#${eventId} input[name=title]`).fill(name);
 	await app.callMethod(eventId, 'submit');
 	await expect(toast.first()).toBeVisible();

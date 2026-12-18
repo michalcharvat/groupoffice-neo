@@ -20,7 +20,7 @@ import {t, LEVEL_WRITE} from '../api.mjs';
  */
 class CertificatesPanel extends Container {
     static config = {
-        className: 'GO.smime.CertificatesPanel',
+        className: 'GO.legacy.smime.CertificatesPanel',
         cls      : ['go-smime-certificates'],
         layout   : {ntype: 'vbox', align: 'stretch'}
     }

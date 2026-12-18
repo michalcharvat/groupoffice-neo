@@ -7,15 +7,15 @@ component gets one neo component with the matching name, and the System settings
 | ExtJS (`views/extjs3`) | neo (`views/neo`) | Used by (neo) |
 |---|---|---|
 | `Module.js` (`systemSettingsPanels`) | `Index.mjs` (`ModuleRegistry.register`, `systemSettings`) | System settings → Marketplace |
-| `SystemSettingsPanel.js` | `view/SystemSettingsPanel.mjs` `GO.marketplace.view.SystemSettingsPanel` (container: toolbar + stack of sections) | the settings card |
-| `RepositorySection.js` | `view/RepositorySection.mjs` `GO.marketplace.view.RepositorySection` (a core `GO.detail.Card`: collapsible, state per repository, ⚙ menu) | SystemSettingsPanel |
-| `CatalogGrid.js` | `view/CatalogGrid.mjs` `GO.marketplace.view.CatalogGrid` (table: core `GO.grid.GridPanel` over a plain store, cards: `view/CatalogCards.mjs`) | RepositorySection |
-| `CatalogGrid.js` card view (`Ext.DataView` + XTemplate) | `view/CatalogCards.mjs` `GO.marketplace.view.CatalogCards` (vdom cards, as core `ModuleTiles`) | CatalogGrid |
-| `RepositoryDialog.js` | `view/RepositoryDialog.mjs` `GO.marketplace.view.RepositoryDialog` (core `GO.form.Dialog`) | SystemSettingsPanel (Add), RepositorySection (Edit) |
-| `LoginWindow.js` | `view/LoginWindow.mjs` `GO.marketplace.view.LoginWindow` (`GO.Window`) | RepositoryDialog |
-| `RegisterWindow.js` | `view/RegisterWindow.mjs` `GO.marketplace.view.RegisterWindow` (`GO.Window`) | RepositoryDialog |
-| `SystemSettingsPanel.showUpgradeReadiness()` window | `view/UpgradeReadinessWindow.mjs` `GO.marketplace.view.UpgradeReadinessWindow` | SystemSettingsPanel |
-| `RepositorySection.onMyAccount()` window | `view/AccountWindow.mjs` `GO.marketplace.view.AccountWindow` | RepositorySection |
+| `SystemSettingsPanel.js` | `view/SystemSettingsPanel.mjs` `GO.community.marketplace.view.SystemSettingsPanel` (container: toolbar + stack of sections) | the settings card |
+| `RepositorySection.js` | `view/RepositorySection.mjs` `GO.community.marketplace.view.RepositorySection` (a core `GO.detail.Card`: collapsible, state per repository, ⚙ menu) | SystemSettingsPanel |
+| `CatalogGrid.js` | `view/CatalogGrid.mjs` `GO.community.marketplace.view.CatalogGrid` (table: core `GO.grid.GridPanel` over a plain store, cards: `view/CatalogCards.mjs`) | RepositorySection |
+| `CatalogGrid.js` card view (`Ext.DataView` + XTemplate) | `view/CatalogCards.mjs` `GO.community.marketplace.view.CatalogCards` (vdom cards, as core `ModuleTiles`) | CatalogGrid |
+| `RepositoryDialog.js` | `view/RepositoryDialog.mjs` `GO.community.marketplace.view.RepositoryDialog` (core `GO.form.Dialog`) | SystemSettingsPanel (Add), RepositorySection (Edit) |
+| `LoginWindow.js` | `view/LoginWindow.mjs` `GO.community.marketplace.view.LoginWindow` (`GO.Window`) | RepositoryDialog |
+| `RegisterWindow.js` | `view/RegisterWindow.mjs` `GO.community.marketplace.view.RegisterWindow` (`GO.Window`) | RepositoryDialog |
+| `SystemSettingsPanel.showUpgradeReadiness()` window | `view/UpgradeReadinessWindow.mjs` `GO.community.marketplace.view.UpgradeReadinessWindow` | SystemSettingsPanel |
+| `RepositorySection.onMyAccount()` window | `view/AccountWindow.mjs` `GO.community.marketplace.view.AccountWindow` | RepositorySection |
 | `CatalogGrid.showChangelog()` window | core `GO.TextWindow.show({text})` (escaped `<pre>`) | CatalogGrid |
 | `CatalogGrid.showModulePermissions()` (`go.modules.GroupRights`) | core `GO.modules.GroupRights` (`src/modules/GroupRights.mjs`) | CatalogGrid (after Install) |
 | `Util.js` `request()` | not needed: core `client.call()` rejects on a JMAP error and on a failed request | |

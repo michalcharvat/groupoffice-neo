@@ -17,7 +17,7 @@ const t = translator('community', 'calendar');
  */
 class InvitationsDialog extends Window {
     static config = {
-        className   : 'GO.calendar.InvitationsDialog',
+        className   : 'GO.community.calendar.InvitationsDialog',
         cls         : ['go-cal-invitations-dialog'],
         modal       : false,
         headerConfig: headerTools('close'),

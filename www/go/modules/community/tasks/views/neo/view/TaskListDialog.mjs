@@ -18,7 +18,7 @@ const hint = text => ({ntype: 'component', cls: ['go-field-hint'], flex: 'none',
  */
 class TaskListDialog extends Dialog {
     static config = {
-        className : 'GO.tasks.TaskListDialog',
+        className : 'GO.community.tasks.TaskListDialog',
         cls       : ['go-tasks-tasklist-dialog'],
         entityName: 'TaskList',
         properties: ['id', 'name', 'color', 'groupingId', 'role', 'syncToDevice', 'showInCalendar', 'createdBy', 'acl'],

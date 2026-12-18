@@ -16,16 +16,16 @@ const t = translator('community', 'marketplaceserver');
  * Entitlements tab's picked customer in `values.customerId`, the loaded grant on edit), no picker. Product, expires at
  * (empty: never), instance binding (seats or one pinned hostname) and the bound hostname. Titled "Entitlement:
  * <customer>" (`customerLabel` for a new grant, read for a loaded one).
- * @class GO.marketplaceserver.view.EntitlementDialog
+ * @class GO.community.marketplaceserver.view.EntitlementDialog
  * @extends GO.form.Dialog
  */
 class EntitlementDialog extends Dialog {
     static config = {
         /**
-         * @member {String} className='GO.marketplaceserver.view.EntitlementDialog'
+         * @member {String} className='GO.community.marketplaceserver.view.EntitlementDialog'
          * @protected
          */
-        className   : 'GO.marketplaceserver.view.EntitlementDialog',
+        className   : 'GO.community.marketplaceserver.view.EntitlementDialog',
         entityName  : 'MarketplaceServerEntitlement',
         title       : t('Entitlement'),
         properties  : ['id', 'customerId', 'productId', 'expiresAt', 'bindingMode', 'boundHostname'],

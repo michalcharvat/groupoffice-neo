@@ -39,9 +39,8 @@ each pick.
 
 Kept here so parallel module cards don't collide in the shared README.
 
-- **CSS per class**: neo drops only a *leading* `view` from the className. Name module classes
-  `GO.<module>.X` (→ `apps/go/<module>/X.scss`); `GO.tasks.view.X` would look for
-  `apps/go/tasks/view/X.scss` and load no CSS.
+- **CSS per class**: neo drops only a `view` right after `GO` from the className: `GO.community.tasks.X` →
+  `apps/go/community/tasks/X.scss`, `GO.community.tasks.view.X` → `apps/go/community/tasks/view/X.scss`.
 - **Push states** (`src/jmap/Client.mjs`): only the first fetch of a type sets its state
   (`#baseState()`), then only SSE events move it. A dialog that saved and read back its entity
   used to take the new state, so the push of its own change was "no change" and no list reloaded.

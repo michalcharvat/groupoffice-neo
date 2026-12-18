@@ -22,7 +22,7 @@ const t = translator('community', 'calendar');
  */
 class ImportDialog extends Window {
     static config = {
-        className   : 'GO.calendar.ImportDialog',
+        className   : 'GO.community.calendar.ImportDialog',
         cls         : ['go-cal-import-dialog'],
         modal       : true,
         headerConfig: headerTools('close'),

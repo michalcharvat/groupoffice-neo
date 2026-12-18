@@ -3,14 +3,14 @@ import Model from '../../../../../../../views/neo/node_modules/neo.mjs/src/data/
 /**
  * @summary A row model of a marketplace server entity: the id as a String and the other fields as they come
  * (dates as the server's text, relations as objects).
- * @param {String} name class name below GO.marketplaceserver.model
+ * @param {String} name class name below GO.community.marketplaceserver.model
  * @param {String[]} fields the store properties and relation names
  * @returns {Neo.data.Model}
  */
 function rowModel(name, fields) {
     class RowModel extends Model {
         static config = {
-            className  : 'GO.marketplaceserver.model.' + name,
+            className  : 'GO.community.marketplaceserver.model.' + name,
             keyProperty: 'id',
             fields     : [{name: 'id', type: 'String'}, ...fields.map(field => ({name: field}))]
         }

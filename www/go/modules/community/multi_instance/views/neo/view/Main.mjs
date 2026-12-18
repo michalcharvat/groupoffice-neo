@@ -63,7 +63,7 @@ function fileSize(bytes) {
  */
 class Main extends Container {
     static config = {
-        className : 'GO.multi_instance.view.Main',
+        className : 'GO.community.multi_instance.view.Main',
         baseCls   : ['go-multi-instance', 'neo-container'],
         layout    : {ntype: 'vbox', align: 'stretch'},
         /**

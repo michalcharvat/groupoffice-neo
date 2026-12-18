@@ -14,7 +14,7 @@ test('folder properties: rename, comment, notify with the subfolders question, s
 		  open = async () => {
 			  await (await row(page, app, gridId, 'd:' + work.id)).click({button: 'right'});
 			  await menuItem(page, 'Properties').click();
-			  return component(app, {className: 'GO.files.view.FolderPropertiesDialog'})
+			  return component(app, {className: 'GO.legacy.files.view.FolderPropertiesDialog'})
 		  },
 		  save = async dialogId => {
 			  await page.locator('#' + dialogId).getByRole('button', {name: 'Save'}).click()
@@ -39,7 +39,7 @@ test('folder properties: rename, comment, notify with the subfolders question, s
 		const askId = await component(app, {className: 'GO.view.ConfirmDialog'});
 		await expect(page.locator('#' + askId)).toContainText('Do you want to apply this to all the subfolders?');
 		await confirm(app);
-		await until(async () => !await mounted(app, 'GO.files.view.FolderPropertiesDialog'), 'saved');
+		await until(async () => !await mounted(app, 'GO.legacy.files.view.FolderPropertiesDialog'), 'saved');
 		expect(await load()).toMatchObject({name: work.name + '-x', comment: 'folder note'});
 		expect(!!+(await load()).notify).toBe(true);
 		work.name += '-x';
@@ -49,7 +49,7 @@ test('folder properties: rename, comment, notify with the subfolders question, s
 		await check(dialogId, 'Activate sharing');
 		await save(dialogId);
 		await until(async () => +(await load()).acl_id > 0, 'the folder shared');
-		await until(async () => !await mounted(app, 'GO.files.view.FolderPropertiesDialog'), 'closed');
+		await until(async () => !await mounted(app, 'GO.legacy.files.view.FolderPropertiesDialog'), 'closed');
 
 		dialogId = await open();
 		await expect(page.locator('#' + dialogId).getByText('Permissions', {exact: true})).toBeVisible();
@@ -62,7 +62,7 @@ test('folder properties: rename, comment, notify with the subfolders question, s
 		await check(dialogId, 'Activate sharing');
 		await save(dialogId);
 		await confirm(app, false);
-		expect(await mounted(app, 'GO.files.view.FolderPropertiesDialog')).toBe(true);
+		expect(await mounted(app, 'GO.legacy.files.view.FolderPropertiesDialog')).toBe(true);
 		expect(+(await load()).acl_id).toBeGreaterThan(0);
 		await save(dialogId);
 		await confirm(app, true);
@@ -91,9 +91,9 @@ test('templates: manage, the New menu, a new file from a template, delete', asyn
 		// New → Manage templates → Add: without a file the dialog refuses, with one it saves
 		await openNew();
 		await menuItem(page, 'Manage templates').click();
-		const winId = await component(app, {className: 'GO.files.view.TemplatesWindow'});
+		const winId = await component(app, {className: 'GO.legacy.files.view.TemplatesWindow'});
 		await page.locator('#' + winId).getByRole('button', {name: 'Add'}).click();
-		const dialogId = await component(app, {className: 'GO.files.view.TemplateDialog'}),
+		const dialogId = await component(app, {className: 'GO.legacy.files.view.TemplateDialog'}),
 			  nameId   = await component(app, {name: 'name'}, {rootId: dialogId});
 		await page.locator(`#${nameId} input`).fill(name);
 		await until(async () => (await app.getComponent(nameId, ['value'])).value === name, 'the typed name');
@@ -109,7 +109,7 @@ test('templates: manage, the New menu, a new file from a template, delete', asyn
 		// a double click opens it again: its Permissions tab and "Download template"
 		const index = (await records(app, tplGrid)).findIndex(r => r.name === name);
 		await page.locator(`#${tplGrid} [role=row][data-row-id="${index}"]`).dblclick();
-		const editId = await until(async () => (await app.queryComponent({className: 'GO.files.view.TemplateDialog'}, ['mounted'])).find(c => c.properties.mounted)?.id, 'the template dialog');
+		const editId = await until(async () => (await app.queryComponent({className: 'GO.legacy.files.view.TemplateDialog'}, ['mounted'])).find(c => c.properties.mounted)?.id, 'the template dialog');
 		await expect(page.locator('#' + editId).getByText('Permissions', {exact: true})).toBeVisible();
 		await expect(page.locator('#' + editId).getByRole('button', {name: 'Download template'})).toBeVisible();
 		await app.callMethod(editId, 'close');
@@ -127,7 +127,7 @@ test('templates: manage, the New menu, a new file from a template, delete', asyn
 		// delete it in Manage templates: gone from the server and from the New menu
 		await openNew();
 		await menuItem(page, 'Manage templates').click();
-		const win2 = await component(app, {className: 'GO.files.view.TemplatesWindow'}),
+		const win2 = await component(app, {className: 'GO.legacy.files.view.TemplatesWindow'}),
 			  grid2 = await component(app, {reference: 'grid'}, {rootId: win2});
 		await until(async () => (await records(app, grid2)).some(r => r.name === name), 'listed again');
 		const i2 = (await records(app, grid2)).findIndex(r => r.name === name);

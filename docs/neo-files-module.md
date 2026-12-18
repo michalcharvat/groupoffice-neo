@@ -88,7 +88,7 @@ no JMAP backend for files yet.
 
 | Feature | neo |
 |---|---|
-| Folder tree (personal, shared, address book, …, trash), lazy loading, deep link `#files/folder/<id>` and `#files/file/<id>` (expand_folder_id) | done (`GO.files.view.Main`) |
+| Folder tree (personal, shared, address book, …, trash), lazy loading, deep link `#files/folder/<id>` and `#files/file/<id>` (expand_folder_id) | done (`GO.legacy.files.view.Main`) |
 | File grid: sort, paging on scroll, multi select, search below the folder, quota | done (`FolderStore`) |
 | Detail (east): preview head, properties list, open / download / properties / more | done (`FileDetail`) |
 | Detail cards: custom fields of `File` / `Folder` (values from the display response: `DetailFieldsets.setEntity(entity, id, values)`, the legacy entities have no JMAP get), comments, links (+ add link / browse links buttons), history; folder created / modified rows | done (`FileDetail.setCards()`) |
@@ -103,7 +103,7 @@ no JMAP backend for files yet.
 | Files in detail panels: open with the user's handler, "Browse files", drop upload | done (core `FilesPanel`, ModuleRegistry hook `openFile`) |
 | Several files for other modules (ExtJS `GO.files.createSelectFileBrowser()` with multi select): `ModuleRegistry.getConfigs('selectFiles')[0]({appName, windowId, folderId?, title?})` → `[{id, name, path, size, extension}]` or null | done (`SelectFilesDialog`; used by the e-mail composer "Add from personal folder" / "Add from item") |
 | "Open with" for other modules (ExtJS `GO.files.openEmailAttachment(…, true)`): `ModuleRegistry.getConfigs('openFileWith')[0](file, component, target)`, `file` {id, name} | done (`fileHandlers.openWith()`; used by the e-mail attachment menu after files/file/saveAttachmentToTmp) |
-| Email files (a folder: pick its files in `SelectFilesDialog`, ExtJS `openFolderTree`), Email download link (`DownloadLinkDialog`, `files/file/emailDownloadLink`) in the item menu when the user has the e-mail composer | done (`GO.files.view.Main.emailItems()`) |
+| Email files (a folder: pick its files in `SelectFilesDialog`, ExtJS `openFolderTree`), Email download link (`DownloadLinkDialog`, `files/file/emailDownloadLink`) in the item menu when the user has the e-mail composer | done (`GO.legacy.files.view.Main.emailItems()`) |
 | Folder picker for other modules (ExtJS SelectFolderDialog / SaveAsDialog, asks before overwriting): `ModuleRegistry.getConfigs('selectFolder')[0]({appName, windowId, title?, fileName?})` → `{id, path, fileName?}` or null | done (`SelectFolderDialog`; used by e-mail "Save to personal folder") |
 | Compress / decompress, "Download selected" as zip (row menu) | done (`Main.archiveItems()`, `GO.WaitDialog`) |
 | New file from a template, "Manage templates" (toolbar "New" menu) | done (`TemplatesWindow`, `TemplateDialog`; the upload is multipart through `client.legacy()` with a `FormData`) |

@@ -8,7 +8,7 @@ import {unescapeHtml} from '../util.mjs';
  */
 class Message extends Model {
     static config = {
-        className  : 'GO.email.data.Message',
+        className  : 'GO.legacy.email.data.Message',
         keyProperty: 'id',
         fields     : [
             {name: 'id',              type: 'String'},
@@ -54,7 +54,7 @@ Neo.setupClass(Message);
  */
 class MessageStore extends JsonStore {
     static config = {
-        className  : 'GO.email.data.MessageStore',
+        className  : 'GO.legacy.email.data.MessageStore',
         model      : Message,
         url        : 'email/message/store',
         defaultSort: {property: 'internal_udate', direction: 'DESC'},

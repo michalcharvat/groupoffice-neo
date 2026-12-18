@@ -17,7 +17,7 @@ import {MB, moduleSettings, t} from './util.mjs';
  */
 class MailboxDialog extends Dialog {
     static config = {
-        className : 'GO.maildomains.view.MailboxDialog',
+        className : 'GO.community.maildomains.view.MailboxDialog',
         cls       : ['go-md-mailbox-dialog'],
         entityName: 'MailBox',
         properties: ['id', 'domainId', 'username', 'description', 'quota', 'active', 'domainOwner',

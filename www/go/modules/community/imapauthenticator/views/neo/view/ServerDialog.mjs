@@ -11,7 +11,7 @@ const t = translator('community', 'imapauthenticator');
  */
 class ServerDialog extends Dialog {
     static config = {
-        className   : 'GO.imapauthenticator.view.ServerDialog',
+        className   : 'GO.community.imapauthenticator.view.ServerDialog',
         entityName  : 'ImapAuthServer',
         title       : t('Server profile'),
         wrapperStyle: {height: '80vh', width: 'min(520px, 100vw)'},

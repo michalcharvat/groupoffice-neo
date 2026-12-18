@@ -6,7 +6,7 @@ const t = translator('legacy', 'files');
 
 /**
  * The open browser per browser window: a new folder reuses it, like the classic hidden window
- * @type {Map<String, GO.files.view.FileBrowserWindow>}
+ * @type {Map<String, GO.legacy.files.view.FileBrowserWindow>}
  */
 const open = new Map();
 
@@ -18,12 +18,12 @@ const open = new Map();
  *     FileBrowserWindow.open({appName, windowId, rootId: 12, folderId: 15})
  *
  * Other code opens it through ModuleRegistry `openFolder` (core GO.detail.FilesPanel, site).
- * @class GO.files.view.FileBrowserWindow
+ * @class GO.legacy.files.view.FileBrowserWindow
  * @extends GO.Window
  */
 class FileBrowserWindow extends Window {
     static config = {
-        className   : 'GO.files.view.FileBrowserWindow',
+        className   : 'GO.legacy.files.view.FileBrowserWindow',
         cls         : ['go-files-browser-window'],
         headerConfig: headerTools('maximize', 'close'),
         title       : t('File browser'),
@@ -85,7 +85,7 @@ class FileBrowserWindow extends Window {
      * @param {String} options.windowId
      * @param {Number|String} options.rootId the entity's folder
      * @param {Number|String} [options.folderId=rootId] folder to show
-     * @returns {Promise<GO.files.view.FileBrowserWindow>}
+     * @returns {Promise<GO.legacy.files.view.FileBrowserWindow>}
      */
     static async open({appName, windowId, rootId, folderId=rootId}) {
         let win = open.get(windowId);

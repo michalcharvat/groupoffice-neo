@@ -16,7 +16,7 @@ const t = translator('community', 'otp');
  */
 class OtpSettingsPanel extends Container {
     static config = {
-        className: 'GO.otp.view.OtpSettingsPanel',
+        className: 'GO.community.otp.view.OtpSettingsPanel',
         baseCls  : ['go-otp-settings', 'neo-container'],
         layout   : {ntype: 'vbox', align: 'stretch'}
     }

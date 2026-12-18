@@ -47,7 +47,7 @@ export async function loadEmailSettings() {
  *     })
  *
  * @param {Object} cfg
- * @returns {Promise<GO.email.composer.ComposerWindow|null>} the composer, null without account
+ * @returns {Promise<GO.legacy.email.composer.ComposerWindow|null>} the composer, null without account
  */
 export async function compose(cfg = {}) {
     const owner = {appName: cfg.appName, windowId: cfg.windowId};
@@ -105,7 +105,7 @@ export async function compose(cfg = {}) {
  * @param {Boolean} [options.forward=false] forward instead of reply
  * @param {Boolean} [options.replyAll=false]
  * @param {Object[]} [options.links=[]] items to link the sent message to, see compose()
- * @returns {Promise<GO.email.composer.ComposerWindow|null>}
+ * @returns {Promise<GO.legacy.email.composer.ComposerWindow|null>}
  */
 export function respond({appName, windowId, accountId, mailbox, uid, loadParams}, {forward=false, replyAll=false, links=[]}={}) {
     return compose({

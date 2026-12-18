@@ -12,7 +12,7 @@ class StartPagePortlet extends Component {
         className: 'GO.dev.demo.StartPagePortlet',
         cls      : ['go-dev-page'],
         /**
-         * The instance's settings ({text}), set by GO.summary.Portlet
+         * The instance's settings ({text}), set by GO.legacy.summary.Portlet
          * @member {Object|null} settings_=null
          * @reactive
          */

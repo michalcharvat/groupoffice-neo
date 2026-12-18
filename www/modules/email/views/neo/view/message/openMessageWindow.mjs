@@ -14,7 +14,7 @@ const GONE = new Set(['delete', 'move', 'spam', 'notSpam']);
  */
 class MessageDialog extends Window {
     static config = {
-        className   : 'GO.email.message.MessageDialog',
+        className   : 'GO.legacy.email.message.MessageDialog',
         cls         : ['go-email-message-dialog'],
         modal       : false,
         resizable   : true,
@@ -27,7 +27,7 @@ class MessageDialog extends Window {
         },
         /**
          * Main to keep up to date (it marks the message as read and refreshes after changes)
-         * @member {GO.email.view.Main|null} host=null
+         * @member {GO.legacy.email.view.Main|null} host=null
          */
         host: null
     }
@@ -66,7 +66,7 @@ Neo.setupClass(MessageDialog);
 /**
  * @param {Object} cfg appName, windowId, accountId, mailbox, uid; optional host (Main)
  *                     and options (email/message/view flags, e.g. {no_max_body_size: true})
- * @returns {GO.email.message.MessageDialog}
+ * @returns {GO.legacy.email.message.MessageDialog}
  */
 export function openMessageWindow({appName, windowId, accountId, mailbox, uid, host=null, options={}}) {
     const dialog = Neo.create(MessageDialog, {appName, windowId, host});
@@ -78,7 +78,7 @@ export function openMessageWindow({appName, windowId, accountId, mailbox, uid, h
 /**
  * An e-mail attached to another one (.eml; ExtJS GO.email.showMessageAttachment)
  * @param {Object} cfg appName, windowId, parent {accountId, mailbox, uid}, attachment, host
- * @returns {GO.email.message.MessageDialog}
+ * @returns {GO.legacy.email.message.MessageDialog}
  */
 export function openAttachedMessageWindow({appName, windowId, parent, attachment, host=null}) {
     const dialog = Neo.create(MessageDialog, {appName, windowId, host, title: attachment.name || t('E-mail message')});
@@ -92,7 +92,7 @@ export function openAttachedMessageWindow({appName, windowId, parent, attachment
  * Message data the caller already has, e.g. another module's copy of an e-mail (ExtJS: a GO.Window with a
  * LinkedMessagePanel and setMessage(data)); read only, see MessagePanel#setMessage()
  * @param {Object} cfg appName, windowId, data (email/message/view shape), title
- * @returns {GO.email.message.MessageDialog}
+ * @returns {GO.legacy.email.message.MessageDialog}
  */
 export function openMessageDataWindow({appName, windowId, data, title=t('E-mail')}) {
     const dialog = Neo.create(MessageDialog, {appName, windowId, title});

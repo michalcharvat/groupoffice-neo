@@ -8,7 +8,7 @@ the 26 column is the classic `views/extjs3`; 6.8 has no emailfavorites.
 | `Module.js` | `Index.mjs` (`ModuleRegistry.register`, an `emailTreeSections` section of the e-mail client, docs/neo-email-module.md) | |
 | `EmailClientOverride.js` (`Ext.override` of `GO.email.EmailClient`: a favourites grid above the account tree, its menu, drop of messages on a favourite) | `view/favorites.mjs` `nodes()`, `rowMenu()` (section nodes of the core e-mail `AccountTree`; a node with `accountId` + `mailbox` is a drop target there) | e-mail AccountTree |
 | `MailboxContextMenuOverride.js` ("Add to favorites" in the folder menu) | `view/favorites.mjs` `folderMenuItems()` | e-mail folder menu |
-| `FavoritefolderDialog.js` (one required "Name" field) | `view/FavoritefolderDialog.mjs` `renameFavorite()` over the e-mail module's `GO.email.PromptDialog` | favorites rowMenu "Rename" |
+| `FavoritefolderDialog.js` (one required "Name" field) | `view/FavoritefolderDialog.mjs` `renameFavorite()` over the e-mail module's `GO.legacy.email.PromptDialog` | favorites rowMenu "Rename" |
 
 ## Decisions
 

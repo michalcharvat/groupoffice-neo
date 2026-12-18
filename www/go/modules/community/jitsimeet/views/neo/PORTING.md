@@ -7,7 +7,7 @@ GOUI client (`views/goui/script`); 6.8 had a legacy module `modules/jitsimeet` (
 |---|---|---|---|
 | `JitsimeetModule.php` + `scripts.txt` | `Index.ts` (`modules.register`) | `Index.mjs` (`ModuleRegistry.register`) | |
 | `PluginCalendar.js` ("Add online meeting link" in the legacy event dialog: link in the description, location "Online meeting") | `Index.ts` `onlineMeetingServices.register("Jitsi Meet", …)` (room name, JWT, location = URL + join text on the event form) | `Index.mjs` `onlineMeeting` (`create()` returns the URL, `joinText()`); the calendar's event dialog sets location and description | calendar EventDialog "Online meeting" |
-| `SystemSettingsPanel.js` | `Settings.ts` | `view/SystemSettingsPanel.mjs` `GO.jitsimeet.view.SystemSettingsPanel` (core `GO.systemsettings.Panel`) | System settings → Jitsi Meet |
+| `SystemSettingsPanel.js` | `Settings.ts` | `view/SystemSettingsPanel.mjs` `GO.community.jitsimeet.view.SystemSettingsPanel` (core `GO.systemsettings.Panel`) | System settings → Jitsi Meet |
 
 ## Decisions
 

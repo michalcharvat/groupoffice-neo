@@ -218,7 +218,7 @@ test('comments: a new task takes a comment, an existing one shows no comment fie
 	await app.callMethod(viewId, 'initialLoad.then');
 	await page.locator('#' + await component(app, {reference: 'newButton'}, {rootId: viewId})).click();
 
-	const dialogId = await component(app, {className: 'GO.tasks.TaskDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.tasks.TaskDialog'}),
 		  setId    = await component(app, {reference: 'commentSet'}, {rootId: dialogId}),
 		  editorId = await component(app, {className: 'GO.form.HtmlEditor'}, {rootId: setId});
 
@@ -226,7 +226,7 @@ test('comments: a new task takes a comment, an existing one shows no comment fie
 	await page.locator(`#${editorId} [contenteditable="true"]`).click();
 	await page.keyboard.type('comment of a new task');
 	await shots(page, page.locator('#' + setId), 'task-comment');
-	await saveDialog(app, 'GO.tasks.TaskDialog', {title: name});
+	await saveDialog(app, 'GO.community.tasks.TaskDialog', {title: name});
 
 	const [, [, {list: [task]}]] = await jmap(page, [['Task/query', {filter: {text: name}}, 'q'],
 			  ['Task/get', {'#ids': {resultOf: 'q', name: 'Task/query', path: '/ids'}, properties: ['id']}, 'g']]),
@@ -241,7 +241,7 @@ test('comments: a new task takes a comment, an existing one shows no comment fie
 
 	await page.locator('#' + await component(app, {reference: 'editButton'}, {rootId: taskDetailId})).click();
 
-	const editId = await component(app, {className: 'GO.tasks.TaskDialog'}),
+	const editId = await component(app, {className: 'GO.community.tasks.TaskDialog'}),
 		  editSetId = await component(app, {reference: 'commentSet'}, {rootId: editId});
 
 	await until(async () => (await app.getComponent(editId, ['formReady'])).formReady, 'the task loaded');
@@ -276,14 +276,14 @@ test('comments: the labels card of System settings adds a label with its colour,
 
 		await settingsReady(app, dialogId, 90000);
 
-		const panelId = await component(app, {className: 'GO.comments.view.LabelsPanel'}, {rootId: dialogId}),
+		const panelId = await component(app, {className: 'GO.community.comments.view.LabelsPanel'}, {rootId: dialogId}),
 			  gridId  = await until(() => component(app, {className: 'GO.list.ActionTableGrid'}, {rootId: panelId}), 'the label list'),
 			  row     = text => page.locator(`#${gridId} [role=row]`, {hasText: text}).filter({visible: true});
 
 		// Add: name and colour
 		await page.locator('#' + panelId).getByText('Add', {exact: true}).click();
 
-		let labelId = await component(app, {className: 'GO.comments.view.LabelDialog'});
+		let labelId = await component(app, {className: 'GO.community.comments.view.LabelDialog'});
 
 		await page.locator(`#${await component(app, {name: 'name'}, {rootId: labelId})} input`).fill(label);
 		// a colour of the palette
@@ -310,12 +310,12 @@ test('comments: the labels card of System settings adds a label with its colour,
 
 		await settingsReady(app, settingsId, 90000);
 
-		const panelId2 = await component(app, {className: 'GO.comments.view.LabelsPanel'}, {rootId: settingsId}),
+		const panelId2 = await component(app, {className: 'GO.community.comments.view.LabelsPanel'}, {rootId: settingsId}),
 			  gridId2  = await until(() => component(app, {className: 'GO.list.ActionTableGrid'}, {rootId: panelId2}), 'the label list'),
 			  row2     = text => page.locator(`#${gridId2} [role=row]`, {hasText: text}).filter({visible: true});
 
 		await row2(label).dblclick();
-		labelId = await component(app, {className: 'GO.comments.view.LabelDialog'});
+		labelId = await component(app, {className: 'GO.community.comments.view.LabelDialog'});
 		await until(async () => (await app.getComponent(await component(app, {name: 'name'}, {rootId: labelId}), ['value'])).value === label, 'the label loaded');
 		await page.locator(`#${await component(app, {name: 'name'}, {rootId: labelId})} input`).fill(label + ' renamed');
 		await page.locator('#' + await component(app, {reference: 'saveButton'}, {rootId: labelId})).click();

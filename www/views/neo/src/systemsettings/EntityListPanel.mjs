@@ -94,7 +94,7 @@ Neo.setupClass(EntityListStore);
  *
  *     class KeysPanel extends EntityListPanel {
  *         static config = {
- *             className : 'GO.apikeys.view.KeysPanel',
+ *             className : 'GO.community.apikeys.view.KeysPanel',
  *             entity    : 'Key',
  *             properties: ['id', 'name', 'userId'],
  *             columns   : [{text: t('Name'), field: 'name', flex: true}],

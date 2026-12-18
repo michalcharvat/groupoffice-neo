@@ -16,7 +16,7 @@ const hint = text => ({ntype: 'component', cls: ['go-field-hint'], flex: 'none',
  */
 class ClientDialog extends Dialog {
     static config = {
-        className   : 'GO.oidc.view.ClientDialog',
+        className   : 'GO.community.oidc.view.ClientDialog',
         entityName  : 'OIDConnectClient',
         title       : t('Client'),
         wrapperStyle: {height: 'auto', width: 'min(800px, 100vw)'}

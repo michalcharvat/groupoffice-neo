@@ -15,7 +15,7 @@ const PROPERTIES = ['id', 'description', 'action', 'createdAt', 'createdBy', 're
  * changes icon opens them (GO.detail.HistoryDetailDialog).
  *
  * `forDetail` (GOUI forDetail): the history card of an entity (GO.detail.HistoryPanel), 20 rows per
- * page, no entity columns. Without it: the history module (GO.history.view.Main), 40 rows per
+ * page, no entity columns. Without it: the history module (GO.community.history.view.Main), 40 rows per
  * page, with the entity id, description and type. The host filters the JmapStore and loads it.
  *
  *     {module: LogEntryGrid, reference: 'grid', forDetail: true}

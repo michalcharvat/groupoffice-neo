@@ -9,12 +9,12 @@ const t = translator('core', 'core');
  * chips; offered are the categories for the event's calendar (global ones and its own) from the shared calendar data.
  *
  * Value: array of category ids.
- * @class GO.calendar.field.CategoryField
+ * @class GO.community.calendar.field.CategoryField
  * @extends GO.form.Chips
  */
 class CategoryField extends Chips {
     static config = {
-        className : 'GO.calendar.field.CategoryField',
+        className : 'GO.community.calendar.field.CategoryField',
         name      : 'categoryIds',
         colorField: 'color',
         // GOUI EventWindow categories: check boxes, the menu stays open

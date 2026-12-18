@@ -13,7 +13,7 @@ const t = translator('community', 'tasks');
  */
 class ImportTaskDialog extends ImportFileDialog {
     static config = {
-        className: 'GO.tasks.ImportTaskDialog',
+        className: 'GO.community.tasks.ImportTaskDialog',
         title    : t('Choose a tasklist'),
         entity   : 'Task',
         accept   : '.ics,.csv',

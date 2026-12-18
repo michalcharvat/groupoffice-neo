@@ -27,7 +27,7 @@ import {NAME_PARTS, addressList, column, dateList, emailList, fullName, namePart
  */
 class ContactDialog extends Dialog {
     static config = {
-        className : 'GO.addressbook.view.ContactDialog',
+        className : 'GO.community.addressbook.view.ContactDialog',
         cls       : ['go-addressbook-contact-dialog'],
         entityName: 'Contact',
         hasLinks  : true,
@@ -207,7 +207,7 @@ class ContactDialog extends Dialog {
     /**
      * @summary The default address book was deleted or is no longer readable (ExtJS valuenotfound): says so, clears the
      * field and makes the next picked book the default.
-     * @param {GO.addressbook.form.AddressBookCombo} combo
+     * @param {GO.community.addressbook.form.AddressBookCombo} combo
      * @param {String|Number} id
      */
     async onAddressBookNotFound(combo, id) {

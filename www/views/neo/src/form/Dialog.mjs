@@ -28,7 +28,7 @@ import {resolveRoute} from '../links/linkTypes.mjs';
  * it on, not link or combo creation), `loadExternalChanges` follows changes others make to the open entity.
  *
  *     class NoteDialog extends Dialog {
- *         static config = {className: 'GO.notes.view.NoteDialog', entityName: 'Note', title: t('Note')}
+ *         static config = {className: 'GO.community.notes.view.NoteDialog', entityName: 'Note', title: t('Note')}
  *
  *         createFormItems() {               // fields of the "General" tab
  *             return [{module: TextField, name: 'name', labelText: t('Name'), required: true}]

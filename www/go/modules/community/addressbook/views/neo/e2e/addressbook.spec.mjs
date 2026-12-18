@@ -17,21 +17,21 @@ test('addressbook: create, show, edit and delete a contact through the UI', asyn
 
 	// create: the handler of the New button's "Contact" menu item
 	await app.callMethod(viewId, 'openDialog', [null, {isOrganization: false}]);
-	await saveDialog(app, 'GO.addressbook.view.ContactDialog', {firstName: 'Neo', lastName});
+	await saveDialog(app, 'GO.community.addressbook.view.ContactDialog', {firstName: 'Neo', lastName});
 
 	// the grid pages: search for it like the toolbar's search button
 	await app.callMethod(viewId, 'onSearch', [lastName]);
 
 	const contact = await until(async () => (await records(app, gridId)).find(r => r.lastName === lastName), 'the new contact in the grid');
 
-	// the detail (GO.addressbook.view.ContactDetail, a GO.detail.Panel) shows it
+	// the detail (GO.community.addressbook.view.ContactDetail, a GO.detail.Panel) shows it
 	const detailId = await openDetail(app, 'addressbook/contact/' + contact.id);
 
 	expect((await app.getComponent(detailId, ['record'])).record).toMatchObject({firstName: 'Neo', lastName});
 
 	// edit through the detail's edit button
 	await page.locator('#' + await component(app, {reference: 'editButton'}, {rootId: detailId})).click();
-	await saveDialog(app, 'GO.addressbook.view.ContactDialog', {firstName: 'Edited'});
+	await saveDialog(app, 'GO.community.addressbook.view.ContactDialog', {firstName: 'Edited'});
 	await until(async () => (await app.getComponent(detailId, ['record'])).record?.firstName === 'Edited', 'the edited name in the detail');
 
 	// delete like the detail's More > Delete, confirm
@@ -252,7 +252,7 @@ test.describe('addressbook on a phone', () => {
 			await swipeOpen(personTile, 200, 'Call');
 			await expect(action(personTile, 'Call')).toHaveClass(/go-disabled/);
 			await action(personTile, 'Edit').tap();
-			const dialogId = await component(app, {className: 'GO.addressbook.view.ContactDialog'});
+			const dialogId = await component(app, {className: 'GO.community.addressbook.view.ContactDialog'});
 			await until(async () => String((await app.getComponent(dialogId, ['entityId'])).entityId) === String(person.id), 'the dialog edits the swiped contact');
 			await app.callMethod(dialogId, 'close');
 

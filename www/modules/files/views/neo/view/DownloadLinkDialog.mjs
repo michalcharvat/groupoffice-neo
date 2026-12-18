@@ -22,7 +22,7 @@ const t = translator('legacy', 'files');
  */
 class DownloadLinkDialog extends Window {
     static config = {
-        className   : 'GO.files.view.DownloadLinkDialog',
+        className   : 'GO.legacy.files.view.DownloadLinkDialog',
         cls         : ['go-confirm-dialog', 'go-files-link-dialog'],
         modal       : true,
         headerConfig: headerTools('close'),

@@ -10,16 +10,16 @@ const t = translator('community', 'tasks');
  *
  *     {module: ProgressCombo, flex: 1}
  *
- * @class GO.tasks.form.ProgressCombo
+ * @class GO.community.tasks.form.ProgressCombo
  * @extends GO.form.LocalCombo
  */
 class ProgressCombo extends LocalCombo {
     static config = {
         /**
-         * @member {String} className='GO.tasks.form.ProgressCombo'
+         * @member {String} className='GO.community.tasks.form.ProgressCombo'
          * @protected
          */
-        className    : 'GO.tasks.form.ProgressCombo',
+        className    : 'GO.community.tasks.form.ProgressCombo',
         name         : 'progress',
         labelText    : t('Progress'),
         labelPosition: 'inline',

@@ -12,7 +12,7 @@ const {default: client}         = await import('../src/jmap/Client.mjs'),
 
 // customcss "Select file" (ExtJS GO.files.createSelectFileBrowser()): the files module's picker at the customcss
 // folder, the download URL inserted at the cursor of the CSS
-describe('GO.customcss.view.Main Select file', () => {
+describe('GO.legacy.customcss.view.Main Select file', () => {
     const legacy        = client.legacy,
           getAttributes = Neo.main.DomAccess.getAttributes;
     let picked, pickConfig, selection;

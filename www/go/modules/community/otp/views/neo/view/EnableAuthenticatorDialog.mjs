@@ -18,7 +18,7 @@ const t = translator('community', 'otp');
  */
 class EnableAuthenticatorDialog extends Window {
     static config = {
-        className: 'GO.otp.view.EnableAuthenticatorDialog',
+        className: 'GO.community.otp.view.EnableAuthenticatorDialog',
         cls      : ['go-otp-enable'],
         modal    : true,
         resizable: false,

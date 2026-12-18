@@ -14,16 +14,16 @@ const RELOAD_INTERVAL = 3 * 60 * 1000;
  * content (classic row body preview), rows as tall as their content. Loading them marks them read
  * (summary/announcement/store with active=1), like the classic grid.
  *
- * @class GO.summary.AnnouncementsPortlet
+ * @class GO.legacy.summary.AnnouncementsPortlet
  * @extends GO.grid.GridPanel
  */
 class AnnouncementsPortlet extends GridPanel {
     static config = {
         /**
-         * @member {String} className='GO.summary.AnnouncementsPortlet'
+         * @member {String} className='GO.legacy.summary.AnnouncementsPortlet'
          * @protected
          */
-        className: 'GO.summary.AnnouncementsPortlet',
+        className: 'GO.legacy.summary.AnnouncementsPortlet',
         columns: [{
             dataField: 'title',
             text     : t('Announcements'),

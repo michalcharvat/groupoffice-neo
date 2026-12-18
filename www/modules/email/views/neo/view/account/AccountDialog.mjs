@@ -51,7 +51,7 @@ const CARD_ORDER = {properties: 10, server: 20, aliases: 30, filters: 40, labels
  */
 class AccountDialog extends LegacyFormWindow {
     static config = {
-        className    : 'GO.email.account.AccountDialog',
+        className    : 'GO.legacy.email.account.AccountDialog',
         cls          : ['go-email-account-dialog'],
         title        : t('E-mail Account'),
         wrapperStyle : centered(760, 760),

@@ -31,16 +31,16 @@ const CURRENCIES = ['EUR', 'USD', 'GBP', 'CZK', 'CHF', 'PLN'];
  * module product) or the member modules (a collection: chips over the other module products' module names),
  * description, price and currency, Stripe price id, sort order, active and "available until". A saved module product
  * lists its releases (read-only) below the fields.
- * @class GO.marketplaceserver.view.ProductDialog
+ * @class GO.community.marketplaceserver.view.ProductDialog
  * @extends GO.form.Dialog
  */
 class ProductDialog extends Dialog {
     static config = {
         /**
-         * @member {String} className='GO.marketplaceserver.view.ProductDialog'
+         * @member {String} className='GO.community.marketplaceserver.view.ProductDialog'
          * @protected
          */
-        className   : 'GO.marketplaceserver.view.ProductDialog',
+        className   : 'GO.community.marketplaceserver.view.ProductDialog',
         entityName  : 'MarketplaceServerProduct',
         title       : t('Product'),
         titleField  : 'title',

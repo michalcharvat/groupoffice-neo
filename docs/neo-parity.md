@@ -104,7 +104,7 @@ continue task, comments, files, links, history; settings, portlet, quick add).
 | West | Lists grouped by TaskListGrouping | extjs3/TasklistsGrid.js:15 | flat list | fixed |
 | Saved filters | Created by, modified by, responsible, list, progress | extjs3/Module.js:90-140 | missing | fixed |
 | Detail | Print | goui/script/TaskDetail.ts:213 | missing | fixed |
-| Links | "Incomplete / Completed tasks" cards with row menu in other details | extjs3/TaskLinkDetail.js | done: `GO.tasks.TaskLinkCard` via ModuleRegistry `linkDetailCards` | fixed |
+| Links | "Incomplete / Completed tasks" cards with row menu in other details | extjs3/TaskLinkDetail.js | done: `GO.community.tasks.TaskLinkCard` via ModuleRegistry `linkDetailCards` | fixed |
 | Links | New linked task from another entity | extjs3/Module.js:16 | done | fixed |
 | Projects | Project column, combo, detail link (business/projects3) | goui/script/TaskGrid.ts:171, TaskDialog.ts:130 | missing; business modules not in this checkout | open (with the projects3 neo port) |
 
@@ -311,7 +311,7 @@ Closed on branch `task/20261121-002011-neo-ui-files-detail-panel-cards-comments`
 |---|---|
 | Files: the detail of a file or folder had no cards (26.x `GO.DisplayPanel` adds links, comments and the custom fields of `File` / `Folder`) | `FileDetail` shows custom fields, comments, links and history (history is not in 26.x classic, but files log to it), plus the add link and browse links buttons; virtual folders (no numeric id) get none |
 | Files: a folder in the detail showed a document icon, and before the server answered the name was empty | the grid hands a neo Record (fields are getters), which `{...record}` did not copy: `record.toJSON()` first |
-| Files: the detail head and properties had no padding | `MainThreeColumnPanel.createItems()` `panel()` replaces the class's own `cls` with the item's: `GO.files.view.Main.createEast()` sets `go-files-detail` |
+| Files: the detail head and properties had no padding | `MainThreeColumnPanel.createItems()` `panel()` replaces the class's own `cls` with the item's: `GO.legacy.files.view.Main.createEast()` sets `go-files-detail` |
 | Folder detail lacked created / modified (26.x `CreateModifyPanel`) | rows Created at / by, Modified at / by |
 | Every detail: after selecting another item, the Links card kept the previous item's rows (Unlink clickable) until the new links loaded | `LinkDetail.setEntity()` clears the rows when the item changes |
 | Comments: a draft stayed when switching between two entity types with the same id (File 5 → Folder 5) | `CommentsPanel.setEntity()` compares entity and id |

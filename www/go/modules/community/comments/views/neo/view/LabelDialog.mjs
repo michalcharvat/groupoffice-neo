@@ -10,7 +10,7 @@ const t = translator('community', 'comments');
  */
 class LabelDialog extends Dialog {
     static config = {
-        className   : 'GO.comments.view.LabelDialog',
+        className   : 'GO.community.comments.view.LabelDialog',
         entityName  : 'CommentLabel',
         title       : t('Label'),
         wrapperStyle: {height: 'auto', width: 'min(400px, 100vw)'}

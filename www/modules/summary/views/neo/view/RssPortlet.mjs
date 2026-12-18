@@ -8,19 +8,19 @@ const t = translator('legacy', 'summary');
 
 /**
  * @summary "News" portlet (classic portlet-rss-reader: an Ext.TabPanel of GO.portlets.rssFeedPortlet grids): a tab
- * per RSS feed of the user (su_rss_feeds, summary/rssFeed/store) with the feed's GO.summary.RssFeedGrid; without
+ * per RSS feed of the user (su_rss_feeds, summary/rssFeed/store) with the feed's GO.legacy.summary.RssFeedGrid; without
  * feeds one tab that says how to add them. "Settings" manages the feeds.
  *
- * @class GO.summary.RssPortlet
+ * @class GO.legacy.summary.RssPortlet
  * @extends Neo.tab.Container
  */
 class RssPortlet extends TabContainer {
     static config = {
         /**
-         * @member {String} className='GO.summary.RssPortlet'
+         * @member {String} className='GO.legacy.summary.RssPortlet'
          * @protected
          */
-        className: 'GO.summary.RssPortlet',
+        className: 'GO.legacy.summary.RssPortlet',
         cls      : ['go-rss-portlet'],
         items    : []
     }

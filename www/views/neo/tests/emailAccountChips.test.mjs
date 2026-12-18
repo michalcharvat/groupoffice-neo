@@ -12,7 +12,7 @@ const {default: client}       = await import('../src/jmap/Client.mjs'),
 
 const ROWS = [{id: '3', email: 'info@example.com', username: 'info'}, {id: '5', email: '', username: 'dmarc'}];
 
-describe('GO.email.form.AccountChips', () => {
+describe('GO.legacy.email.form.AccountChips', () => {
     const {legacy} = client,
           showAt   = MenuList.showAt;
     let shown, calls;

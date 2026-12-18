@@ -7,7 +7,7 @@ test('email: MessagesGrid and the unknown recipients pickers', async ({neuralLin
 
 	const app    = await neuralLink.connectToApp('go'),
 		  viewId = await openModule(app, 'email'),
-		  gridId = await component(app, {className: 'GO.email.view.MessagesGrid'}, {rootId: viewId});
+		  gridId = await component(app, {className: 'GO.legacy.email.view.MessagesGrid'}, {rootId: viewId});
 
 	expect(await app.getComponent(gridId, ['multiSelect', 'rowLines', 'stateId'])).toMatchObject({multiSelect: true, rowLines: 2, stateId: 'email-messageGrid'});
 	// two lines per message, also after the theme measurement sets the row height
@@ -18,19 +18,19 @@ test('email: MessagesGrid and the unknown recipients pickers', async ({neuralLin
 	// the composer shows the dialog after sending to addresses that are no contact
 	await app.callMethod(viewId, 'onCompose');
 
-	const composerId = await component(app, {className: 'GO.email.composer.ComposerWindow'});
+	const composerId = await component(app, {className: 'GO.legacy.email.composer.ComposerWindow'});
 
 	app.callMethod(composerId, 'showUnknownRecipients', [[{email: 'e2e-unknown@example.com', name: 'E2e Unknown', first_name: 'E2e', last_name: 'Unknown'}]]);
 
-	const dialogId = await component(app, {className: 'GO.email.message.UnknownRecipientsDialog'}),
-		  bookId   = await component(app, {className: 'GO.addressbook.form.AddressBookCombo'}, {rootId: dialogId});
+	const dialogId = await component(app, {className: 'GO.legacy.email.message.UnknownRecipientsDialog'}),
+		  bookId   = await component(app, {className: 'GO.community.addressbook.form.AddressBookCombo'}, {rootId: dialogId});
 
 	expect((await app.getComponent(bookId, ['store.jmapFilter']))['store.jmapFilter']).toEqual({permissionLevel: 30});
 
 	// "Add to existing contact": contacts and organizations the user may write, no "+"
 	const asking   = app.callMethod(dialogId, 'onAddToExisting', [0]),
-		  pickerId = await component(app, {className: 'GO.email.message.ContactPickerDialog'}),
-		  comboId  = await component(app, {className: 'GO.addressbook.form.ContactCombo'}, {rootId: pickerId});
+		  pickerId = await component(app, {className: 'GO.legacy.email.message.ContactPickerDialog'}),
+		  comboId  = await component(app, {className: 'GO.community.addressbook.form.ContactCombo'}, {rootId: pickerId});
 
 	expect((await app.getComponent(comboId, ['store.jmapFilter']))['store.jmapFilter']).toEqual({permissionLevel: 30});
 	await page.locator('#' + pickerId).screenshot({path: test.info().outputPath('contact-picker.png')});
@@ -49,7 +49,7 @@ test('email: SelectAccount in My account → Synchronization', async ({neuralLin
 	// My account → Synchronization (legacy sync; amd/sync registers as 'amdsync', so both coexist)
 	// the account picker queries email/account/store for the edited user
 	const accountId = await openMyAccount(app),
-		  selectId  = await component(app, {className: 'GO.email.form.SelectAccount'}, {rootId: accountId}),
+		  selectId  = await component(app, {className: 'GO.legacy.email.form.SelectAccount'}, {rootId: accountId}),
 		  {entityId} = await app.getComponent(accountId, ['entityId']);
 
 	expect((await app.getComponent(selectId, ['url'])).url).toBe('email/account/store');
@@ -135,7 +135,7 @@ test.describe('email on a phone', () => {
 		const subject = `e2e swipe ${Date.now()}`,
 			  app     = await neuralLink.connectToApp('go'),
 			  viewId  = await openModule(app, 'email'),
-			  gridId  = await component(app, {className: 'GO.email.view.MessagesGrid'}, {rootId: viewId});
+			  gridId  = await component(app, {className: 'GO.legacy.email.view.MessagesGrid'}, {rootId: viewId});
 
 		const accountId = await until(async () => (await app.getComponent(viewId, ['accountId'])).accountId, 'an open account');
 
@@ -186,12 +186,12 @@ test.describe('email on a phone', () => {
 			await swipeOpen(200, action);
 			await tile.locator('.go-swipe-action', {hasText: action}).tap();
 
-			const composerId = await component(app, {className: 'GO.email.composer.ComposerWindow'}),
+			const composerId = await component(app, {className: 'GO.legacy.email.composer.ComposerWindow'}),
 				  subjectId  = await component(app, {reference: 'subjectField'}, {rootId: composerId});
 
 			await until(async () => (await app.getComponent(subjectId, ['value'])).value === prefix + subject, `${action}: the composer's subject`);
 			await app.callMethod(composerId, 'close');
-			await until(async () => !(await app.queryComponent({className: 'GO.email.composer.ComposerWindow'})).length, 'the composer closed')
+			await until(async () => !(await app.queryComponent({className: 'GO.legacy.email.composer.ComposerWindow'})).length, 'the composer closed')
 		}
 
 		// swipe left: the read / unread action before Delete follows the message, the tile's unread mark too
@@ -222,7 +222,7 @@ test('email: the composer inserts images (upload and "Add from GroupOffice")', a
 
 	await app.callMethod(viewId, 'onCompose');
 
-	const composerId = await component(app, {className: 'GO.email.composer.ComposerWindow'}),
+	const composerId = await component(app, {className: 'GO.legacy.email.composer.ComposerWindow'}),
 		  editorId   = await component(app, {reference: 'htmlField'}, {rootId: composerId});
 
 	try {
@@ -252,7 +252,7 @@ test('email: "Add from item" offers only items with a files folder (ExtJS LinkAt
 
 		await app.callMethod(viewId, 'onCompose');
 
-		const composerId = await component(app, {className: 'GO.email.composer.ComposerWindow'});
+		const composerId = await component(app, {className: 'GO.legacy.email.composer.ComposerWindow'});
 
 		try {
 			// the attachments field's add menu → "Add from item"; it settles when the picker closes

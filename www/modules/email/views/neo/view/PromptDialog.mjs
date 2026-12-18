@@ -13,7 +13,7 @@ import {t as coreT}  from '../../../../../views/neo/src/Translate.mjs';
  */
 class PromptDialog extends Window {
     static config = {
-        className: 'GO.email.PromptDialog',
+        className: 'GO.legacy.email.PromptDialog',
         cls      : ['go-confirm-dialog', 'go-email-prompt'],
         modal    : true,
         headerConfig: headerTools('close'),

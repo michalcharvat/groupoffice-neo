@@ -20,7 +20,7 @@ const FIELDS = ['template', 'default_child_template', 'meta_title', 'meta_keywor
  */
 class ContentDialog extends TabbedFormDialog {
     static config = {
-        className    : 'GO.site.view.ContentDialog',
+        className    : 'GO.legacy.site.view.ContentDialog',
         // custom fields of the content item (the legacy model has CustomFieldsTrait)
         entityName   : 'Content',
         title        : t('Content'),

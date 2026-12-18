@@ -6,7 +6,7 @@ import Model from '../../../../../../../views/neo/node_modules/neo.mjs/src/data/
  */
 class Task extends Model {
     static config = {
-        className  : 'GO.tasks.model.Task',
+        className  : 'GO.community.tasks.model.Task',
         keyProperty: 'id',
         fields     : [
             {name: 'id',                type: 'String'},

@@ -5,7 +5,7 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference).
 | 6.8 ExtJS (`views/extjs3`) | 26 GOUI (`views/goui/script`) | neo | Used by (neo) |
 |---|---|---|---|
 | `Module.js` | `Index.ts` | `views/neo/Index.mjs` (`ModuleRegistry.register`) | |
-| `MainPanel.js` | `Main.ts` | `views/neo/view/Main.mjs` `GO.history.view.Main` | route `#history` |
+| `MainPanel.js` | `Main.ts` | `views/neo/view/Main.mjs` `GO.community.history.view.Main` | route `#history` |
 | `LogEntryGrid.js` | `LogEntryGrid.ts` (`forDetail`) | core `views/neo/src/detail/LogEntryGrid.mjs` `GO.detail.LogEntryGrid` (`forDetail`) | Main, core `GO.detail.HistoryPanel` |
 | `TypeGrid.js` | `TypeGrid.ts` | Main west: core `GO.list.CheckList` of the modules' entities (`loadTypes()`) | Main |
 | `HistoryDetailPanel.js` | `HistoryDetailPanel.ts` | core `views/neo/src/detail/HistoryPanel.mjs` `GO.detail.HistoryPanel` (the "History" card) | core `GO.detail.Panel` (detail panels that list the `history` card) |

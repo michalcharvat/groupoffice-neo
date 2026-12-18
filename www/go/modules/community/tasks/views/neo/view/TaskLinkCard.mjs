@@ -17,16 +17,16 @@ const HIDDEN = ['progress', 'tasklistId', 'categories'];
  * the tasks linked to the item in the TaskGrid, a header per list, the title over its description. Hidden while there
  * are none. "Add" creates a new linked task (linkWindow.mjs); a click opens the task, its ⋮ edits, unlinks or opens
  * it, the check completes it. See linkDetailCards.mjs and ModuleRegistry `linkDetailCards`.
- * @class GO.tasks.TaskLinkCard
+ * @class GO.community.tasks.TaskLinkCard
  * @extends GO.links.LinkGridCard
  */
 class TaskLinkCard extends LinkGridCard {
     static config = {
         /**
-         * @member {String} className='GO.tasks.TaskLinkCard'
+         * @member {String} className='GO.community.tasks.TaskLinkCard'
          * @protected
          */
-        className: 'GO.tasks.TaskLinkCard',
+        className: 'GO.community.tasks.TaskLinkCard',
         cls      : ['go-link-detail', 'go-link-grid-card', 'go-tasks-link-card'],
         watch    : ['Link', 'Task'],
         /**

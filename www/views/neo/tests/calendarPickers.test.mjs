@@ -9,7 +9,7 @@ setup({appConfig: {name: 'test'}});
 const {default: calendarData}          = await import('../../../go/modules/community/calendar/views/neo/data.mjs');
 const {default: WritableCalendarCombo} = await import('../../../go/modules/community/calendar/views/neo/form/WritableCalendarCombo.mjs');
 
-describe('GO.calendar.form.WritableCalendarCombo.options', () => {
+describe('GO.community.calendar.form.WritableCalendarCombo.options', () => {
     before(() => {
         calendarData.calendars = [
             {id: '1', name: 'Work',    sortOrder: 1, myRights: {mayWriteOwn: true}},

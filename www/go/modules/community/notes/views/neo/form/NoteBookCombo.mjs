@@ -14,16 +14,16 @@ const t = translator('community', 'notes');
  *     {module: NoteBookCombo, required: true}
  *     {module: NoteBookCombo, name: 'notesSettings.defaultNoteBookId', labelText: t('Default note book')}
  *
- * @class GO.notes.form.NoteBookCombo
+ * @class GO.community.notes.form.NoteBookCombo
  * @extends GO.form.ComboBox
  */
 class NoteBookCombo extends ComboBox {
     static config = {
         /**
-         * @member {String} className='GO.notes.form.NoteBookCombo'
+         * @member {String} className='GO.community.notes.form.NoteBookCombo'
          * @protected
          */
-        className    : 'GO.notes.form.NoteBookCombo',
+        className    : 'GO.community.notes.form.NoteBookCombo',
         entity       : 'NoteBook',
         name         : 'noteBookId',
         labelText    : t('Notebook'),

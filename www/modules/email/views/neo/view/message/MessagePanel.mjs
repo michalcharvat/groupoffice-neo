@@ -64,7 +64,7 @@ import * as messageApi from './messageApi.mjs';
  */
 class MessagePanel extends Container {
     static config = {
-        className: 'GO.email.message.MessagePanel',
+        className: 'GO.legacy.email.message.MessagePanel',
         baseCls  : ['go-email-message-panel', 'neo-container'],
         layout   : {ntype: 'vbox', align: 'stretch'},
         /**
@@ -74,7 +74,7 @@ class MessagePanel extends Container {
         canPopout: true,
         /**
          * Main to keep up to date when the panel is not inside it (a window)
-         * @member {GO.email.view.Main|null} host=null
+         * @member {GO.legacy.email.view.Main|null} host=null
          */
         host: null,
         items    : [{
@@ -708,7 +708,7 @@ class MessagePanel extends Container {
 
     /**
      * Main that shows this panel, or the one of the window
-     * @returns {GO.email.view.Main|null}
+     * @returns {GO.legacy.email.view.Main|null}
      */
     getHost() {
         const me = this;
@@ -717,19 +717,19 @@ class MessagePanel extends Container {
             return me.host
         }
 
-        return me.up({className: 'GO.email.view.Main'})
-            || Neo.manager.Component.find('className', 'GO.email.view.Main').find(c => c.windowId === me.windowId && !c.isDestroyed)
+        return me.up({className: 'GO.legacy.email.view.Main'})
+            || Neo.manager.Component.find('className', 'GO.legacy.email.view.Main').find(c => c.windowId === me.windowId && !c.isDestroyed)
             || null
     }
 
     /**
      * Main when this panel is its east panel and shows a message of the open folder: then
      * the actions go through it
-     * @returns {GO.email.view.Main|null}
+     * @returns {GO.legacy.email.view.Main|null}
      */
     getFolderHost() {
         const me   = this,
-              host = me.up({className: 'GO.email.view.Main'});
+              host = me.up({className: 'GO.legacy.email.view.Main'});
 
         return host && me.message && !me.message.attachment && host.accountId === me.message.accountId && host.mailbox === me.message.mailbox
             ? host : null
@@ -737,7 +737,7 @@ class MessagePanel extends Container {
 
     /**
      * The message as an e-mail main view grid record (or one with the same fields)
-     * @param {GO.email.view.Main|null} host
+     * @param {GO.legacy.email.view.Main|null} host
      * @returns {Object}
      */
     getRecord(host=this.getFolderHost()) {

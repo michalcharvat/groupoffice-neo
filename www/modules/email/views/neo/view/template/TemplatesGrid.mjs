@@ -23,7 +23,7 @@ const text = ({value}) => escapeHtml(value ?? '');
  */
 class TemplatesGrid extends Container {
     static config = {
-        className: 'GO.email.settings.TemplatesGrid',
+        className: 'GO.legacy.email.settings.TemplatesGrid',
         baseCls  : ['go-email-templates', 'neo-container'],
         layout   : {ntype: 'vbox', align: 'stretch'}
     }

@@ -48,7 +48,7 @@ const SAVE_STATE_DELAY = 500;
  */
 class SiteTree extends TreePanel {
     static config = {
-        className  : 'GO.site.view.SiteTree',
+        className  : 'GO.legacy.site.view.SiteTree',
         baseCls    : ['go-tree', 'go-site-tree', 'neo-list'],
         dragNodes  : true,
         dropOn     : true,

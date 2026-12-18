@@ -10,7 +10,7 @@ const t = translator('community', 'comments');
  */
 class LabelsPanel extends EntityListPanel {
     static config = {
-        className   : 'GO.comments.view.LabelsPanel',
+        className   : 'GO.community.comments.view.LabelsPanel',
         entity      : 'CommentLabel',
         properties  : ['id', 'name', 'color'],
         jmapSort    : [{property: 'name', isAscending: true}],

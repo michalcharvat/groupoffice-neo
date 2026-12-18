@@ -13,7 +13,7 @@ import {LEVEL_READ, LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mj
  */
 class AddressBookTree extends TreePanel {
     static config = {
-        className: 'GO.addressbook.view.AddressBookTree',
+        className: 'GO.community.addressbook.view.AddressBookTree',
         baseCls  : ['go-tree', 'go-addressbook-tree', 'neo-list'],
         /**
          * Text filter on the address books (the sidebar search)

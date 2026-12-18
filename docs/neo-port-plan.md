@@ -37,7 +37,7 @@ Missing or wrong core components (candidate core cards), plus module bugs and te
 
 - Addressbook: no neo `GroupCombo` for AddressBookGroup (smartemailing); customfield type Contact has no inline combo.
 - Email: no multi-account chips picker (dmarcreport uses `OptionsChips` over email/account/store);
-  `GO.email.form.FolderCombo` cannot replace its folders after construction (pohoda keeps a SelectField).
+  `GO.legacy.email.form.FolderCombo` cannot replace its folders after construction (pohoda keeps a SelectField).
 - Files: no file/folder picker for other modules (customcss "Select file"); not ported: thumbnails, compress,
   templates, SelectFile/SelectFolder fields, File custom field, portlets.
 - Comments: edit/delete, a reusable comment editor, Comment link detail.

@@ -36,7 +36,7 @@ test('OIDC: a client is added with the redirect URI copied, shown on the login s
 
 	const app      = await neuralLink.connectToApp('go'),
 		  dialogId = await openSystemSettings(app, 'community-oidc'),
-		  panelId  = await until(() => component(app, {className: 'GO.oidc.view.SystemSettingsPanel'}, {rootId: dialogId}), 'the OIDC card'),
+		  panelId  = await until(() => component(app, {className: 'GO.community.oidc.view.SystemSettingsPanel'}, {rootId: dialogId}), 'the OIDC card'),
 		  panel    = page.locator('#' + panelId),
 		  row      = () => panel.locator('[role=row]', {hasText: name}).filter({visible: true});
 
@@ -44,7 +44,7 @@ test('OIDC: a client is added with the redirect URI copied, shown on the login s
 	await expect(panel).toContainText('OpenID Connect clients');
 	await panel.getByText('Add', {exact: true}).click();
 
-	let clientId = await until(() => component(app, {className: 'GO.oidc.view.ClientDialog'}), 'the client dialog');
+	let clientId = await until(() => component(app, {className: 'GO.community.oidc.view.ClientDialog'}), 'the client dialog');
 	const dialog = () => page.locator('#' + clientId),
 		  fill   = async (field, value) => page.locator(`#${await component(app, {name: field}, {rootId: clientId})} input`).fill(value);
 
@@ -79,7 +79,7 @@ test('OIDC: a client is added with the redirect URI copied, shown on the login s
 
 	// edit (double click): an empty secret keeps the saved one
 	await row().dblclick();
-	clientId = await until(() => component(app, {className: 'GO.oidc.view.ClientDialog'}), 'the client dialog');
+	clientId = await until(() => component(app, {className: 'GO.community.oidc.view.ClientDialog'}), 'the client dialog');
 	await until(async () => (await app.getComponent(await component(app, {name: 'name'}, {rootId: clientId}), ['value'])).value === name, 'the client loaded');
 	await fill('url', 'https://idp.example/realms/other');
 	await page.locator('#' + await component(app, {reference: 'saveButton'}, {rootId: clientId})).click();

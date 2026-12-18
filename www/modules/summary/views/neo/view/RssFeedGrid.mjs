@@ -25,16 +25,16 @@ export const webLink = url => url && /^https?:\/\//i.test(url.trim()) ? url.trim
  *
  *     {module: RssFeedGrid, feed: {id, title, url, summary}}
  *
- * @class GO.summary.RssFeedGrid
+ * @class GO.legacy.summary.RssFeedGrid
  * @extends GO.grid.GridPanel
  */
 class RssFeedGrid extends GridPanel {
     static config = {
         /**
-         * @member {String} className='GO.summary.RssFeedGrid'
+         * @member {String} className='GO.legacy.summary.RssFeedGrid'
          * @protected
          */
-        className: 'GO.summary.RssFeedGrid',
+        className: 'GO.legacy.summary.RssFeedGrid',
         autoExpandColumn: 'title',
         /**
          * su_rss_feeds row {id, title, url, summary}

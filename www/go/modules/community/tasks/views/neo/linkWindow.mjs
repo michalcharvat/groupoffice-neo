@@ -9,7 +9,7 @@ import {toYmd, userNow} from '../../../../../../views/neo/src/DateUtil.mjs';
  * See ModuleRegistry `linkWindows`.
  *
  * @param {Object} ctx {appName, windowId, entity, entityId, record}
- * @returns {Promise<GO.tasks.TaskDialog>}
+ * @returns {Promise<GO.community.tasks.TaskDialog>}
  */
 export default async function openLinkedTask({appName, windowId, entity, entityId, record}) {
     const [{default: TaskDialog}, user, {list: lists}] = await Promise.all([

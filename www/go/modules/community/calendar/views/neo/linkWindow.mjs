@@ -15,7 +15,7 @@ const t = translator('community', 'calendar');
  * contact becomes a participant. See ModuleRegistry `linkWindows`.
  *
  * @param {Object} ctx {appName, windowId, entity, entityId, record}
- * @returns {Promise<GO.calendar.EventDialog|undefined>}
+ * @returns {Promise<GO.community.calendar.EventDialog|undefined>}
  */
 export default async function openLinkedEvent({appName, windowId, entity, entityId, record}) {
     await calendarData.init();

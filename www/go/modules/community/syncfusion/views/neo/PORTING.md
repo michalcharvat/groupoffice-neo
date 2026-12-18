@@ -8,10 +8,10 @@ folder (`Index.mjs`, `style.css`).
 |---|---|---|---|
 | `Module.js` | `Index.ts` (`modules.register`, globals `openFile`, `loadLibrary`) | `Index.mjs` (`ModuleRegistry.register`; `fileHandlers` for `filehandler\Syncfusion`, "Open with" icon `edit` as classic `ic-edit`) | Files "Open" / "Open with" |
 | `Module.js` "Edit with Syncfusion" menu override | `FilesContextMenu.ts` (prototype override of the legacy Files menu) | `Index.mjs` `fileMenuItems` (one selected supported file) | Files item menu |
-| `EditorWindow.js` | `EditorWindow.ts` | `view/EditorWindow.mjs` `GO.syncfusion.view.EditorWindow` (App worker side: dialog, `community/syncfusion/Editor/*` calls, upload, save, unsaved-changes question) and `addon/Syncfusion.mjs` (main thread side: the DOM half of `EditorWindow.ts`, Ctrl/Cmd+S, export) | Index.mjs |
+| `EditorWindow.js` | `EditorWindow.ts` | `view/EditorWindow.mjs` `GO.community.syncfusion.view.EditorWindow` (App worker side: dialog, `community/syncfusion/Editor/*` calls, upload, save, unsaved-changes question) and `addon/Syncfusion.mjs` (main thread side: the DOM half of `EditorWindow.ts`, Ctrl/Cmd+S, export) | Index.mjs |
 | `Loader.js` | `Loader.ts` | `addon/Syncfusion.mjs` (loads ej2 and registers the license: once per browser window for spreadsheets, in each document's iframe for documents) | EditorWindow |
 | `Module.js` `openBlob()` | `Api.ts` `openBlob()` (amd/dms `DocumentDetail.js`) | `Index.mjs` ModuleRegistry `blobEditors` (core `src/blobEditors.mjs` `openBlobWith()`; `EditorWindow` `blobId`, `readOnly`) | Core AttachmentsField, BlobField, FilePreviewWindow; e-mail composer attachments |
-| `SystemSettingsPanel.js` | `SystemSettings.ts` | `view/SystemSettingsPanel.mjs` `GO.syncfusion.view.SystemSettingsPanel` (core `GO.systemsettings.Panel`) | System settings → Syncfusion |
+| `SystemSettingsPanel.js` | `SystemSettings.ts` | `view/SystemSettingsPanel.mjs` `GO.community.syncfusion.view.SystemSettingsPanel` (core `GO.systemsettings.Panel`) | System settings → Syncfusion |
 
 ## Decisions
 

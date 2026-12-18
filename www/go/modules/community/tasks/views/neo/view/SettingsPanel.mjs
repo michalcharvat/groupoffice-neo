@@ -14,7 +14,7 @@ const t = translator('community', 'tasks');
  */
 class SettingsPanel extends Container {
     static config = {
-        className: 'GO.tasks.SettingsPanel',
+        className: 'GO.community.tasks.SettingsPanel',
         baseCls  : ['go-tasks-settings', 'neo-container'],
         layout   : {ntype: 'vbox', align: 'stretch'},
         items    : [fieldset(t('Display options for lists'), [{

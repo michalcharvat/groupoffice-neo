@@ -10,7 +10,7 @@ import {t as coreT}  from '../../../../../views/neo/src/Translate.mjs';
 import {imapDate, imapText, t} from '../util.mjs';
 
 /**
- * @summary Advanced search (ExtJS GO.email.SearchDialog): builds the IMAP SEARCH string that
+ * @summary Advanced search (ExtJS `www/modules/email/SearchDialog.js`): builds the IMAP SEARCH string that
  * email/message/store takes as `query`.
  *
  *     const search = await SearchDialog.ask({appName, windowId, labels, values})
@@ -18,7 +18,7 @@ import {imapDate, imapText, t} from '../util.mjs';
  */
 class SearchDialog extends Window {
     static config = {
-        className: 'GO.email.SearchDialog',
+        className: 'GO.legacy.email.SearchDialog',
         cls      : ['go-email-search-dialog'],
         modal    : true,
         headerConfig: headerTools('close'),

@@ -39,7 +39,7 @@ export function contactValues(recipient, addressBookId) {
  */
 class ContactPickerDialog extends Window {
     static config = {
-        className: 'GO.email.message.ContactPickerDialog',
+        className: 'GO.legacy.email.message.ContactPickerDialog',
         cls      : ['go-email-contact-picker'],
         modal    : true,
         headerConfig: headerTools('close'),
@@ -131,7 +131,7 @@ Neo.setupClass(ContactPickerDialog);
  */
 class UnknownRecipientsDialog extends Window {
     static config = {
-        className: 'GO.email.message.UnknownRecipientsDialog',
+        className: 'GO.legacy.email.message.UnknownRecipientsDialog',
         cls      : ['go-email-unknown-recipients'],
         modal    : false,
         headerConfig: headerTools('close'),

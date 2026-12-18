@@ -81,7 +81,7 @@ for (const [role, prefix, locale] of [['admin', 'admin_', 'en-US'], ['user', '',
 
 			await app.callMethod(viewId, 'openDialog', [null, {isOrganization: false}]);
 
-			const dialogId = await component(app, {className: 'GO.addressbook.view.ContactDialog'}),
+			const dialogId = await component(app, {className: 'GO.community.addressbook.view.ContactDialog'}),
 				  notesId  = await component(app, {name: 'notes'}, {rootId: dialogId});
 
 			// the dialog's Notes card

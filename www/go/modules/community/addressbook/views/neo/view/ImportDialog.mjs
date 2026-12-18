@@ -20,7 +20,7 @@ import {t}          from '../util.mjs';
  */
 class ImportDialog extends Window {
     static config = {
-        className   : 'GO.addressbook.view.ImportDialog',
+        className   : 'GO.community.addressbook.view.ImportDialog',
         cls         : ['go-addressbook-import-dialog'],
         modal       : true,
         title       : t('Import'),

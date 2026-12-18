@@ -210,7 +210,7 @@ class MultiselectField extends Container {
          */
         idField: null,
         /**
-         * Class of the hidden value field (a subclass keeps more than the ids: GO.sync.view.SyncBooksField)
+         * Class of the hidden value field (a subclass keeps more than the ids: GO.legacy.sync.view.SyncBooksField)
          * @member {Function} valueFieldModule=ValueField
          */
         valueFieldModule: ValueField

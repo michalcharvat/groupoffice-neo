@@ -40,16 +40,16 @@ async function supportedBranches() {
  * anywhere on the dialog; after an upload an empty changelog is filled from the package's CHANGELOG.md), published at
  * (now for a new release) and active. The title follows the fields: "Release: [branch] Module version".
  * "Release new version" passes the source release's product and branch in `values`.
- * @class GO.marketplaceserver.view.ReleaseDialog
+ * @class GO.community.marketplaceserver.view.ReleaseDialog
  * @extends GO.form.Dialog
  */
 class ReleaseDialog extends Dialog {
     static config = {
         /**
-         * @member {String} className='GO.marketplaceserver.view.ReleaseDialog'
+         * @member {String} className='GO.community.marketplaceserver.view.ReleaseDialog'
          * @protected
          */
-        className   : 'GO.marketplaceserver.view.ReleaseDialog',
+        className   : 'GO.community.marketplaceserver.view.ReleaseDialog',
         entityName  : 'MarketplaceServerRelease',
         title       : t('Release'),
         properties  : ['id', 'productId', 'goVersion', 'version', 'changelog', 'blobId', 'publishedAt', 'active'],

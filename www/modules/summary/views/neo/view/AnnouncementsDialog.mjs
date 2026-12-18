@@ -19,7 +19,7 @@ const t = translator('legacy', 'summary');
  */
 class AnnouncementsDialog extends Window {
     static config = {
-        className: 'GO.summary.AnnouncementsDialog',
+        className: 'GO.legacy.summary.AnnouncementsDialog',
         cls      : ['go-announcements-dialog'],
         modal    : true,
         resizable: true,

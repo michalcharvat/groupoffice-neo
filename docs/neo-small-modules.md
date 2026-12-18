@@ -218,13 +218,13 @@ Fixed after the review of the port (same test):
 
 ### neo port (`views/neo`)
 
-`GO.site.view.Main` (MainThreeColumnPanel: `SiteTree` west, `ContentPanel` center, cheat sheet east),
+`GO.legacy.site.view.Main` (MainThreeColumnPanel: `SiteTree` west, `ContentPanel` center, cheat sheet east),
 dialogs `SiteDialog` (with the site's ACL in a SharePanel), `ContentDialog` ("Advanced options"),
 `MenuDialog`, `MenuItemDialog`. All talk to the legacy controllers (`client.legacy()`); loads that
 save on POST (`site/content/update`, `site/site/load`) are sent as GET.
 
 - The Markdown editor needs its DOM when it mounts: the content form is never hidden, an empty
-  panel only shows a hint above it. Don't give a child the reference `content` either: GO.site.view.Main
+  panel only shows a hint above it. Don't give a child the reference `content` either: GO.legacy.site.view.Main
   already uses it for the panel, and the panel's own `getReference()` then finds itself.
 - The editor fields are read-only when the user can't write the site (Save is disabled too).
   neo 14 itself does not toggle an input's `readonly` after the first render (the main thread sets

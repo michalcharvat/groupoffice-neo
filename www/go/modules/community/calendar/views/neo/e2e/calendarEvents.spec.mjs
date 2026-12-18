@@ -46,7 +46,7 @@ async function yes(page, app) {
 	await page.locator('#' + id).getByRole('button', {name: 'Yes', exact: true}).click()
 }
 
-/** Clicks a button of the open recurring question (GO.calendar.ChoiceDialog) by its text. */
+/** Clicks a button of the open recurring question (GO.community.calendar.ChoiceDialog) by its text. */
 async function choose(page, text) {
 	await page.locator('.go-cal-choice-dialog').getByRole('button', {name: text, exact: true}).click()
 }
@@ -71,7 +71,7 @@ test('calendar: + New event opens the editor, Save stores the event in the selec
 	// the toolbar's + (go-cal-not-phone; the floating + is the phone's)
 	await page.locator(`#${viewId} .go-cal-toolbar .go-cal-not-phone`).first().click();
 
-	const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.calendar.EventDialog'}),
 		  titleId  = await component(app, {reference: 'titleField'}, {rootId: dialogId}),
 		  comboId  = await component(app, {reference: 'calendarField'}, {rootId: dialogId}),
 		  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId});
@@ -91,7 +91,7 @@ test('calendar: + New event opens the editor, Save stores the event in the selec
 	const item = page.locator('.go-cal [data-uid]', {hasText: title}).first();
 	await item.dblclick();
 
-	const editorId = await component(app, {className: 'GO.calendar.EventDialog'}),
+	const editorId = await component(app, {className: 'GO.community.calendar.EventDialog'}),
 		  fieldId  = await component(app, {reference: 'titleField'}, {rootId: editorId});
 	await until(async () => (await app.getComponent(fieldId, ['value'])).value === title, 'the editor of the stored event');
 	await page.keyboard.press('Escape');
@@ -167,7 +167,7 @@ test('calendar: editing an occurrence asks which ones change and saves the answe
 			  await page.locator(`.go-cal.week dd[data-day="${day}"] [data-uid]`, {hasText: title}).first().click({button: 'right'});
 			  await menu(page, 'Edit');
 
-			  const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
+			  const dialogId = await component(app, {className: 'GO.community.calendar.EventDialog'}),
 					titleId  = await component(app, {reference: 'titleField'}, {rootId: dialogId}),
 					saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId});
 
@@ -215,7 +215,7 @@ test('calendar: copy an event and paste it on another day, Download ICS and Info
 	// Info: the detail of the event
 	await item.click({button: 'right'});
 	await menu(page, 'Info');
-	const detailId = await component(app, {className: 'GO.calendar.EventDetailDialog'});
+	const detailId = await component(app, {className: 'GO.community.calendar.EventDetailDialog'});
 	await expect(page.locator('#' + detailId)).toContainText(title);
 	await page.keyboard.press('Escape');
 
@@ -234,7 +234,7 @@ test('calendar: copy an event and paste it on another day, Download ICS and Info
 	await page.locator('.go-cal.month [data-date="2027-02-05"]').click({button: 'right', position: {x: 5, y: 40}});
 	await page.locator('.go-menu').getByText(new RegExp(`^Paste '${title}' at`)).click();
 
-	const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.calendar.EventDialog'}),
 		  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId});
 	await page.locator('#' + saveId).click();
 
@@ -267,13 +267,13 @@ test('calendar: the Exceptions button of a series lists its exceptions and undoe
 
 	await page.locator('.go-cal.week dd[data-day="2027-02-04"] [data-uid]', {hasText: title}).dblclick();
 
-	const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.calendar.EventDialog'}),
 		  buttonId = await component(app, {reference: 'exceptionsButton'}, {rootId: dialogId});
 
 	await until(async () => (await app.getComponent(buttonId, ['hidden'])).hidden === false, 'the Exceptions button of a series with exceptions');
 	await page.locator('#' + buttonId).click();
 
-	const exceptionsId = await component(app, {className: 'GO.calendar.ExceptionsDialog'}),
+	const exceptionsId = await component(app, {className: 'GO.community.calendar.ExceptionsDialog'}),
 		  gridId       = await component(app, {reference: 'grid'}, {rootId: exceptionsId});
 
 	const rows = await until(async () => {

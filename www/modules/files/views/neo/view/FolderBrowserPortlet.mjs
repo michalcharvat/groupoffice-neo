@@ -14,16 +14,16 @@ const t = translator('legacy', 'files');
  * {folderId, folderPath}, chosen in the header's Settings), each with the subfolder's contents (files/folder/list),
  * loaded when its tab is shown.
  *
- * @class GO.files.view.FolderBrowserPortlet
+ * @class GO.legacy.files.view.FolderBrowserPortlet
  * @extends Neo.tab.Container
  */
 class FolderBrowserPortlet extends TabContainer {
     static config = {
         /**
-         * @member {String} className='GO.files.view.FolderBrowserPortlet'
+         * @member {String} className='GO.legacy.files.view.FolderBrowserPortlet'
          * @protected
          */
-        className: 'GO.files.view.FolderBrowserPortlet',
+        className: 'GO.legacy.files.view.FolderBrowserPortlet',
         cls      : ['go-files-folder-portlet'],
         items    : [],
         /**

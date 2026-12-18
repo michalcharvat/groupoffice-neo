@@ -18,7 +18,7 @@ const t = translator('legacy', 'site');
  */
 class ContentField extends MarkdownField {
     static config = {
-        className: 'GO.site.view.ContentField',
+        className: 'GO.legacy.site.view.ContentField',
         toolbar  : ['bold', 'italic', 'strikethrough', 'heading', '-', 'quote', 'unordered-list', 'ordered-list', '-', 'code', 'link', 'table', '-', 'preview']
     }
 
@@ -55,7 +55,7 @@ export function formatSlug(text) {
  */
 class ContentPanel extends Container {
     static config = {
-        className: 'GO.site.view.ContentPanel',
+        className: 'GO.legacy.site.view.ContentPanel',
         baseCls  : ['go-site-content', 'neo-container'],
         layout   : {ntype: 'vbox', align: 'stretch'},
         /**

@@ -8,7 +8,7 @@ setup({appConfig: {name: 'test'}});
 
 const {default: GroupCombo} = await import('../../../go/modules/community/addressbook/views/neo/form/GroupCombo.mjs');
 
-describe('GO.addressbook.form.GroupCombo', () => {
+describe('GO.community.addressbook.form.GroupCombo', () => {
     const combo = config => Neo.create(GroupCombo, {appName: 'test', ...config});
 
     it('lists AddressBookGroup by name, with addressBookId for the AclItemEntity get', () => {

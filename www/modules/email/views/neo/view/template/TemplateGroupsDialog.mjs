@@ -21,7 +21,7 @@ import {deleteGroups, groupStore, submitGroup} from './api.mjs';
  */
 class TemplateGroupsDialog extends Window {
     static config = {
-        className   : 'GO.email.settings.TemplateGroupsDialog',
+        className   : 'GO.legacy.email.settings.TemplateGroupsDialog',
         cls         : ['go-email-template-groups'],
         title       : t('Groups'),
         modal       : true,

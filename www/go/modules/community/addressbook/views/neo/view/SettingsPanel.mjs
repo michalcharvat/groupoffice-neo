@@ -11,7 +11,7 @@ import {select}     from './fields.mjs';
  */
 class SettingsPanel extends Container {
     static config = {
-        className: 'GO.addressbook.view.SettingsPanel',
+        className: 'GO.community.addressbook.view.SettingsPanel',
         baseCls  : ['go-addressbook-settings', 'neo-container'],
         layout   : {ntype: 'vbox', align: 'stretch'},
         items    : [fieldset(t('Display options for address books'), [{

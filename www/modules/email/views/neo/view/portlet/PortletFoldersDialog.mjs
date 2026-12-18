@@ -38,7 +38,7 @@ function treeNode(n) {
  */
 class PortletFoldersDialog extends Window {
     static config = {
-        className   : 'GO.email.portlet.PortletFoldersDialog',
+        className   : 'GO.legacy.email.portlet.PortletFoldersDialog',
         title       : t('Folders'),
         modal       : true,
         headerConfig: headerTools('close'),

@@ -4,12 +4,12 @@ import {t}             from '../../../../../views/neo/src/Translate.mjs';
 
 /**
  * The value of a SyncBooksField: the checked ids, and the default book kept apart.
- * @class GO.sync.view.SyncBooksValueField
+ * @class GO.legacy.sync.view.SyncBooksValueField
  * @extends GO.form.multiselect.ValueField
  */
 export class SyncBooksValueField extends ValueField {
     static config = {
-        className: 'GO.sync.view.SyncBooksValueField'
+        className: 'GO.legacy.sync.view.SyncBooksValueField'
     }
 
     /**
@@ -97,12 +97,12 @@ Neo.setupClass(SyncBooksValueField);
  * makes it the default; the star of a checked book makes it the default.
  *
  *     {module: SyncBooksField, name: 'syncSettings.noteBooks', entity: 'NoteBook', idField: 'noteBookId'}
- * @class GO.sync.view.SyncBooksField
+ * @class GO.legacy.sync.view.SyncBooksField
  * @extends GO.form.multiselect.Field
  */
 class SyncBooksField extends MultiselectField {
     static config = {
-        className       : 'GO.sync.view.SyncBooksField',
+        className       : 'GO.legacy.sync.view.SyncBooksField',
         cls             : ['go-sync-books'],
         valueFieldModule: SyncBooksValueField
     }

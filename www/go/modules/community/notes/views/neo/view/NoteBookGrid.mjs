@@ -14,16 +14,16 @@ const t = translator('community', 'notes');
  *
  *     {module: NoteBookGrid, reference: 'noteBookList', rowMenu: record => this.getNoteBookMenu(record)}
  *
- * @class GO.notes.view.NoteBookGrid
+ * @class GO.community.notes.view.NoteBookGrid
  * @extends GO.list.CheckList
  */
 class NoteBookGrid extends CheckList {
     static config = {
         /**
-         * @member {String} className='GO.notes.view.NoteBookGrid'
+         * @member {String} className='GO.community.notes.view.NoteBookGrid'
          * @protected
          */
-        className   : 'GO.notes.view.NoteBookGrid',
+        className   : 'GO.community.notes.view.NoteBookGrid',
         displayField: 'name',
         // GOUI NoteBookGrid: a Table with the default empty state
         emptyText   : t('No items found'),

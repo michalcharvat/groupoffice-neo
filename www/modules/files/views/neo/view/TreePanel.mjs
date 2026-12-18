@@ -12,16 +12,16 @@ import {toTreeNode}  from '../util.mjs';
  *     {module: TreePanel, showFiles: true, rootFolderId: 12}                  // SelectFilesDialog: checkable files
  *     {module: TreePanel, hideTrash: true}                                    // SelectFolderDialog
  *
- * @class GO.files.view.TreePanel
+ * @class GO.legacy.files.view.TreePanel
  * @extends GO.tree.TreePanel
  */
 class TreePanel extends CoreTreePanel {
     static config = {
         /**
-         * @member {String} className='GO.files.view.TreePanel'
+         * @member {String} className='GO.legacy.files.view.TreePanel'
          * @protected
          */
-        className  : 'GO.files.view.TreePanel',
+        className  : 'GO.legacy.files.view.TreePanel',
         cls        : ['go-files-tree'],
         defaultIcon: 'folder',
         /**
