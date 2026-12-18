@@ -1,3 +1,4 @@
+- Core: in the new web client the menu of a module tab stays open after a right click; it could close again at once when the row of tabs had just scrolled (many open modules)
 - E-mail: in the new web client a new e-mail account can be saved again when the Sieve module is installed (its filter port started empty and was refused as a required field); it starts with the port and secure connection of the configuration (4190 with TLS by default), as in the classic client
 - Core: in the new web client a setting stored as "None" or "Automatic" shows that choice instead of an empty field (encryption of the system e-mail and of SMTP accounts, default login domain, PDF font), as in the classic client
 - Core: in the new web client the SMTP account dialog opens again (adding or editing an SMTP account of a module, for example the mail queue, did nothing), as in the classic client

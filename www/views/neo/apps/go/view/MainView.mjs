@@ -247,12 +247,6 @@ class MainView extends Container {
     tabsClosedEarly = new Set()
 
     /**
-     * The last module tab context menu (onTabContextMenu): it closes when the tabs scroll
-     * @member {GO.menu.List|null} tabMenu=null
-     */
-    tabMenu = null
-
-    /**
      * The user this window's tabs belong to (the user logged in when it was built): nothing is stored
      * for another one (an account switch before the windows reload)
      * @member {Number|null} tabsUserId=null
@@ -577,9 +571,9 @@ class MainView extends Container {
         });
 
         me.getReference('topbar').addDomListeners({
+            // no close on a scroll of the strip: its late scroll event (a tab scrolled into view under a busy App
+            // worker) closed the menu right after a right click; the items act on the tab by name, not position
             contextmenu: me.onTabContextMenu,
-            // the menu opened at the pointer doesn't follow its tab
-            scroll     : () => me.tabMenu && !me.tabMenu.isDestroyed && (me.tabMenu.hidden = true),
             scope      : me
         });
 
@@ -1970,7 +1964,7 @@ class MainView extends Container {
 
         const {clientX, clientY} = data;
 
-        me.tabMenu = MenuList.showAt({
+        MenuList.showAt({
             appName : me.appName,
             // at the pointer (right click, long press), below the tab for the keyboard's menu key (no position)
             ...clientX || clientY ? {target: {x: clientX, y: clientY, width: 0, height: 0}, align: {edgeAlign: 't0-b0'}}
