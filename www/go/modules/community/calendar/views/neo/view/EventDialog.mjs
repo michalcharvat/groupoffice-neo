@@ -108,7 +108,7 @@ class EventDialog extends Dialog {
             reference    : 'titleField',
             labelText    : t('Title'),
             labelPosition: 'inline',
-            placeholder  : t('Enter a title, name or place'),
+            placeholderText: t('Enter a title, name or place'),
             flex         : 1
         }, {
             module   : WritableCalendarCombo,
