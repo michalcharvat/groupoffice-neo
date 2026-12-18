@@ -142,6 +142,22 @@ export async function until(fn, message, timeout = 20000) {
 }
 
 /**
+ * Waits until an element's markup stays the same over 300 ms. A view that redraws once its data is in replaces the
+ * nodes a touch or a drag starts on, and the gesture is lost.
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').Locator} locator
+ * @param {String} message for the timeout error
+ * @returns {Promise}
+ */
+export function drawn(page, locator, message) {
+	return until(async () => {
+		const html = await locator.innerHTML();
+		await page.waitForTimeout(300);
+		return html !== '' && html === await locator.innerHTML()
+	}, message)
+}
+
+/**
  * Waits for a component and returns its id. Without `rootId` the first mounted match in the whole app; with `rootId`
  * the first match below that component (scope a module's parts to the id `openModule()` returns).
  * @param {Object} app
@@ -194,11 +210,12 @@ export async function openModule(app, route) {
 	await app.setRoute(route, windowId);
 
 	// the shell took this hash (not the previous route of the module) and runs no route, and the module's view shows
+	// (40 s: a module's first open loads its code and data, under load (parallel e2e runs) that took over 20 s)
 	return until(async () => {
 		const props = await app.getComponent(mainId, ['activeHash', 'routesRunning']);
 
 		return props.activeHash === (route || null) && !props.routesRunning && moduleViewId(app, mainId, name)
-	}, 'the view of ' + route)
+	}, 'the view of ' + route, 40000)
 }
 
 /**
