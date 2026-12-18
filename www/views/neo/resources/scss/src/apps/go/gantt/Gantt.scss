@@ -1,0 +1,34 @@
+// GO.gantt.Gantt: critical and late bars (barRenderer), the kinds of deadline marker
+.neo-theme-go {
+    .go-gantt-critical {
+        --neo-timeline-bar-border-color: var(--hue-red);
+        --neo-timeline-bar-background  : color-mix(in srgb, var(--hue-red) 22%, var(--bg-lowest));
+    }
+
+    .go-gantt-deadline-missed {
+        box-shadow: inset 0 -3px 0 var(--hue-red);
+    }
+
+    // a task's deadline: a short red tick with a downward triangle on top
+    .go-gantt-deadline {
+        border-left: 2px solid var(--hue-red);
+        height     : 60%;
+        top        : 20%;
+        z-index    : 2;
+
+        &::before {
+            border      : 5px solid transparent;
+            border-top  : 6px solid var(--hue-red);
+            content     : '';
+            left        : -6px;
+            position    : absolute;
+            top         : -6px;
+        }
+    }
+
+    // the project deadline: a dashed line through every row
+    .go-gantt-project-deadline {
+        border-left: 2px dashed var(--hue-red);
+        z-index    : 0;
+    }
+}

@@ -1,0 +1,15 @@
+// Neo.gantt.Container (links, summaries, milestones, drag proxy) on GO tokens, so light and dark (body.dark) follow GO
+:where(.neo-theme-go) {
+    --neo-gantt-arrow-color                 : var(--fg-secondary-text);
+    --neo-gantt-arrow-color-active          : var(--fg-main);
+    --neo-gantt-divider-border-color        : var(--fg-divider);
+    --neo-gantt-highlight-color             : var(--hue-red);
+    --neo-gantt-label-color                 : var(--fg-text);
+    --neo-gantt-link-status-background-color: var(--bg-lowest);
+    --neo-gantt-milestone-fill              : color-mix(in srgb, var(--hue-orange) 30%, var(--bg-lowest));
+    --neo-gantt-milestone-stroke            : var(--hue-orange);
+    --neo-gantt-summary-background          : color-mix(in srgb, var(--fg-text) 55%, var(--bg-lowest));
+    --neo-gantt-summary-border-color        : var(--fg-text);
+    --neo-gantt-summary-progress-color      : var(--c-primary);
+    --neo-gantt-task-proxy-box-shadow       : 0 4px 12px rgba(0, 0, 0, .24);
+}
