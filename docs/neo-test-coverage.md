@@ -573,3 +573,40 @@ category and view dialogs, the check box menu).
 Found: deleting one occurrence of a series without exceptions failed on the server (fixed, `CalendarItem.removeOccurrence()`);
 the views do not always redraw after the user's own change (board card `20261218-000639-calendar-view-not-redrawn-after-own-seri`);
 four GOUI behaviours missing in neo (board card `20261218-000639-calendar-neo-gaps-saved-filter-descripti`).
+
+## After: M07 community content modules (2026-12-18)
+
+Scope specs only: measured on go-cards :8032 with the unit tests (2,594 passing, 1 failing: `coreMemberDiff` timed out,
+a core test outside this card) and the e2e specs of the nine modules (`community/{bookmarks,marketplace,
+marketplaceserver,maildomains,history,dokuwiki,comments,jitsimeet}/views/neo/e2e/`: 33 tests, 30 passed). The 3 failures
+(bookmarks "the dialog …", maildomains "an alias …" and "the mailbox dialog …") were waits for the list to follow the
+server on the loaded instance; all 33 passed in single runs on the final code. dev has no e2e (its login panel only
+shows with a dummy auth method; unit test). The baseline is the full suite, so other specs that open these modules
+count in it and not in the after numbers.
+
+| module | code lines | before: either % | before: functions % | after: unit % | after: e2e % | after: either % | after: functions either % |
+|---|---|---|---|---|---|---|---|
+| community/marketplace | 1633 | 24.8 | 9.0 | 21.4 | 89.0 | 91.5 | 90.1 |
+| community/marketplaceserver | 1481 | 59.7 | 22.4 | 25.3 | 94.6 | 94.6 | 85.6 |
+| community/maildomains | 1791 | 62.9 | 39.6 | 39.1 | 95.7 | 95.9 | 84.7 |
+| community/bookmarks | 822 | 50.7 | 23.7 | 20.3 | 92.2 | 92.5 | 84.5 |
+| community/history | 171 | 95.3 | 70.0 | 24.0 | 98.8 | 98.8 | 90.0 |
+| community/dokuwiki | 123 | 24.4 | 0.0 | 24.4 | 96.7 | 96.7 | 100.0 |
+| community/comments | 66 | 75.8 | 33.3 | 51.5 | 100.0 | 100.0 | 100.0 |
+| community/jitsimeet | 56 | 75.4 | 40.0 | 25.0 | 100.0 | 100.0 | 100.0 |
+| community/dev | 37 | 62.2 | 0.0 | 100.0 | 35.1 | 100.0 | 100.0 |
+
+Target reached for the code in every module (>= 70 % lines, >= 60 % functions). Checklists (`views/neo/FEATURES.md`
+of each module; ✓ proven / ◐ partly / ✗ no test): marketplace 34 rows 24 / 8 / 2, marketplaceserver 32 rows 28 / 4 / 0,
+maildomains 28 rows 23 / 3 / 2, bookmarks 15 rows 13 / 0 / 2, comments 13 rows 11 / 0 / 2, history 9 rows 7 / 1 / 1,
+jitsimeet 8 rows 8 / 0 / 0, dokuwiki 6 rows 4 / 2 / 0, dev 2 rows 0 / 2 / 0. The ✗ rows need what a test instance
+lacks (DNS records of a real domain, a web page the server can read, the clipboard) or belong to core cards.
+
+Fixed on the way, each with its test: Calendar's "Online meeting" button was always hidden (`ModuleRegistry.getAvailable()`
+lists only modules with a main view; `getConfigs('onlineMeeting')`); Jitsi room names are 16 hex digits as in GOUI;
+Mail domains "Export" waited a minute for an alert that an export without `background` never makes (it shows the
+reply's file now); a bookmark opening inside GO showed an empty frame (the iframe's reference clashed with the panel's);
+the marketplace card ⋮ did nothing, and "Update all" / "Upgrade readiness" used the rows of a repository whose
+catalogue failed. Test helpers: `go-neo-e2e/settings` (tsconfig alias for `settingsHelpers.mjs`), `settingsReady()`
+takes a timeout. Left open (board notes on the card): the "n updates" chips of a failed catalogue, the per-IP quota of
+marketplace registration in repeated runs, the verification e-mail of marketplaceserver on card instances.

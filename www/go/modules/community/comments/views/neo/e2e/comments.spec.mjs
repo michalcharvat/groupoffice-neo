@@ -1,4 +1,5 @@
-import {apiSession, cleanUp, component, confirm, credentials, expect, jmap, login, openDetail, openModule, records, saveDialog, stopPush, test, until} from 'go-neo-e2e';
+import {apiSession, cleanUp, component, confirm, credentials, expect, jmap, login, openDetail, openModule, openSystemSettings, records, saveDialog, stopPush, test, until} from 'go-neo-e2e';
+import {settingsReady} from 'go-neo-e2e/settings';
 
 const name = `e2e comments ${Date.now()}`,
 	  dir  = process.env.NEO_SCREENSHOTS;
@@ -246,4 +247,89 @@ test('comments: a new task takes a comment, an existing one shows no comment fie
 	await until(async () => (await app.getComponent(editId, ['formReady'])).formReady, 'the task loaded');
 	expect((await app.getComponent(editSetId, ['hidden'])).hidden).toBe(true);
 	await app.callMethod(editId, 'close', [false])
+});
+
+test('comments: the labels card of System settings adds a label with its colour, the comment editor offers it, edit and delete', async ({neuralLink, page}) => {
+	test.setTimeout(180000);
+	await login(page, credentials('admin_'));
+
+	const label  = `${name} label`,
+		  labels = async () => {
+			  const [, [, {list}]] = await jmap(page, [['CommentLabel/query', {}, 'q'],
+				  ['CommentLabel/get', {'#ids': {resultOf: 'q', name: 'CommentLabel/query', path: '/ids'}, properties: ['id', 'name', 'color']}, 'g']]);
+
+			  return list.filter(l => l.name.startsWith(name))
+		  },
+		  app = await neuralLink.connectToApp('go');
+
+	try {
+		// the comments card's settings button leads to the labels card (administrators)
+		const noteId   = await createNote(page),
+			  detailId = await openDetail(app, 'notes/note/' + noteId),
+			  cardId   = await component(app, {className: 'GO.detail.CommentsPanel'}, {rootId: detailId}),
+			  toolId   = await component(app, {icon: 'settings'}, {rootId: cardId});
+
+		await page.locator('#' + toolId).click();
+		await expect(page).toHaveURL(/#systemsettings\/community-comments$/);
+
+		const dialogId = await component(app, {className: 'GO.systemsettings.Dialog'});
+
+		await settingsReady(app, dialogId, 90000);
+
+		const panelId = await component(app, {className: 'GO.comments.view.LabelsPanel'}, {rootId: dialogId}),
+			  gridId  = await until(() => component(app, {className: 'GO.list.ActionTableGrid'}, {rootId: panelId}), 'the label list'),
+			  row     = text => page.locator(`#${gridId} [role=row]`, {hasText: text}).filter({visible: true});
+
+		// Add: name and colour
+		await page.locator('#' + panelId).getByText('Add', {exact: true}).click();
+
+		let labelId = await component(app, {className: 'GO.comments.view.LabelDialog'});
+
+		await page.locator(`#${await component(app, {name: 'name'}, {rootId: labelId})} input`).fill(label);
+		// a colour of the palette
+		await page.locator(`#${await component(app, {name: 'color'}, {rootId: labelId})} [data-color="2E7D32"]`).click();
+		await page.locator('#' + await component(app, {reference: 'saveButton'}, {rootId: labelId})).click();
+
+		const [saved] = await until(async () => (await labels()).length && labels(), 'the label on the server');
+
+		expect(saved.color.toUpperCase()).toBe('2E7D32');
+		// listed with its coloured label icon
+		await expect(row(label).locator('.go-comment-label')).toHaveCSS('color', 'rgb(46, 125, 50)');
+
+		// the comments card of the next item opened shows its labels field now that a label exists
+		await app.callMethod(dialogId, 'close');
+
+		const otherId   = await openDetail(app, 'notes/note/' + await createNote(page)),
+			  otherCard = await component(app, {className: 'GO.detail.CommentsPanel'}, {rootId: otherId}),
+			  chipsId   = await component(app, {className: 'GO.form.Chips'}, {rootId: otherCard});
+
+		await until(async () => !(await app.getComponent(chipsId, ['hidden'])).hidden, 'the labels field shown while labels exist');
+
+		// edit by double click
+		const settingsId = await openSystemSettings(app, 'community-comments');
+
+		await settingsReady(app, settingsId, 90000);
+
+		const panelId2 = await component(app, {className: 'GO.comments.view.LabelsPanel'}, {rootId: settingsId}),
+			  gridId2  = await until(() => component(app, {className: 'GO.list.ActionTableGrid'}, {rootId: panelId2}), 'the label list'),
+			  row2     = text => page.locator(`#${gridId2} [role=row]`, {hasText: text}).filter({visible: true});
+
+		await row2(label).dblclick();
+		labelId = await component(app, {className: 'GO.comments.view.LabelDialog'});
+		await until(async () => (await app.getComponent(await component(app, {name: 'name'}, {rootId: labelId}), ['value'])).value === label, 'the label loaded');
+		await page.locator(`#${await component(app, {name: 'name'}, {rootId: labelId})} input`).fill(label + ' renamed');
+		await page.locator('#' + await component(app, {reference: 'saveButton'}, {rootId: labelId})).click();
+		await until(async () => (await labels())[0]?.name === label + ' renamed', 'the label renamed');
+
+		// ⋮ Delete, confirmed
+		await row2(label + ' renamed').locator('[data-action="goAction-menu"]').click();
+		await page.locator('.neo-menu-list:visible').getByText('Delete', {exact: true}).click();
+		await confirm(app);
+		await until(async () => !(await labels()).length, 'the label deleted');
+		await expect(row2(label)).toHaveCount(0)
+	} finally {
+		const left = (await labels()).map(l => l.id);
+
+		left.length && await jmap(page, [['CommentLabel/set', {destroy: left}, 'd']])
+	}
 });

@@ -31,11 +31,12 @@ export async function setCoreSettings(page, settings) {
  * Waits until System settings loaded its cards (the Save button is enabled then)
  * @param {Object} app
  * @param {String} dialogId
+ * @param {Number} [timeout=30000] longer on an instance with many modules (each loads its card)
  */
-export async function settingsReady(app, dialogId) {
+export async function settingsReady(app, dialogId, timeout = 30000) {
 	const saveId = await component(app, {reference: 'saveButton'}, {rootId: dialogId});
 
-	await until(async () => (await app.getComponent(saveId, ['disabled'])).disabled === false, 'System settings loaded', 30000);
+	await until(async () => (await app.getComponent(saveId, ['disabled'])).disabled === false, 'System settings loaded', timeout);
 	return saveId
 }
 

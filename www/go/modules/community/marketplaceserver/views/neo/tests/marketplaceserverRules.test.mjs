@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {ACTIVITY_TYPES, amountText, customerName, customerStatus, isRetired, isZip, labelOf, parseBranches,
+import {ACTIVITY_TYPES, amountText, customerName, customerStatus, flagHtml, isRetired, isZip, labelOf, parseBranches,
     PRODUCT_TYPES, releaseTitle} from '../marketplaceserverRules.mjs';
 
 const t = s => '«' + s + '»';
@@ -54,4 +54,9 @@ test('zip detection by name or type', () => {
     assert.equal(isZip({name: 'Tours-1.0.ZIP'}), true);
     assert.equal(isZip({name: 'x', type: 'application/x-zip-compressed'}), true);
     assert.equal(isZip({name: 'x.tar.gz', type: 'application/gzip'}), false);
+});
+
+test('active flag: check or close icon', () => {
+    assert.equal(flagHtml(true), '<i class="go-icon">check</i>');
+    assert.equal(flagHtml(0), '<i class="go-icon">close</i>');
 });
