@@ -1,4 +1,4 @@
-import {cleanUp, component, drawn, expect, jmap, login, openModule, test, until} from 'go-neo-e2e';
+import {cleanUp, component, confirm, drawn, expect, jmap, login, openModule, test, until} from 'go-neo-e2e';
 
 // The calendar on a phone (docs/neo-calendar-phone.md): one spec for the whole phone card chain, each card adds its
 // part. Real touch input (hasTouch, CDP Input.dispatchTouchEvent): Main's period swipe listens to touch events.
@@ -216,9 +216,15 @@ test('calendar on a phone: the schedule list groups by day, scrolls endlessly, t
 		await swipe(page, moved, -200);
 		await expect(moved.locator('.go-swipe-action', {hasText: 'Delete'})).toBeVisible();
 		await expect(page.locator('.go-cal-period-title')).toHaveText(/December\s*2026/);
-		await page.touchscreen.tap(10, 10);
+		// Delete of the occurrence: "This event", Yes takes the row out at once, without waiting for the push of the
+		// own change
+		await moved.locator('.go-swipe-action', {hasText: 'Delete'}).tap();
+		await page.locator('.go-cal-choice-dialog').getByRole('button', {name: 'This event', exact: true}).tap();
+		await confirm(app);
+		await expect(moved).toHaveCount(0);
 
-		// a change elsewhere (push) shows without a reload
+		// a change elsewhere (push) shows without a reload; the server spreads pushes over seconds (ssePushSpread, and
+		// not sooner than PushDispatcher::MIN_RECHECK_INTERVAL after the check of the delete above)
 		await jmap(page, [['CalendarEvent/set', {create: {n: {calendarId, title: prefix + ' new', start: '2026-12-18T14:00:00', duration: 'PT1H', timeZone: null, showWithoutTime: false}}}, 's']]);
 		// the push and the reload of the loaded months: under load the push alone took over 15 s
 		await expect(row(prefix + ' new')).toBeVisible({timeout: 30_000})

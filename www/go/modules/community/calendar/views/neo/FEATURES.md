@@ -9,9 +9,10 @@ card M04 (2026-12-18).
 Found on the way (2026-12-18): deleting only one occurrence ("This event") of a series that had no exceptions yet
 failed on the server (`The path recurrenceOverrides/… doesn't exist`, a JSON pointer into a missing map); fixed in
 `CalendarItem.removeOccurrence()`, which now sends the whole map then, as `patchOccurrence()` and GOUI do. And the
-week view does not always redraw after the user's own change (an excluded occurrence, a deleted series, an
-occurrence's new title) until the period loads again: board card `20261218-000639-calendar-view-not-redrawn-after-own-seri`;
-the two series specs reload the period before checking the view (`shortcut:`) until it is fixed.
+views did not redraw after the user's own change (an excluded occurrence, a deleted series, an occurrence's new
+title) until its push came, which can take 20 s (the server spreads pushes, `ssePushSpread`): `CalendarAdapter`
+now reloads the period on the client's `change` of its own set as well (board card
+`20261218-000639-calendar-view-not-redrawn-after-own-seri`).
 
 **Result (229 behaviours):**
 

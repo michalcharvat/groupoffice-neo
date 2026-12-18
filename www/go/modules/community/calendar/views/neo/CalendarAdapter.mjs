@@ -72,9 +72,8 @@ export default class CalendarAdapter {
             }))
         });
 
-        // events changed elsewhere (or by us): reload the period
-        client.watch(['CalendarEvent', ...me.decorators.flatMap(d => d.entities || [])]);
-        me.removeStateListener = client.on('stateChange', ({changed}) => {
+        // events changed elsewhere (push) or by us (own set: its push can come seconds later): reload the period
+        const onChanged = changed => {
             if (!me.start) {
                 return
             }
@@ -84,12 +83,26 @@ export default class CalendarAdapter {
 
             types.length && me.reload(types);
             decorators.length && me.loadDecorators(decorators)
-        })
+        };
+
+        client.watch(['CalendarEvent', ...me.decorators.flatMap(d => d.entities || [])]);
+        me.removeStateListener  = client.on('stateChange', ({changed}) => onChanged(changed));
+        me.removeChangeListener = client.on('change', event => CalendarAdapter.changedAnything(event) && onChanged([event.entity]))
     }
 
     destroy() {
         this.#destroyed = true;
-        this.removeStateListener?.()
+        this.removeStateListener?.();
+        this.removeChangeListener?.()
+    }
+
+    /**
+     * @summary The client 'change' of an own set changed a record: a set refused for all its records changed nothing
+     * @param {Object} event client 'change': {entity, changes: {created, updated, destroyed}}
+     * @returns {Boolean}
+     */
+    static changedAnything({changes}) {
+        return ['created', 'updated', 'destroyed'].some(k => changes?.[k]?.length)
     }
 
     byType(type) {
