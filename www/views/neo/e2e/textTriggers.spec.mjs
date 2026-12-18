@@ -1,5 +1,4 @@
-import {attachPageSharedAppWorker} from '../node_modules/neo.mjs/test/playwright/sharedWorkerAppWorker.mjs';
-import {component, credentials, expect, openModule, test, until} from './neuralLink.mjs';
+import {attachPageSharedAppWorker, component, credentials, expect, openModule, test, until} from './neuralLink.mjs';
 
 // Triggers added by a module's onTextField hook (src/form/textTriggers.mjs, as sf/aiassistant's dictation mic): the
 // App worker registers a module before the login whose hook adds a mic trigger to every text field and text area with

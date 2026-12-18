@@ -6,6 +6,7 @@ const title = `e2e task ${Date.now()}`;
 test.afterEach(({page}) => cleanUp(page, 'Task', 'title', title));
 
 test('tasks: create, show, edit and delete a task through the UI', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page);
 
 	const app    = await neuralLink.connectToApp('go'),

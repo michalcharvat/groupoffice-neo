@@ -162,6 +162,10 @@ class AccountDialog extends LegacyFormWindow {
             drafts         : 'Drafts',
             trash          : 'Trash',
             spam           : 'Spam',
+            // Account::defaultAttributes() (config sieve_port / sieve_usetls): the sieve module's required port field
+            // is empty otherwise, and the new account can't be saved
+            sieve_port     : settings.sieve_port || 4190,
+            sieve_usetls   : settings.sieve_usetls ?? true,
             default_account_template_id: 0
         }
     }

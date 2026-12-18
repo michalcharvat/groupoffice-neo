@@ -1157,7 +1157,14 @@ export default class CalendarItem {
         const answer = await this.confirmScheduleMessage(false);
 
         if (answer) {
-            await CalendarItem.update(this.data.id, {['recurrenceOverrides/' + this.recurrenceId]: {excluded: true}}, answer.send, this.ui).catch(() => {})
+            // a series without exceptions has no map: a JSON pointer into it fails on the server. Asked from the
+            // server, not the item: sending the whole map from a stale item would drop another client's exceptions
+            const [current] = await client.get('CalendarEvent', [this.data.id], ['recurrenceOverrides']).catch(() => [this.data]),
+                  data      = (current || this.data).recurrenceOverrides
+                      ? {['recurrenceOverrides/' + this.recurrenceId]: {excluded: true}}
+                      : {recurrenceOverrides: {[this.recurrenceId]: {excluded: true}}};
+
+            await CalendarItem.update(this.data.id, data, answer.send, this.ui).catch(() => {})
         }
     }
 

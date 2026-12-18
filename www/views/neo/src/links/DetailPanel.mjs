@@ -114,10 +114,11 @@ class DetailPanel extends LinkGridCard {
     }
 
 /**
-     * @summary Edits the link's description (GO.links.EditLinkDialog).
+     * @summary Edits the link's description (GO.links.EditLinkDialog), then reloads the card.
      */
-    editRecord(record) {
-        return EditLinkDialog.edit(this, record)
+    async editRecord(record) {
+        // also without a push (SSE down) the row shows the new description
+        await EditLinkDialog.edit(this, record) && !this.isDestroyed && this.reload()
     }
 
 /**

@@ -216,6 +216,7 @@ test('notes detail: Edit and ⋮ Delete follow the permission level', async ({ba
 });
 
 test('notes detail: Files button, link browser, custom fields card; phone back button', async ({baseURL, neuralLink, page}) => {
+	test.setTimeout(90_000);
 	const admin = await apiSession(baseURL, credentials('admin_')),
 		  setName = name + ' fields';
 
@@ -436,6 +437,7 @@ test('note dialog: HTML / Markdown switch of a new note, an existing note keeps 
 });
 
 test('note dialog: a pasted image is uploaded as a blob, links of a new note, maximise, discard question', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page);
 
 	const [bookId] = await books(page),

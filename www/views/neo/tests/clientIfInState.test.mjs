@@ -129,7 +129,7 @@ describe('client: Entity/set sends ifInState (conflict check)', () => {
         assert.equal(server.IfContact, 'k2++');
         assert.deepEqual(events.map(e => e.changed), [['IfContact']]);
 
-        // refused again: the user decides, no endless loop
+        // refused every time: the user decides after MAX_RETRIES, no endless loop
         server.changed = {};
         let count = 0;
         const fetchOk = globalThis.fetch;
@@ -143,7 +143,66 @@ describe('client: Entity/set sends ifInState (conflict check)', () => {
         };
         try {
             await assert.rejects(client.set('IfContact', {update: {6: {name: 'z'}}}), /Someone else changed/);
-            assert.equal(count, 2)
+            assert.equal(count, 4, 'sent once and retried three times')
+        } finally {
+            globalThis.fetch = fetchOk
+        }
+    });
+
+    it('others change another record again while the set is sent again: it is sent once more and passes (a busy type)', async () => {
+        server = {IfComment: 'c1', changed: {IfComment: ['8']}};
+        client.watch(['IfComment']);
+        await client.get('IfComment', []);
+        server.IfComment = 'c2'; // comment 8 changed elsewhere
+
+        // the first resend is refused too: comment 8 changes again between the changes read and the set
+        const fetchOk = globalThis.fetch;
+        let resends = 0;
+        globalThis.fetch = async (url, init) => {
+            if (JSON.parse(init.body).some(([method]) => method === 'IfComment/set') && resends++ === 1) {
+                server.IfComment = 'c3'
+            }
+            return fetchOk(url, init)
+        };
+
+        try {
+            const {destroyed} = await client.set('IfComment', {destroy: ['9']});
+            assert.equal(destroyed, undefined, 'the fake server answers no destroyed list');
+            assert.deepEqual(setsOf('IfComment').map(a => a.ifInState), ['c1', 'c2', 'c3']);
+            assert.equal(server.IfComment, 'c3+', 'saved once')
+        } finally {
+            globalThis.fetch = fetchOk
+        }
+    });
+
+    it('a resend and a new set of the type in one request are two chains: each is checked from its own state', async () => {
+        server = {IfLabel: 'l1', changed: {IfLabel: ['8']}};
+        client.watch(['IfLabel']);
+        await client.get('IfLabel', []);
+        server.IfLabel = 'l2'; // label 8 changed elsewhere
+
+        // the reload after the refusal saves another label: it joins the resend's request
+        let added;
+        const offOnce = client.on('stateChange', () => {
+            offOnce();
+            added = client.set('IfLabel', {update: {5: {name: 'n'}}})
+        });
+
+        const fetchOk = globalThis.fetch;
+        let sets = 0;
+        globalThis.fetch = async (url, init) => {
+            // others change label 8 again just before the request with both sets
+            JSON.parse(init.body).some(([method]) => method === 'IfLabel/set') && sets++ === 1 && (server.IfLabel = 'l3');
+            return fetchOk(url, init)
+        };
+
+        try {
+            await client.set('IfLabel', {destroy: ['9']});
+            await added;
+            const changes = sent.filter(([method]) => method === 'IfLabel/changes').map(([, args]) => args.sinceState);
+            // both resends carry l3 on their own (no chain), so the second is refused by the first and read again
+            assert.deepEqual(changes, ['l1', 'l2', 'l2', 'l3'], 'one read for the first refusal, then one per chain');
+            assert.equal(server.IfLabel, 'l3++', 'both saved')
         } finally {
             globalThis.fetch = fetchOk
         }

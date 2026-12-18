@@ -425,6 +425,19 @@ describe('GO.grid.CheckColumn', () => {
         assert.equal(number.cellAlign, 'right');
         assert.equal(number.editable, true)
     });
+
+    it('visibleColumns() keeps a check column px in a density, so a narrow last one keeps its header box clear of the ⋮', () => {
+        const [name, done, selection] = GridPanel.visibleColumns([
+            {dataField: 'name', text: 'Name', width: 100},
+            {type: 'check', dataField: 'done', headerCheck: true, width: 48, minWidth: 48},
+            {type: 'check', selection: true, headerCheck: true}
+        ], {dp: .863, autoExpandColumn: false});
+
+        assert.equal(name.width, 86);
+        assert.equal(done.width, 48);
+        assert.equal(done.minWidth, 48);
+        assert.equal(selection.width, 60)
+    });
 });
 
 describe('GO.grid.CellEditing', () => {

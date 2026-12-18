@@ -6,6 +6,9 @@ import {component, credentials, expect, login, test, until} from './neuralLink.m
 
 test.use({viewport: {width: 390, height: 844}, hasTouch: true});
 
+// Chrome counts a tap on the same spot within its double tap time (≤ 500 ms) as the second click of a double click
+const DOUBLE_TAP_MS = 600;
+
 /**
  * A horizontal touch swipe over the element from its middle (dx < 0 leftwards).
  * @param {import('@playwright/test').Page} page
@@ -55,15 +58,16 @@ test('mobile list demo: avatar, 3 lines, swipe both sides, tap on an open row, s
 
 	await page.getByRole('button', {name: 'Avatar'}).tap();
 	await expect(tile.locator('.go-list-tile-leading')).toHaveCount(0);
-	// a second tap on the same spot within ~300 ms is a double tap to Chrome (zoomable viewport): no click
-	await page.waitForTimeout(400);
+	// past the double tap: its second tap runs no button action (GO.button.Button isRepeatClick)
+	await page.waitForTimeout(DOUBLE_TAP_MS);
 	await page.getByRole('button', {name: 'Avatar'}).tap();
 	await expect(tile.locator('.go-list-tile-leading')).toBeVisible();
 
 	const height = (await tile.boundingBox()).height;
 	await page.getByRole('button', {name: '3 lines'}).tap();
 	await expect.poll(async () => (await tile.boundingBox()).height).toBeGreaterThan(height);
-	await page.waitForTimeout(400);
+	// past the double tap: its second tap runs no button action (GO.button.Button isRepeatClick)
+	await page.waitForTimeout(DOUBLE_TAP_MS);
 	await page.getByRole('button', {name: '3 lines'}).tap();
 	await expect.poll(async () => (await tile.boundingBox()).height).toBe(height);
 
