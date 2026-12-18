@@ -20,6 +20,11 @@ class CheckBox extends Component {
          * @member {Boolean} indeterminate_=false
          */
         indeterminate_: false,
+        /**
+         * The accessible name, e.g. "Select all", null for none
+         * @member {String|null} ariaLabel_=null
+         */
+        ariaLabel_: null,
         role     : 'checkbox',
         _vdom    : {tag: 'button', type: 'button', 'aria-checked': 'false'}
     }
@@ -38,6 +43,11 @@ class CheckBox extends Component {
     afterSetDisabled(value, oldValue) {
         super.afterSetDisabled(value, oldValue);
         this.vdom.disabled = value || null;
+        this.update()
+    }
+
+    afterSetAriaLabel(value) {
+        this.vdom['aria-label'] = value || null;
         this.update()
     }
 
