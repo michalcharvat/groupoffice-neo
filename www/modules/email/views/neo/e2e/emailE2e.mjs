@@ -1,6 +1,6 @@
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {attachPageSharedAppWorker, until} from 'go-neo-e2e';
+import {attachPageSharedAppWorker, component, credentials, expect, login, openModule, records, until} from 'go-neo-e2e';
 
 /**
  * Helpers of the e-mail, sieve and smime specs. They run on the Dovecot of `dovecot/` (container `go-dovecot` on the
@@ -166,6 +166,14 @@ foreach ($job['ops'] as $op) {
 			preg_match_all('/^\\* LIST \\([^)]*\\) "[^"]*" "?([^"\\r\\n]*)"?/m', $cmd('LIST "" "*"'), $m);
 			$results[] = $m[1];
 			break;
+		case 'lsub':
+			preg_match_all('/^\\* LSUB \\([^)]*\\) "[^"]*" "?([^"\\r\\n]*)"?/m', $cmd('LSUB "" "*"'), $m);
+			$results[] = $m[1];
+			break;
+		case 'getacl':
+			preg_match('/^\\* ACL (?:"[^"]*"|\\S+) ([^\\r\\n]*)/m', $cmd('GETACL "' . $op['mailbox'] . '"'), $m);
+			$results[] = $m[1] ?? '';
+			break;
 		case 'messages':
 			$cmd('SELECT "' . $op['mailbox'] . '"');
 			$out = $cmd('UID FETCH 1:* (FLAGS BODY.PEEK[HEADER.FIELDS (SUBJECT)])');
@@ -266,4 +274,88 @@ export function serverMessages(user, mailbox = 'INBOX') {
 	} catch (e) {
 		return []
 	}
+}
+
+/**
+ * Logs in, adds the account with `messages` in its INBOX, opens the module and the account's INBOX by the tree
+ * @returns {Promise<{account: {id: Number, email: String}, app: Object, viewId: String, gridId: String, panelId: String, prefix: String}>}
+ * Delete `account` in `test.afterEach()` (`deleteAccount()`), also when the test fails: `onAccount` gets it as soon as it exists
+ */
+export async function openInbox({browser, neuralLink, page}, name, messages = [], onAccount = () => {}) {
+	const prefix = `e2e-${name}-${Date.now()}`;
+
+	await login(page, credentials('admin_'));
+	const account = await createAccount(browser, page, prefix);
+
+	onAccount(account);
+	appendMessages(account.email, messages.map(m => ({...m, subject: m.subject && `${prefix} ${m.subject}`})));
+
+	const app     = await neuralLink.connectToApp('go'),
+		  viewId  = await openModule(app, 'email'),
+		  treeId  = await component(app, {reference: 'tree'}, {rootId: viewId}),
+		  gridId  = await component(app, {className: 'GO.email.view.MessagesGrid'}, {rootId: viewId}),
+		  panelId = await component(app, {className: 'GO.email.message.MessagePanel'}, {rootId: viewId}),
+		  tree    = page.locator('#' + treeId);
+
+	// the new account in the tree: a click opens it, its INBOX shows the messages
+	await app.callMethod(treeId, 'reload');
+	const accountRow = tree.locator('.neo-list-item').filter({has: page.locator('.go-tree-label', {hasText: prefix})});
+
+	await accountRow.locator('.go-tree-label').click();
+	// the account's first folder: its INBOX
+	const inbox = accountRow.locator('xpath=following-sibling::*[1]');
+
+	// the tree renders again while the account's folders and counts arrive: click until the INBOX is open
+	await expect(async () => {
+		await inbox.locator('.go-tree-label', {hasText: 'Inbox'}).click({timeout: 2000});
+		expect((await app.getComponent(viewId, ['accountId'])).accountId).toBe(account.id)
+	}).toPass({timeout: 30000});
+	await until(async () => (await records(app, gridId)).length === messages.length, 'the messages listed');
+
+	return {account, app, viewId, gridId, panelId, prefix}
+}
+
+/**
+ * The record of the message with this subject in the list
+ */
+export async function row(app, gridId, subject) {
+	return (await records(app, gridId)).find(r => r.subject === subject)
+}
+
+/**
+ * Clicks an item of the open menu
+ */
+export async function menu(page, text) {
+	await page.locator('.go-menu .neo-list-item', {hasText: text}).filter({visible: true}).first().click()
+}
+
+/**
+ * Picks a folder of the test account in the open GO.email.FolderPickerDialog: opens the account, clicks the folder, Ok
+ */
+export async function pickFolder(page, app, prefix, folder) {
+	const dialogId = await component(app, {className: 'GO.email.FolderPickerDialog'}),
+		  dialog   = page.locator('#' + dialogId),
+		  label    = text => dialog.locator('.go-tree-label', {hasText: text});
+
+	await label(prefix).click();
+	// the folder under the test account: the account's row is followed by its folders (other accounts stay closed)
+	await label(new RegExp('^' + RegExp.escape(folder) + '$')).first().click();
+	await dialog.getByRole('button', {name: 'Ok'}).click();
+	await until(async () => !(await app.queryComponent({className: 'GO.email.FolderPickerDialog'})).length, 'the folder picker closed')
+}
+
+/**
+ * The sorted subjects of a mailbox on the server: `subjects(user)(mailbox)`
+ */
+export const subjects = user => (mailbox = 'INBOX') => serverMessages(user, mailbox).map(m => m.subject).sort();
+
+export const MAILPIT = process.env.NEO_MAILPIT || 'http://localhost:8025';
+
+/**
+ * The messages in the shared mailpit sent to `to` with this subject
+ */
+export async function mailpit(page, to, subject) {
+	const response = await page.request.get(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${to}" subject:"${subject}"`)}`);
+
+	return response.ok() ? (await response.json()).messages || [] : []
 }
