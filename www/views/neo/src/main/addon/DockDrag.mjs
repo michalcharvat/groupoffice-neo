@@ -7,7 +7,7 @@ import DomEvents from '../../../node_modules/neo.mjs/src/main/DomEvents.mjs';
  * extensions' items in their right click menu instead (moduleTabMenuItems)
  */
 const SOURCE = '[data-go-module]';
-/** a dock (sf/workspaces GO.workspaces.Workspace) */
+/** a dock (sf/workspaces GO.sf.workspaces.Workspace) */
 const TARGET = '[data-go-dock-drop]';
 /** a top bar tab or a launcher row button that takes modules (sf/workspaces: a workspace) */
 const TAB    = '[data-go-dock-tab]';

@@ -268,7 +268,7 @@ The flow that works:
 Example (simulated: links `LinkDialog.js` gets a `label` text field and a taller note):
 
 ```
-~ class:GO.links.view.LinkDialog properties: ['id', 'code', 'target', 'isActive', 'trackHistory', 'note'] → ['id', 'code', 'target', 'label', 'isActive', 'trackHistory', 'note']
+~ class:GO.amd.links.view.LinkDialog properties: ['id', 'code', 'target', 'isActive', 'trackHistory', 'note'] → ['id', 'code', 'target', 'label', 'isActive', 'trackHistory', 'note']
 + field:label {module: TextField, name: 'label', labelText: t('Label'), labelPosition: 'inline', flex: 'none'}
 ~ field:note height: 100 → 160
 ```

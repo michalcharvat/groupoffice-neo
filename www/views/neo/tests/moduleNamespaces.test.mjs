@@ -107,6 +107,14 @@ describe('renameModuleNamespaces.mjs', function () {
         assert.equal(read('CHANGELOG-neo.md'), '- GO.oldtasksx.view.Main\n')
     });
 
+    it('rewrites a source file named Changelog*.mjs: only CHANGELOG*.md files keep their history', function () {
+        write('go/modules/pkgx/tasksx/views/neo/view/ChangelogPanel.mjs', "Neo.create({className: 'GO.oldtasksx.view.Main'});\n");
+        run([dir], quiet);
+
+        assert.equal(read('go/modules/pkgx/tasksx/views/neo/view/ChangelogPanel.mjs'), "Neo.create({className: 'GO.pkgx.tasksx.view.Main'});\n");
+        assert.equal(read('CHANGELOG-neo.md'), '- GO.oldtasksx.view.Main\n')
+    });
+
     it('leaves a name two modules define alone outside those modules', function () {
         run([dir], quiet);
 

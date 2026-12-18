@@ -16,7 +16,7 @@
  * namespace: GO.<x>.<rest> -> GO.<package>.<module>.<rest> (amd/tasks defines GO.amdtasks.*, which becomes
  * GO.amd.tasks.*). Exact class names are replaced, never a bare namespace prefix: core defines GO.comments.* and
  * GO.dev.* classes of its own. The script then
- *  - rewrites every reference to those names in the .mjs, .md and .scss files of all roots (CHANGELOG files keep
+ *  - rewrites every reference to those names in the .mjs, .md and .scss files of all roots (CHANGELOG*.md files keep
  *    their history), also in specs, docs, sheet comments and neural-link lookups;
  *  - moves each class's theme sheet (resources/scss/<folder>/apps/go/<path>.scss, the path neo derives from the
  *    className) and the partials of a folder all of whose sheets move, and fixes the relative @use/@import paths.
@@ -396,7 +396,7 @@ export function run(roots, {dryRun = false, log = console.log} = {}) {
     });
 
     for (const file of files) {
-        if (!/\.(mjs|md|scss)$/.test(file) || /^CHANGELOG/i.test(path.basename(file))) {
+        if (!/\.(mjs|md|scss)$/.test(file) || /^CHANGELOG.*\.md$/i.test(path.basename(file))) {
             continue
         }
 

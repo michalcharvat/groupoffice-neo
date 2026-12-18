@@ -158,7 +158,7 @@ item, so those are not repeated elsewhere.
 - Badges, module popout, global keyboard shortcuts and dialogs relate to the focused panel. The module
   popout (`MainView` placeholder card + `GO.view.PopupView`, `src/Popup.mjs`, shared App worker only) is
   replaced by the dock tear-out in phase 3; until then it pops out a panel's module the same way.
-- The dock API is new in neo 14 and still moving. Wrap it in one GO class, `GO.workspaces.Workspace`
+- The dock API is new in neo 14 and still moving. Wrap it in one GO class, `GO.sf.workspaces.Workspace`
   (`sf/workspaces/views/neo/Workspace.mjs`), so a neo upgrade touches one place; note it in
   `docs/neo-core-components.md` → "neo.mjs upgrades".
 
@@ -188,7 +188,7 @@ Module `sf/workspaces` (sf-mono, paths below `go/modules/sf/workspaces/`):
 | Tests | `tests/WorkspaceTest.php` (+ `tests/ensure-default.php`, a child process for the concurrent first open; `tests/setup-database.php` creates the `GO_TEST_DB`, see the go:tests skill) |
 | Registration | `views/neo/Index.mjs` (no app; `mainArea`, model v2: `mainViewExtension`) |
 | Main area, profiles, switcher | `views/neo/MainArea.mjs` (`GO.workspaces.MainView`, a subclass of `GO.view.MainView`; removed in model v2) |
-| Dock wrapper | `views/neo/Workspace.mjs` (`GO.workspaces.Workspace`) |
+| Dock wrapper | `views/neo/Workspace.mjs` (`GO.sf.workspaces.Workspace`) |
 | Write queue | `views/neo/SaveQueue.mjs` |
 | Styles | `views/neo/style.css` |
 
