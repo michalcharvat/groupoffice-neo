@@ -1,3 +1,4 @@
+- Jitsi Meet: in the new web client the room name of a new online meeting has only letters a-f and digits, as in GroupOffice 26; a name with "-" could be refused by the Jitsi server
 - Calendar: in the new web client the event dialog offers "Online meeting" again when the Jitsi Meet module is installed: the button was always hidden, so no meeting link could be added
 - Core: in the new web client a saved filter or input field you add, edit or delete shows in the Filters panel at once, also when live updates are slow or off
 - Fixed: in the new web client a dialog with radio buttons (a saved filter's "How many condition should match?", the calendar event dialog) shows its error, e.g. "Add at least one condition.", in the button bar again instead of below the radio buttons
