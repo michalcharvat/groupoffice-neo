@@ -33,6 +33,7 @@ async function createNote(page) {
 
 for (const [role, prefix] of [['user', ''], ['administrator', 'admin_']]) {
 	test(`comments: add, edit and delete an own comment in the comments card (${role})`, async ({neuralLink, page}) => {
+		test.setTimeout(90_000);
 		await login(page, credentials(prefix));
 
 		const noteId     = await createNote(page),
@@ -71,6 +72,7 @@ for (const [role, prefix] of [['user', ''], ['administrator', 'admin_']]) {
 }
 
 test('comments: a right click on a comment opens Edit / Delete (GO 26), not the browser menu; disabled on a comment of another', async ({neuralLink, page, baseURL}) => {
+	test.setTimeout(90_000);
 	await login(page, credentials());
 
 	const noteId = await createNote(page),
@@ -138,6 +140,7 @@ async function rightClickMenu(page, neuralLink, noteId) {
 }
 
 test('comments: files attached with "Attach file" and the toolbar button are saved with the comment and listed', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page, credentials());
 
 	const noteId     = await createNote(page),
@@ -201,6 +204,7 @@ test('comments: a comment linked to a note opens in a link detail window', async
 });
 
 test('comments: a new task takes a comment, an existing one shows no comment field', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page);
 
 	const app    = await neuralLink.connectToApp('go'),

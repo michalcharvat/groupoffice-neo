@@ -65,10 +65,43 @@ or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for vis
   (`getBoundingClientRect()`), because a `transform: scale()` leaves the computed `font-size` unchanged; neo's own
   float (70 % of 14px) once made every filled dialog's labels 9.8px. Core spec: `e2e/floatedLabels.spec.mjs`.
 - Report the run (passed specs, a failed one with its error) in the card's evidence.
+- The default test timeout is 45 s (`e2e/playwright.config.mjs`), so a hanging test frees its e2e slot soon. A test
+  that needs longer (above ~30 s under `NEO_COVERAGE`) sets `test.setTimeout()` as its first line; amd/sf specs were
+  not timed when the default came down from 90 s (2026-12-17). Run large sets in batches (one project folder or a few
+  files per `e2e-slot.sh` call) and select files by path (`e2e/foo.spec.mjs`,
+  `go/modules/community/notes/views/neo/e2e/notes.spec.mjs`): the filter is a regular expression over the absolute
+  path, so a bare word also matches the worktree name and a `../../` prefix matches nothing.
 - Parity of a whole module with GO 26 (the same user story in the classic client and in neo, JMAP calls and end
   state compared): the runtime diff runner, `docs/neo-runtime-diff.md`.
 - What no test runs yet (unit and e2e JS coverage per file, core folder and module): `npm run coverage`,
   `docs/neo-test-coverage.md`.
+
+## Pitfalls found by the full-suite triage (2026-12-17)
+
+- The App worker handle of `attachPageSharedAppWorker()` (take it from `neuralLink.mjs` / `go-neo-e2e`, not from
+  neo.mjs directly) is a browser CDP session: close it before the page navigates. A handle left open made the
+  *next* test fail in ~50 ms with "CDP connection closed" under `NEO_COVERAGE` (five specs in a row of the full run).
+  The fixture `appWorkerHandles` now closes leftovers at the end of each test.
+- Two taps (or clicks) on the same spot within the double-click time are one double click: `GO.button.Button`
+  runs no action on its second click (`isRepeatClick`, GOUI allowFastClick). A spec that toggles a button off and on
+  again waits past it (`e2e/mobileList.spec.mjs`).
+- Configured column widths are dp: assert `Math.round(width * dp)` (dp = root font size / 10; neoadmin runs Compact,
+  dp 0.864), not the raw number (`e2e/gridHideHeaders.spec.mjs`, `e2e/gridColumnWidths.spec.mjs`).
+- Grid state reaches the server 2 s after a change (`State.mjs` SERVER_DELAY), and on load the server copy wins: a
+  spec that reloads to check kept state calls `flushServerState()` in the App worker first
+  (`e2e/gridFreezeColumns.spec.mjs`).
+- A view that redraws after its data arrives (calendar) drops touches on the old nodes: wait until it stays the same
+  after every period change or edit, not only after the first load (`calendarPhone.spec.mjs`).
+- go-cards: e-mail accounts cloned from the dev DB pointed at `greenmail-neo`, which go-cards can't reach;
+  `go-card.sh template` now rewrites them to the shared `go-greenmail` (same ports, any login). A card made from an
+  older template: `UPDATE em_accounts SET host = IF(host = 'greenmail-neo', 'go-greenmail', host), smtp_host = IF(smtp_host = 'greenmail-neo', 'go-greenmail', smtp_host)`.
+- go-cards: under ~20 parallel requests the Docker Desktop shared folder at times refuses a directory
+  ("RecursiveDirectoryIterator(…/go/core/views/extjs3): Failed to open directory", reproduced with curl alone). The
+  dev module's translation export walks the source tree and hits it while the System settings cards load;
+  `e2e/settingsDetails.spec.mjs` retries the export once and prints why.
+- Known open failures (board cards): `e2e/coreGapsInvoices.spec.mjs` header check box (card 20261217-224453),
+  `comments.spec.mjs` edit/delete flake (card 20261217-224503). `email.spec.mjs` skips its SelectAccount part
+  while amd/sync takes the legacy sync module's registry name (card 20261217-203549; the runner prints the reason).
 
 # PHPUnit in neo cards
 

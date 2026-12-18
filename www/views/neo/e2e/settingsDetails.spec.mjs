@@ -45,7 +45,35 @@ test('System settings → General: PDF font is saved, the translation spreadshee
 	// the language picked in the combo, not the saved one (not saved here)
 	await app.setProperties(await component(app, {name: 'settings.language'}, {rootId: panelId}), {value: 'nl'});
 
-	const [download] = await Promise.all([page.waitForEvent('download', {timeout: 60000}), button.click()]);
+	// go-cards: the export walks the source tree, and while the System settings cards still load (~30 requests) the
+	// shared folder at times refuses a directory ("RecursiveDirectoryIterator … Failed to open directory", also with
+	// curl alone under load; docs/neo-testing.md): a second click once the dialog is idle
+	const refused    = [],
+		  // a failed click fails the test, never retried; a download that did not come resolves {missed: error}
+		  exportOnce = async () => {
+			  const waiting = page.waitForEvent('download', {timeout: 45000}).catch(missed => ({missed}));
+
+			  await button.click();
+			  return waiting
+		  };
+
+	// the App worker logs the server's error in the page console
+	page.on('console', m => m.text().includes('RecursiveDirectoryIterator') && refused.push(m.text()));
+
+	let download = await exportOnce();
+
+	if (download.missed) {
+		// only after that refusal: any other missing download fails here
+		if (!refused.length) {
+			throw download.missed
+		}
+
+		console.log('translation export: the shared folder refused a directory, retried once');
+		download = await exportOnce();
+		if (download.missed) {
+			throw download.missed
+		}
+	}
 
 	expect(download.suggestedFilename()).toMatch(/\.csv$/);
 	// header row: package;module;EN;<ISO code of the language>
@@ -53,6 +81,7 @@ test('System settings → General: PDF font is saved, the translation spreadshee
 });
 
 test('Look & feel hint, and "Capital after punctuation" in the HTML editor (neotest)', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page);
 
 	const userId = (await (await page.request.get('/api/jmap.php')).json()).userId,

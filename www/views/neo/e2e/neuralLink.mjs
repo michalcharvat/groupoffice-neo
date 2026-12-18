@@ -1,7 +1,7 @@
 import {test as base, expect, request} from '@playwright/test';
 import fs                     from 'node:fs';
 import {runDedicatedWorkerNeuralLink} from '../node_modules/neo.mjs/test/playwright/dedicatedWorkerNeuralLink.mjs';
-import {attachPageSharedAppWorker} from '../node_modules/neo.mjs/test/playwright/sharedWorkerAppWorker.mjs';
+import {attachPageSharedAppWorker as attachSharedAppWorker} from '../node_modules/neo.mjs/test/playwright/sharedWorkerAppWorker.mjs';
 import {recordCoverage}           from './coverage.mjs';
 
 const CONFIG_START = 'globalThis.Neo = {config: {';
@@ -20,6 +20,13 @@ export const test = base.extend({
 	// JS coverage with NEO_COVERAGE set (`npm run coverage`); without it not registered, so no test gets a page it
 	// does not ask for
 	...(process.env.NEO_COVERAGE ? {coverage: [recordCoverage, {auto: true}]} : {}),
+	// closes the App worker handles a test left open (attachPageSharedAppWorker()): their browser CDP session
+	// outlives the test's context, and under NEO_COVERAGE the next test then failed at its start ("CDP connection
+	// closed"). No fixtures of its own: no test gets a page it does not ask for.
+	appWorkerHandles: [async ({}, use) => {
+		await use();
+		await Promise.all([...openAppWorkers].map(worker => worker.close()))
+	}, {auto: true}],
 	neuralLink: async ({browser, context, page}, use) => {
 		await context.route('**/*', async route => {
 			const request = route.request();
@@ -80,8 +87,30 @@ export async function login(page, {username, password} = credentials()) {
 
 export {expect};
 
-// the shell's App worker, e.g. to call its GO.jmap.Client (legacy controllers) from a module spec
-export {attachPageSharedAppWorker} from '../node_modules/neo.mjs/test/playwright/sharedWorkerAppWorker.mjs';
+const openAppWorkers = new Set();
+
+/**
+ * The shell's App worker, e.g. to call its GO.jmap.Client (legacy controllers) from a module spec: neo.mjs's
+ * `attachPageSharedAppWorker()`, whose handle the fixture closes at the end of the test if the spec did not.
+ * Close it yourself before the page navigates (sharedWorkerAppWorker.mjs).
+ * @param {{browser: Object, page: Object, onConsole: Function}} options
+ * @returns {Promise<Object|null>} `{close, evaluate, targetId, url}`
+ */
+export async function attachPageSharedAppWorker(options) {
+	const worker = await attachSharedAppWorker(options);
+
+	if (worker) {
+		const close = worker.close;
+
+		openAppWorkers.add(worker);
+		worker.close = () => {
+			openAppWorkers.delete(worker);
+			return close()
+		}
+	}
+
+	return worker
+}
 
 /*
  * Helpers over the `nlApp` surface (`app` below, from `neuralLink.connectToApp('go')`). They return component ids

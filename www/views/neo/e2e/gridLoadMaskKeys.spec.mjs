@@ -1,5 +1,4 @@
-import {attachPageSharedAppWorker} from '../node_modules/neo.mjs/test/playwright/sharedWorkerAppWorker.mjs';
-import {cleanUp, clickRow, component, confirm, expect, jmap, login, openModule, records, test, until} from './neuralLink.mjs';
+import {attachPageSharedAppWorker, cleanUp, clickRow, component, confirm, expect, jmap, login, openModule, records, test, until} from './neuralLink.mjs';
 
 // Core member diff gaps of GO.grid.GridPanel on the notes grid (docs/neo-core-member-diff.md): loadMask "Loading..."
 // while a slow load runs, Ctrl/Cmd+A selects all rows (not the page text), "Deleting..." while Entity/set destroy

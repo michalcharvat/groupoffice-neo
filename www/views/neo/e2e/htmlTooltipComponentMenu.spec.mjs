@@ -69,7 +69,7 @@ test('ComponentMenu: toggles, keeps focus inside, closes on Escape and outside',
 
 	await button.click();
 	await expect(menu).toBeVisible();
-	await page.getByRole('heading', {name: 'ComponentMenu'}).click();
+	await page.getByRole('heading', {name: 'ComponentMenu', level: 2}).click();
 	await expect(menu).toHaveCount(0);
 
 	// showAt(): destroyed once closed, a second open makes a new one

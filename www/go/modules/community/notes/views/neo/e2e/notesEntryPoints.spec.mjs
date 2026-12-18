@@ -116,6 +116,7 @@ test('notes entry points: header + Note, header search, link detail window, Add 
 });
 
 test('notes settings in My account: default book, start book, remember last, default editor', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page);
 
 	const {userId} = await (await page.request.get('/api/jmap.php')).json(),
