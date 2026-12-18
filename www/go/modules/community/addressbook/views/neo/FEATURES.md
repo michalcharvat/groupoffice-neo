@@ -14,15 +14,14 @@ Paths: `N` = `views/neo/`, tests by file name (`views/neo/e2e/` of this module, 
 
 | | rows | share |
 |---|---|---|
-| e2e asserts it through the UI (✓) | 39 | **53 %** |
-| e2e asserts part of it (✓ with ✗ or ◐ parts, ◐) | 22 | 30 % |
+| e2e asserts it through the UI (✓) | 46 | **63 %** |
+| e2e asserts part of it (✓ with ✗ or ◐ parts, ◐) | 21 | 29 % |
 | only a unit test (**U**) | 3 | 4 % |
-| no test (✗) | 9 | 12 % |
+| no test (✗) | 3 | 4 % |
 
-Open rows: 20, 43 and 46 are core (share panel C11, export C10, batch edit C04); 45 (Send vCard, Print), 53
-(default book not found), 54 (moving in the dialog drops groups), 58 (phone and address links), 66 (birthdays portlet
-settings), 68 (Contact field set filter) are module rows without a test yet (board card "addressbook: remaining
-untested rows").
+Open rows: 20, 43 and 46 are core (share panel C11, export C10, batch edit C04). Rows 45, 53, 54, 58, 66, 68 and the
+open parts of 16 and 22 got their tests in addressbookActions.spec, addressbookTree.spec and addressbookContacts.spec
+(board card "addressbook: remaining untested rows", 2026-12-18).
 
 Found on the way (2026-12-17): "Remove from group" (Delete while a group is shown) left the contacts in the group's
 list, because neo patches an own change instead of requerying; fixed in `Main.deleteContacts()` (ExtJS removed them
@@ -52,13 +51,13 @@ from the store), asserted by addressbookContacts.spec "contact menu".
 | 13 | The caret shows a book's groups; a click on a group shows its members, the group is the title | `AddressBookTree.loadNodes()`, `Main.onTreeNodeSelect()` | ✓ addressbookTree.spec "views" |
 | 14 | Book ⋮: Edit (manage), Delete (manage + mayChangeAddressbooks), Add group (write); dimmed without the right | `Main.getTreeMenu()`, `deleteAddressBook()` | ✓ addressbookTree.spec "⋮ menus", "read-only book" |
 | 15 | Add group: a group in that book | N`view/GroupDialog.mjs` | ✓ addressbookTree.spec "⋮ menus" |
-| 16 | Group ⋮: Edit, Delete (asks); deleting the shown group shows the book again | `Main.deleteGroup()` | ✓ addressbookTree.spec "⋮ menus" (rename, delete); ✗ the shown group case |
+| 16 | Group ⋮: Edit, Delete (asks); deleting the shown group shows the book again | `Main.deleteGroup()` | ✓ addressbookTree.spec "⋮ menus" (rename, delete, the shown group) |
 | 17 | New follows the create right of the selected book (else the default, else the first writable) | `Main.updateNewButton()` | ◐ addressbookTree.spec "read-only book" (◐: not the fallback without a selected book) |
 | 18 | "+" adds an address book, only with mayChangeAddressbooks | `Main.createWest()` | ✓ addressbookTree.spec "⋮ menus" (as administrator); ✗ hidden without the right |
 | 19 | A new book gets the default salutation template; Advanced tab | N`view/AddressBookDialog.mjs` | ◐ addressbookTree.spec "⋮ menus" (◐: the template value, not the Advanced tab opened) |
 | 20 | Address book permissions (share panel) | `AddressBookDialog` `addSharePanel()` | ✗ (core share panel: C11) |
 | 21 | Drag contacts onto a book: moved, they lose their groups; a book without write refuses | `Main.onTreeDrop()`, `moveContacts()` | ◐ addressbookContacts.spec "drag" (two selected onto another book) (◐: the loss of groups not asserted; no read-only target) |
-| 22 | Drag contacts onto a group: added; from another book they move to the group's book | `Main.dropOnGroup()` | ✓ addressbookContacts.spec "drag" (same book); ✗ from another book |
+| 22 | Drag contacts onto a group: added; from another book they move to the group's book | `Main.dropOnGroup()` | ✓ addressbookContacts.spec "drag" (same book, from another book) |
 | 23 | Saved filters (FilterPanel) narrow the grid, ANDed with books and search | `Main.onSavedFilterChange()`, N`filters.mjs` | ◐ recipientPicker.spec (the same filters in the picker); core FilterPanel: C09 |
 | 24 | The tree follows changes of other sessions (push), keeping the checks | `AddressBookTree.reloadKeepingChecks()` | ◐ addressbookTree.spec (a renamed or deleted book/group shows in the tree) |
 
@@ -86,7 +85,7 @@ from the store), asserted by addressbookContacts.spec "contact menu".
 | 42 | Delete key deletes the selection after asking | `Main.onConstructed()` | ✓ addressbookContacts.spec "multi select" |
 | 43 | ⋮ Export CSV / Excel / HTML / JSON / vCard of the grid's query (column choice, background job) | `exportMenuItem()` | ✗ (core export: C10) |
 | 44 | Contact menu Send e-mail: the composer to the first address of each contact | `Main.emailContacts()` | ◐ addressbookContacts.spec "drag" (two contacts in the composer) (◐: the names in the composer, not the addresses) |
-| 45 | Contact menu Send (vCard), Print | `Main.sendVCard()`, `detail.onPrint()` | ✗ |
+| 45 | Contact menu Send (vCard), Print | `Main.sendVCard()`, `detail.onPrint()` | ✓ addressbookActions.spec "Send (vCard), Print" |
 | 46 | Batch edit of the selection | MultiSelectToolbar `BatchEditButton` | ✗ (core batch edit: C04) |
 
 ## Contact dialog and detail
@@ -99,12 +98,12 @@ from the store), asserted by addressbookContacts.spec "contact menu".
 | 50 | Typed lists: e-mail, phone, address (country), date, URL | N`view/fields.mjs` | ◐ addressbookDialogDetail.spec (address, e-mail) (◐: address and e-mail only) |
 | 51 | ICD: the schemes of the first address's country and the international ones | N`view/icd.mjs`, `ContactDialog.updateIcdOptions()` | ✓ addressbookDialogDetail.spec "organization"; **U** addressbookUtil.test |
 | 52 | Employer (organizations chips): pick or create by name | N`form/OrganizationChips.mjs` | ✓ addressbookDialogDetail.spec ("Add link" preset); **U** findOrCreateOrganization.test |
-| 53 | Default address book not found: asks for one and saves it as the default | `ContactDialog.onAddressBookNotFound()` | ✗ |
-| 54 | Moving a contact to another book in the dialog drops its groups | `ContactDialog` `beforesave` | ✗ |
+| 53 | Default address book not found: asks for one and saves it as the default | `ContactDialog.onAddressBookNotFound()` | ✓ addressbookActions.spec "default book" |
+| 54 | Moving a contact to another book in the dialog drops its groups | `ContactDialog` `beforesave` | ✓ addressbookActions.spec "a move in the dialog" |
 | 55 | The saved new contact shows in the detail (redirectOnSave) and is selected | `Main.openDialog()` `save` | ✓ addressbookDialogDetail.spec |
 | 56 | Detail: name, job, e-mail, phone, addresses, dates, address book, gender; Company card (IBAN, VAT, …); Notes | N`view/ContactDetail.mjs` `renderContact()` | ◐ addressbookDialogDetail.spec "organization" (address, IBAN, VAT, book) (◐: part of the fields) |
 | 57 | Detail: an e-mail address opens the composer | `ContactDetail.onBodyClick()` | ✓ addressbookDialogDetail.spec "person" |
-| 58 | Detail: a phone number calls (phone menu), an address opens the map | `ContactDetail.onBodyClick()` | ✗ |
+| 58 | Detail: a phone number calls (phone menu), an address opens the map | `ContactDetail.onBodyClick()` | ✓ addressbookActions.spec "phone and address" |
 | 59 | Detail: action date saved at once | `ContactDetail.onActionDateChange()` | ✓ addressbookDialogDetail.spec "organization" |
 | 60 | Detail: online profile links (bare user names → profile URL) | N`util.mjs` `transformUrl()` | **U** addressbookUtil.test |
 | 61 | Detail ⋮ is the contact menu; edit button; custom fields, links, comments, files, history cards | `Main` `detail.menuItems`, core detail cards | ✓ addressbook.spec (edit button); core cards: C08 |
@@ -117,9 +116,9 @@ from the store), asserted by addressbookContacts.spec "contact menu".
 | 63 | My account → Profile: the profile contact's fields, the Contact field sets whose filter matches | N`view/ProfilePanel.mjs` | ✓ addressbook.spec "profile card" |
 | 64 | System settings: personal address books; automatic e-mail linking, its address books only for exclude/include | N`view/SystemSettingsPanel.mjs` | ◐ addressbookSettings.spec (◐: opened by the helper, not the header menu) |
 | 65 | Start page: Upcoming birthdays (30 days), age; a click opens the contact | N`view/BirthdaysPortlet.mjs` | ✓ addressbookMore.spec "entry points" |
-| 66 | Birthdays portlet settings: its address books | `BirthdaysPortlet.openSettings()` | ✗ |
+| 66 | Birthdays portlet settings: its address books | `BirthdaysPortlet.openSettings()` | ✓ addressbookActions.spec "birthdays portlet" |
 | 67 | Custom field types Contact / Multiple Contacts: show for, allow new, address books | N`customFieldsAdmin.mjs` | **U** addressbookUtil.test; ✗ through the field dialog |
-| 68 | Contact field sets: enable for contacts / organizations / address books | N`customFieldsAdmin.mjs` | ✗ |
+| 68 | Contact field sets: enable for contacts / organizations / address books | N`customFieldsAdmin.mjs` | ◐ addressbookActions.spec "custom fields" (◐: Organizations with a book; Contacts, All and reopening not tested) |
 | 69 | ContactCombo for other modules: write permission, type, address book, "+" | N`form/ContactCombo.mjs` | **U** contactCombo.test, customFieldContact.test |
 | 70 | GroupCombo, AddressBookCombo, AddressBookChips for other modules | N`form/*` | ◐ **U** addressbookGroupCombo.test (◐: GroupCombo only; AddressBookCombo, AddressBookChips untested) |
 | 71 | Select people (RecipientPicker contacts tab): books, groups, type, saved filters | core `RecipientPicker`, N`view/AddressBookTree.mjs` | ✓ recipientPicker.spec |
