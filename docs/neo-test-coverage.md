@@ -571,7 +571,7 @@ copy / paste, Download ICS, Info, exceptions) and `calendarSidebar.spec` (period
 category and view dialogs, the check box menu).
 
 Found: deleting one occurrence of a series without exceptions failed on the server (fixed, `CalendarItem.removeOccurrence()`);
-the views do not always redraw after the user's own change (board card `20261218-000639-calendar-view-not-redrawn-after-own-seri`);
+the views did not redraw after the user's own change until its push came (fixed, `CalendarAdapter` reloads on the client's `change`);
 four GOUI behaviours missing in neo (board card `20261218-000639-calendar-neo-gaps-saved-filter-descripti`).
 
 ## After: M06 files (2026-12-18)
