@@ -13,7 +13,8 @@ import client from '../../../../../../views/neo/src/jmap/Client.mjs';
 let settingsPromise = null;
 
 /**
- * email/account/clientSettings, loaded once: {default_smtp_host, disable_aliases, enable_labels, module_write}
+ * email/account/clientSettings, loaded once: {default_smtp_host, disable_aliases, enable_labels,
+ * module_write, sieve_port, sieve_usetls}
  * @returns {Promise<Object>}
  */
 export function clientSettings() {
