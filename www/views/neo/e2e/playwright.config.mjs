@@ -26,7 +26,8 @@ const moduleDirs = [['modules', fileURLToPath(new URL('../../../go/modules', imp
 export default defineConfig({
 	tsconfig: fileURLToPath(new URL('tsconfig.json', import.meta.url)),
 	workers : 1,
-	timeout : 90_000,
+	// a broken test frees its e2e slot soon; a test that needs longer sets test.setTimeout() itself
+	timeout : 45_000,
 	// per instance: parallel runs against other card containers keep their traces (`--output` overrides it)
 	outputDir: `test-results/${new URL(baseURL).port || 80}`,
 	reporter: [['list']],

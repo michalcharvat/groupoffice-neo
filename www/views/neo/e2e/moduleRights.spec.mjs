@@ -4,7 +4,6 @@ import {component, credentials, expect, jmap, login, openSystemSettings, test, u
 // dialog (a `module` class field shadowed the `module` config). Opens it from the notes tile like a user, flips one
 // right of the first group, saves and checks the server; the module's permissions are put back afterwards.
 // NEO_SCREENSHOTS=<folder> saves the dialog in the light and the dark theme.
-const KEY = 'community/notes';
 
 /**
  * The notes module as the server has it
@@ -19,6 +18,7 @@ async function notesModule(page) {
 }
 
 test('module permissions dialog opens, changes a right and saves', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page, credentials('admin_'));
 
 	const original = await notesModule(page),
@@ -28,7 +28,9 @@ test('module permissions dialog opens, changes a right and saves', async ({neura
 
 	try {
 		await openSystemSettings(app, 'modules');
-		await page.locator(`button[data-key="${KEY}"][data-action="rights"]`).click();
+		// the module's tile (GO.systemsettings.ModuleTiles), its Permissions button
+		await page.locator('.go-module-tile').filter({has: page.locator('.go-module-tile-name', {hasText: /^Notes$/})})
+			.locator('button[aria-label="Permissions"]').click();
 
 		const dialogId = await component(app, {className: 'GO.modules.GroupRights'}),
 			  tableId  = await component(app, {reference: 'table'}, {rootId: dialogId}),

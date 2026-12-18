@@ -33,6 +33,7 @@ async function pick(app, page, names) {
 }
 
 test('Phone bottom bar: the user picks and orders its modules (neotest)', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await page.setViewportSize({width: 390, height: 844});
 	await login(page);
 

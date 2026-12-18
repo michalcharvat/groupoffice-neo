@@ -37,6 +37,7 @@ async function swipe(page, locator, dx) {
 }
 
 test('notes on a phone: list of tiles, tap opens the note, notebook line, swipe delete', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page);
 
 	// made before the app loads notes: a Note/set by JMAP after that leaves the app's Note state behind until a push
@@ -198,6 +199,7 @@ test('notes on a phone: a pull down shows a note whose push was missed', async (
 // Edit on a rightward swipe: it opens the dialog with write access; a note the user may only read shows it dimmed
 // and a tap does nothing. The read-only note book is the admin's, shared to the test user with read (cleaned up by name).
 test('notes on a phone: swipe right edits, dimmed without write access', async ({baseURL, neuralLink, page}) => {
+	test.setTimeout(90_000);
 	const admin = await apiSession(baseURL, credentials('admin_'));
 
 	try {
@@ -280,6 +282,7 @@ test('notes on a phone: swipe right edits, dimmed without write access', async (
 });
 
 test('notes on a phone: the list marks the grid selection (deep link, several rows)', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page);
 
 	const app    = await neuralLink.connectToApp('go'),

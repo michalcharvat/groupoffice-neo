@@ -16,6 +16,24 @@ describe('GO.grid.GridPanel list wiring', () => {
         assert.equal(Grid.rowMenuColumn().locked, 'end')
     });
 
+    it('the ⋮ has no id, its menu anchors to the row cell', () => {
+        // a hidden pooled row may still hold the same record: a record-keyed id would repeat in the DOM
+        const html = Grid.rowMenuColumn().renderer({record: {id: 7}, gridContainer: {id: 'g'}});
+
+        assert.ok(html.includes('go-row-menu'));
+        assert.doesNotMatch(html, /\sid=/);
+
+        const shown = [],
+              grid  = {store: {get: id => ({id})}, showRowMenu: (record, target) => shown.push([record.id, target])};
+
+        proto.onRowMenuEvent.call(grid, {type: 'click', path: [
+            {cls: ['go-icon', 'go-row-menu']},
+            {id: 'neo-grid-body-8__row-0__rowMenu', cls: ['neo-grid-cell']},
+            {id: 'neo-grid-body-8__row-0', cls: ['neo-grid-row'], data: {recordId: '7'}}
+        ]});
+        assert.deepEqual(shown, [['7', 'neo-grid-body-8__row-0__rowMenu']])
+    });
+
     it('navigate fires on a plain row click only', () => {
         const fired = [],
               grid  = {fire: (name, data) => fired.push([name, data.record.id])},
@@ -124,6 +142,16 @@ describe('GO.grid.GridPanel list wiring', () => {
             assert.deepEqual([grid.allColumns[0].resized, grid.saved], [undefined, 0]);
             proto.onColumnResize.call(grid, {dataField: 'id'}, 100);
             assert.deepEqual([grid.allColumns[0].resized, grid.allColumns[0].width, grid.saved], [true, 100, 1])
+        });
+
+        it('a check column keeps its config width px: equal is no drag, its dp number in px is one', () => {
+            const grid = {dp: .864, allColumns: [{dataField: 'done', type: 'check', width: 120}], touchedColumns: new Set(), saved: 0,
+                saveColumnStateSoon() {this.saved++}};
+
+            proto.onColumnResize.call(grid, {dataField: 'done'}, 120);
+            assert.deepEqual([grid.allColumns[0].resized, grid.saved], [undefined, 0]);
+            proto.onColumnResize.call(grid, {dataField: 'done'}, 104);
+            assert.deepEqual([grid.allColumns[0].resized, grid.allColumns[0].width, grid.saved], [true, 104, 1])
         });
 
         it('an all-locked grid keeps its last visible column', async () => {

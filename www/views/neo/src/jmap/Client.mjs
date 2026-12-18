@@ -12,6 +12,9 @@ import {userFormat} from '../Format.mjs';
 import {setUserTimeZone} from '../DateUtil.mjs';
 import {t}          from '../Translate.mjs';
 
+/** Times a set refused with stateMismatch is sent again while the changes of others do not touch its records */
+const MAX_RETRIES = 3;
+
 /** User properties the shell keeps in client.user */
 export const USER_PROPERTIES = ['id', 'username', 'displayName', 'avatarId', 'dateFormat', 'timeFormat', 'language',
     'start_module', 'theme', 'themeColorScheme', 'isAdmin', 'mute_sound', 'mute_reminder_sound',
@@ -911,8 +914,9 @@ class Client {
     /**
      * @summary The sets of a type refused with stateMismatch, with the state the client added (GO 26's
      * JmapDataSource retries the same way): reads what changed since that state, which reloads the lists of the
-     * type, and sends the sets once more when none of their records changed (a create, or a change to another
-     * record). Otherwise, or when the changes can't be read, they reject: the user decides. The first set is sent
+     * type, and sends the sets again when none of their records changed (a create, or a change to another
+     * record), up to MAX_RETRIES times: others may change the type again meanwhile (a busy type such as Comment).
+     * Otherwise, or when the changes can't be read, they reject: the user decides. The first set is sent
      * with exactly the state the changes were read to, the others chain on it: an own set in the meantime must not
      * let it pass unchecked.
      * @param {String} entity
@@ -939,7 +943,7 @@ class Client {
                     const {ifInState, '#ifInState': ref, ...args} = c.args;
                     i === 0 && (args.ifInState = changes.newState);
                     // fresh ids: the chain in the new request must not name a call of the old one
-                    this.#enqueue({...c, args, id: 'c' + (++this.#callId), chainedOn: undefined, autoState: i > 0, retried: true})
+                    this.#enqueue({...c, args, id: 'c' + (++this.#callId), chainedOn: undefined, autoState: true, retried: (c.retried || 0) + 1})
                 });
                 return
             }
@@ -1205,8 +1209,9 @@ class Client {
 
         const byId      = {},
               conflicts = new Set(),
-              retries   = {},
-              retrying  = new Set();
+              retries   = new Map(),
+              // refused call id → id of the set that carried the state (the root of its chain)
+              retrying  = new Map();
         const conflictText = t('Someone else changed this data meanwhile, so your change was not saved. Check the current data and save again.');
         responses.forEach(([method, args, id]) => byId[id] = {method, args});
 
@@ -1226,11 +1231,14 @@ class Client {
 
                 conflict && conflicts.add(c.id);
 
-                // a state the client added and a first refusal: #retry() decides. Not a set chained on one that is
-                // not retried (a caller's own state), with extra headers, or naming an id of this request
-                if (conflict && c.autoState && !c.retried && !c.headers && !c.namesRef && (!c.chainedOn || retrying.has(c.chainedOn))) {
-                    retrying.add(c.id);
-                    (retries[/^(\w+)\//.exec(c.method)[1]] ??= []).push(c);
+                // a state the client added and refused at most MAX_RETRIES times: #retry() decides. Not a set chained on one
+                // that is not retried (a caller's own state), with extra headers, or naming an id of this request
+                if (conflict && c.autoState && (c.retried || 0) < MAX_RETRIES && !c.headers && !c.namesRef && (!c.chainedOn || retrying.has(c.chainedOn))) {
+                    // per chain: two chains of a type in one request (a resend and a new set) sent different states
+                    const root = c.chainedOn ? retrying.get(c.chainedOn) : c.id;
+
+                    retrying.set(c.id, root);
+                    retries.has(root) ? retries.get(root).push(c) : retries.set(root, [c]);
                     return
                 }
 
@@ -1244,8 +1252,8 @@ class Client {
             }
         });
 
-        // the first of each type carried the state: a chained one joins only the retry of the set it chains on
-        Object.entries(retries).forEach(([entity, refused]) => this.#retry(entity, refused, conflictText))
+        // the first of each chain carried the state: a chained one joins only the retry of the set it chains on
+        retries.forEach(refused => this.#retry(/^(\w+)\//.exec(refused[0].method)[1], refused, conflictText))
     }
 }
 

@@ -120,10 +120,20 @@ test('users grid: the row menu from a right click and from the row ⋮, Edit and
 	await app.callMethod(editId, 'close');
 
 	// the row's ⋮: Delete, confirmed, the server destroyed it
-	// the ⋮ column is locked at the end: the visible cell is in the grid's other body (both bodies render the id)
+	// a hidden pooled row can still hold this record's ⋮: no ⋮ carries an id, the menu anchors to the clicked cell
 	await (await row()).hover();
-	await page.locator(`[id="${gridId}__menu__${id}"]`).locator("visible=true").click();
+	const dots = page.locator(`#${gridId} .go-row-menu`);
+	expect(await dots.evaluateAll(icons => icons.filter(icon => icon.id).length), 'no ⋮ has an id').toBe(0);
+	await expect(dots.locator('visible=true'), 'one row found, one ⋮ shown').toHaveCount(1);
+	const dot = dots.locator('visible=true');
+	await dot.click();
 	await expect(menuItems.first()).toBeVisible();
+	// showAt() aligns the menu's top right to the cell's bottom right, after mount: poll the geometry
+	const cellBox = await dot.locator('xpath=ancestor::*[contains(@class, "neo-grid-cell")][1]').boundingBox();
+	await expect.poll(async () => {
+		const box = await page.locator('.neo-menu-list:visible').boundingBox();
+		return Math.abs(box.x + box.width - (cellBox.x + cellBox.width)) <= 4 && Math.abs(box.y - (cellBox.y + cellBox.height)) <= 4
+	}, 'the menu at the bottom right of the clicked ⋮ cell').toBe(true);
 	await menuItems.filter({hasText: 'Delete'}).click();
 	await clickYes(page, app);
 	await until(async () => {

@@ -1,4 +1,4 @@
-import {apiSession, cleanUp, component, confirm, credentials, expect, jmap, login, openDetail, openModule, records, saveDialog, test, until} from 'go-neo-e2e';
+import {apiSession, cleanUp, component, confirm, credentials, expect, jmap, login, openDetail, openModule, records, saveDialog, stopPush, test, until} from 'go-neo-e2e';
 
 const name = `e2e comments ${Date.now()}`,
 	  dir  = process.env.NEO_SCREENSHOTS;
@@ -32,7 +32,8 @@ async function createNote(page) {
 }
 
 for (const [role, prefix] of [['user', ''], ['administrator', 'admin_']]) {
-	test(`comments: add, edit and delete an own comment in the comments card (${role})`, async ({neuralLink, page}) => {
+	test(`comments: add, edit and delete an own comment in the comments card (${role})`, async ({browser, neuralLink, page}) => {
+		test.setTimeout(90_000);
 		await login(page, credentials(prefix));
 
 		const noteId     = await createNote(page),
@@ -41,6 +42,10 @@ for (const [role, prefix] of [['user', ''], ['administrator', 'admin_']]) {
 			  commentsId = await component(app, {className: 'GO.detail.CommentsPanel'}, {rootId: detailId}),
 			  editorId   = await component(app, {className: 'GO.form.HtmlEditor'}, {rootId: commentsId}),
 			  card       = page.locator('#' + commentsId);
+
+		// without a push the card shows each change too: it reloads after add, edit and delete itself. Stopped once the
+		// card is open: its client.watch(['Comment']) would start the push again
+		await stopPush(browser, page);
 
 		// type and add like a user
 		await page.locator(`#${editorId} [contenteditable="true"]`).click();
@@ -71,6 +76,7 @@ for (const [role, prefix] of [['user', ''], ['administrator', 'admin_']]) {
 }
 
 test('comments: a right click on a comment opens Edit / Delete (GO 26), not the browser menu; disabled on a comment of another', async ({neuralLink, page, baseURL}) => {
+	test.setTimeout(90_000);
 	await login(page, credentials());
 
 	const noteId = await createNote(page),
@@ -138,6 +144,7 @@ async function rightClickMenu(page, neuralLink, noteId) {
 }
 
 test('comments: files attached with "Attach file" and the toolbar button are saved with the comment and listed', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page, credentials());
 
 	const noteId     = await createNote(page),
@@ -201,6 +208,7 @@ test('comments: a comment linked to a note opens in a link detail window', async
 });
 
 test('comments: a new task takes a comment, an existing one shows no comment field', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page);
 
 	const app    = await neuralLink.connectToApp('go'),
