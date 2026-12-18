@@ -107,6 +107,23 @@ or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for vis
   `comments.spec.mjs` edit/delete flake (card 20261217-224503). `email.spec.mjs` skips its SelectAccount part
   while amd/sync takes the legacy sync module's registry name (card 20261217-203549; the runner prints the reason).
 
+## Legacy module specs: what the instance needs (2026-12-18, card M09)
+
+- **zpushadmin**: every `zpushadmin/device/*` route loads Z-Push. Without the submodule
+  (`git submodule update --init www/go/modules/community/activesync/Z-Push`, then `composer install --no-dev` in its
+  `src` inside go-cards) the routes fail and `zpushadmin.spec` skips. The spec makes its device with
+  `zpushadmin/device/submit` (Z-Push registers real ones); Z-Push has no state for it, so Resync answers "has failed".
+- **customcss** is not installed in the template DB: install it as root
+  (`\GO::session()->runAsRoot(); \GO\Base\Model\Module::install('customcss')` in `php -r` after `require "GO.php"` in the
+  card's `www`; `Module/install` over JMAP does not take legacy modules), then clear the card's cache. Its spec writes
+  the style sheet: without a `style.css` the server answers its example text, which the restore then saves as a file.
+- **site**: `site/content/*` needs the `defaultsite` module; sites cannot be deleted, so `site.spec` keeps one site
+  "e2e site" in the card DB.
+- **summary** News: `RssFeed::validate()` fetches the feed (public addresses only); without internet on the server the
+  test skips after its refusal part.
+- Two runs on one port share `e2e/test-results/<port>` and one run's cleanup deletes the other's traces: give each
+  its own `--output <dir>`.
+
 # PHPUnit in neo cards
 
 A card gets its own PHPUnit database `groupoffice_phpunit_<date>_<time>_<8 hex of sha1(card id)>` on go-db from
