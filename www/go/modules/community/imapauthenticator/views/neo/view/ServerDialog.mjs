@@ -63,7 +63,7 @@ class ServerDialog extends Dialog {
             fieldChange: ({component}) => component?.name === 'smtpUseUserCredentials' && me.syncSmtpCredentials(),
             beforesave : ({data}) => {
                 // ExtJS: the IMAP login is used, no SMTP login of its own
-                if (me.getReference('smtpUseUserCredentials').value) {
+                if (me.getReference('smtpUseUserCredentials').checked) {
                     data.smtpUsername = null;
                     data.smtpPassword = null
                 }
@@ -77,7 +77,7 @@ class ServerDialog extends Dialog {
 
     syncSmtpCredentials() {
         let me       = this,
-            disabled = !!me.getReference('smtpUseUserCredentials').value;
+            disabled = !!me.getReference('smtpUseUserCredentials').checked;
 
         me.getReference('smtpUsername').disabled = disabled;
         me.getReference('smtpPassword').disabled = disabled

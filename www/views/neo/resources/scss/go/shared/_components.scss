@@ -369,6 +369,15 @@ $go-filetypes: (
     pointer-events  : none;
     position        : fixed;
     z-index         : 20000;
+
+    // data-tooltip-interactive: the pointer may move onto it to click a link
+    &.go-html-tooltip-interactive {
+        pointer-events: auto;
+
+        a {
+            color: inherit;
+        }
+    }
 }
 
 // A plain <input type="search"> in a component's own vdom (GO.form.multiselect.Field, GO.permissions.SharePanel,

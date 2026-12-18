@@ -4,6 +4,17 @@
 - Mail domains: in the new web client "Export" of a domain offers the CSV file of its mailboxes again; it waited a minute and then only said "The export has started in the background"
 - Jitsi Meet: in the new web client the room name of a new online meeting has only letters a-f and digits, as in GroupOffice 26; a name with "-" could be refused by the Jitsi server
 - Calendar: in the new web client the event dialog offers "Online meeting" again when the Jitsi Meet module is installed: the button was always hidden, so no meeting link could be added
+- API keys: in the new web client the list of API keys shows the user each key acts as; it showed the administrator looking at the list for every key
+- IMAP Authenticator: in the new web client a server profile can have an SMTP login of its own again: "Use IMAP credentials" counted as always on, so the SMTP user name and password could not be typed and were removed on save; the LDAP Authenticator profile's switches (use authentication, create e-mail accounts, synchronise and delete users or groups) now show and send what you set, as in the classic client
+- IMAP Authenticator, LDAP Authenticator: in the new web client the server profile dialogs take port numbers above 100 (993, 587, 636), as in the classic client; the dialog refused to save them
+- OTP Authenticator: in the new web client a wrong current password when enabling OTP asks for it again ("The password was incorrect"), as in the classic client; before, it showed an error and stopped
+- Calendar: in the new web client on a phone the schedule list opens at the selected day and scrolls up into earlier months again; on a busy server it could stay blank above the day and not load the months before it
+- Files: in the new web client Up is off while a folder loads; clicked at that moment it could go two levels up (to the parent of the folder shown before)
+- Files: in the new web client opening another folder or the Trash closes an open search bar; in the Trash it covered the Restore and Delete permanently buttons
+- Calendar: in the new web client the "Other" and "Categories" lists have a select-all check box, a calendar's description shows as a tooltip on its name (its links can be clicked), and a saved filter can match the event description, as in the classic client
+- Calendar: in the new web client the calendar shows your own change at once (a deleted or changed occurrence, a deleted series, a pasted copy); it could take up to half a minute to appear
+- Core: in the new web client a list only one row high (a small detail card or a narrow window) empties when a search or filter finds nothing; it kept showing the previous row
+- ActiveSync: in the new web client the device stays shown in the detail after you save it in the device dialog; the detail emptied because the list lost its selection when it reloaded
 - Core: in the new web client a saved filter or input field you add, edit or delete shows in the Filters panel at once, also when live updates are slow or off
 - Fixed: in the new web client a dialog with radio buttons (a saved filter's "How many condition should match?", the calendar event dialog) shows its error, e.g. "Add at least one condition.", in the button bar again instead of below the radio buttons
 - Core: in the new web client deleting or editing an item fails far less often with "Someone else changed this data meanwhile" when others change other items of the same kind at the same moment: the change is sent again up to three times (often comments: a deleted comment stayed in the Comments card)

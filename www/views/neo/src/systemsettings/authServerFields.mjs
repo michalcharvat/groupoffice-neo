@@ -25,7 +25,8 @@ export function field(module, name, labelText, config = {}) {
 
 export const text     = (name, label, config) => field(TextField, name, label, config);
 export const password = (name, label, config) => field(PasswordField, name, label, {autoComplete: 'new-password', ...config});
-export const number   = (name, label, config) => field(NumberField, name, label, {stepSize: 1, minValue: 0, ...config});
+// a port unless config says otherwise: neo's NumberField defaults to maxValue 100, which refused every port
+export const number   = (name, label, config) => field(NumberField, name, label, {stepSize: 1, minValue: 0, maxValue: 65535, ...config});
 export const check    = (name, valueLabel, config = {}) => ({module: BoolCheckBox, name, valueLabel, ...config});
 
 /**

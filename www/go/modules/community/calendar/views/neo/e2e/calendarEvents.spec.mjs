@@ -1,4 +1,4 @@
-import {cleanUp, component, expect, jmap, login, openModule, records, test, until} from 'go-neo-e2e';
+import {cleanUp, component, expect, jmap, login, openModule, records, stopPush, test, until} from 'go-neo-e2e';
 
 // events of these tests: their titles start with the prefix, cleanUp() removes what a failed run left
 const prefix = 'e2e events ' + Date.now();
@@ -104,7 +104,7 @@ test('calendar: + New event opens the editor, Save stores the event in the selec
 	await until(async () => !(await eventsTitled(page, title)).length, 'the event deleted')
 });
 
-test('calendar: the item menu deletes one occurrence, this and the future ones, or the series', async ({neuralLink, page}) => {
+test('calendar: the item menu deletes one occurrence, this and the future ones, or the series', async ({browser, neuralLink, page}) => {
 	await login(page);
 
 	const calendarId = await writableCalendar(page);
@@ -117,12 +117,6 @@ test('calendar: the item menu deletes one occurrence, this and the future ones, 
 		  weekId = await component(app, {reference: 'weekView'}, {rootId: viewId}),
 		  items  = page.locator('.go-cal.week [data-uid]', {hasText: title}),
 		  stored = async () => (await jmap(page, [['CalendarEvent/get', {ids: [id], properties: ['recurrenceRule', 'recurrenceOverrides']}, 'g']]))[0][1].list[0],
-		  // shortcut: the view does not always redraw after the user's own change (board card 20261218-000639-calendar-view-
-		  // not-redrawn-after-own-seri): load the period again before checking it; drop this when that is fixed
-		  reloadPeriod = async () => {
-			  await openModule(app, 'calendar/week/2027-02-08');
-			  await openModule(app, 'calendar/week/2027-02-01')
-		  },
 		  // right click on the occurrence of a day, Delete in its menu
 		  deleteOn = async day => {
 			  await page.locator(`.go-cal.week dd[data-day="${day}"] [data-uid]`, {hasText: title}).click({button: 'right'});
@@ -132,13 +126,14 @@ test('calendar: the item menu deletes one occurrence, this and the future ones, 
 
 	await app.callMethod(viewId, 'initialLoad.then');
 	await expect(items).toHaveCount(5);
+	// no push: only the client's 'change' of the own set may redraw the view
+	await stopPush(browser, page);
 
 	// "This event": the occurrence is excluded
 	await deleteOn('2027-02-02');
 	await choose(page, 'This event');
 	await yes(page, app);
 	await until(async () => (await stored()).recurrenceOverrides?.['2027-02-02T10:00:00']?.excluded === true, 'the occurrence excluded');
-	await reloadPeriod();
 	await expect(items).toHaveCount(4);
 
 	// "This and future events" from Thursday: the series ends on Wednesday
@@ -146,7 +141,6 @@ test('calendar: the item menu deletes one occurrence, this and the future ones, 
 	await choose(page, 'This and future events');
 	await yes(page, app);
 	await until(async () => (await stored()).recurrenceRule?.until?.startsWith('2027-02-03'), 'the series ends on Wednesday');
-	await reloadPeriod();
 	await expect(items).toHaveCount(2);
 
 	// the first occurrence offers no "This and future events"; "All events" deletes the series
@@ -155,11 +149,10 @@ test('calendar: the item menu deletes one occurrence, this and the future ones, 
 	await choose(page, 'All events');
 	await yes(page, app);
 	await until(async () => !(await stored()), 'the series deleted');
-	await reloadPeriod();
 	await expect(items).toHaveCount(0)
 });
 
-test('calendar: editing an occurrence asks which ones change and saves the answer', async ({neuralLink, page}) => {
+test('calendar: editing an occurrence asks which ones change and saves the answer', async ({browser, neuralLink, page}) => {
 	await login(page);
 
 	const calendarId = await writableCalendar(page);
@@ -184,16 +177,14 @@ test('calendar: editing an occurrence asks which ones change and saves the answe
 		  };
 
 	await app.callMethod(viewId, 'initialLoad.then');
+	// no push: only the client's 'change' of the own set may redraw the view
+	await stopPush(browser, page);
 
 	// "This event": an override with the new title, the series keeps its own
 	await edit('2027-02-02', prefix + ' edit one');
 	await choose(page, 'This event');
 	await until(async () => (await stored()).recurrenceOverrides?.['2027-02-02T10:00:00']?.title === prefix + ' edit one', 'the override saved');
-	// shortcut: the view does not always redraw after the user's own change (board card 20261218-000639-calendar-view-
-	// not-redrawn-after-own-seri): load the period again; drop this when that is fixed
-	await openModule(app, 'calendar/week/2027-02-08');
-	await openModule(app, 'calendar/week/2027-02-01');
-	await expect(page.locator('.go-cal.week [data-uid]', {hasText: prefix + ' edit one'})).toHaveCount(1, {timeout: 20000});
+	await expect(page.locator('.go-cal.week [data-uid]', {hasText: prefix + ' edit one'})).toHaveCount(1);
 
 	// "This and future events" from Thursday: the series ends on Wednesday, a new one goes on with the new title
 	await edit('2027-02-04', prefix + ' edit future');
@@ -253,10 +244,6 @@ test('calendar: copy an event and paste it on another day, Download ICS and Info
 	}, 'the pasted copy stored');
 
 	expect(copies.map(e => e.start).sort()).toEqual(['2027-02-02T09:30:00', '2027-02-05T09:30:00']);
-	// shortcut: the view does not always redraw after the user's own change (board card 20261218-000639-calendar-view-
-	// not-redrawn-after-own-seri): load the period again; drop this when that is fixed
-	await openModule(app, 'calendar/month/2027-03-01');
-	await openModule(app, 'calendar/month/2027-02-01');
 	await expect(item).toHaveCount(2)
 });
 

@@ -14,6 +14,9 @@ const GAP = 8;
  * Only elements inside a component the App worker registered show one: `data-tooltip-html` is set as innerHTML, and
  * HTML a user wrote (a mail, a note) may carry the attribute.
  *
+ * An element that also has `data-tooltip-interactive` shows a tooltip the pointer can move onto, to click its links
+ * (GOUI's calendar description): it hides `hideDelay` ms after the pointer left both, and a mousedown in it keeps it.
+ *
  * Loaded per window: await Neo.Main.importAddon({name: 'WS/HtmlTooltip', windowId})
  * @class GO.main.addon.HtmlTooltip
  * @extends Neo.main.addon.Base
@@ -35,7 +38,12 @@ class HtmlTooltip extends Base {
          * For this long in ms after a tooltip hid, the next one shows without the delay (neo's warmWindow)
          * @member {Number} warmWindow=300
          */
-        warmWindow: 300
+        warmWindow: 300,
+        /**
+         * The delay in ms before an interactive tooltip hides, for the pointer to cross the gap onto it
+         * @member {Number} hideDelay=300
+         */
+        hideDelay: 300
     }
 
     /**
@@ -64,6 +72,16 @@ class HtmlTooltip extends Base {
      * @member {Number|null} timer=null
      */
     timer = null
+    /**
+     * The pending hide of an interactive tooltip
+     * @member {Number|null} hideTimer=null
+     */
+    hideTimer = null
+    /**
+     * The element the pointer is on while an interactive tooltip waits to hide, null for none
+     * @member {HTMLElement|null} pendingTarget=null
+     */
+    pendingTarget = null
 
     /**
      * @summary Follows the pointer on the whole document; leaving the document, scrolling the target, a mousedown and
@@ -80,7 +98,7 @@ class HtmlTooltip extends Base {
         document.addEventListener('mouseout', e => e.relatedTarget || me.hide());
         // only a scroll that moves the target: other containers scroll on their own (an overflowing toolbar)
         document.addEventListener('scroll', e => me.target && (e.target === document || e.target.contains?.(me.target)) && me.hide(), {capture: true, passive: true});
-        document.addEventListener('mousedown', () => me.hide(), true);
+        document.addEventListener('mousedown', e => me.onMouseDown(e), true);
         document.addEventListener('keydown', e => e.key === 'Escape' && me.hide(), true)
     }
 
@@ -127,11 +145,46 @@ class HtmlTooltip extends Base {
      */
     onMouseOver(e) {
         let me     = this,
-            target = me.findTarget(e.target);
+            // only an interactive tooltip takes the pointer
+            target = me.el?.isConnected && me.el.contains(e.target) ? me.target : me.findTarget(e.target);
 
         if (target === me.target) {
+            // back on the target or its tooltip
+            clearTimeout(me.hideTimer);
+            me.hideTimer = null;
             return
         }
+
+        if (me.isInteractive()) {
+            // the deadline starts when the pointer leaves, moving on over other elements does not extend it
+            me.pendingTarget = target;
+            me.hideTimer ||= setTimeout(() => me.showFor(me.pendingTarget), me.hideDelay)
+        } else {
+            me.showFor(target)
+        }
+    }
+
+    /**
+     * @summary A mousedown hides the tooltip, except one in an interactive tooltip (a click on its link).
+     * @param {MouseEvent} e
+     */
+    onMouseDown(e) {
+        this.isInteractive() && this.el.contains(e.target) || this.hide()
+    }
+
+    /**
+     * @returns {Boolean} an interactive tooltip is shown
+     */
+    isInteractive() {
+        return !!this.el?.isConnected && this.el.classList.contains('go-html-tooltip-interactive')
+    }
+
+    /**
+     * @summary Hides the shown tooltip and shows that of the target, after the show delay unless one hid just now.
+     * @param {HTMLElement|null} target
+     */
+    showFor(target) {
+        let me = this;
 
         me.hide();
 
@@ -153,7 +206,9 @@ class HtmlTooltip extends Base {
         let me = this;
 
         clearTimeout(me.timer);
-        me.timer  = null;
+        clearTimeout(me.hideTimer);
+        me.timer     = null;
+        me.hideTimer = null;
         me.target = null;
 
         if (me.el?.isConnected) {
@@ -180,6 +235,7 @@ class HtmlTooltip extends Base {
         let el = me.el ||= document.createElement('div');
 
         el.className = 'go-html-tooltip';
+        'tooltipInteractive' in target.dataset && el.classList.add('go-html-tooltip-interactive');
         el.setAttribute('role', 'tooltip');
         // HTML only from registered hosts, see the class comment
         html ? el.innerHTML = html : el.textContent = text;

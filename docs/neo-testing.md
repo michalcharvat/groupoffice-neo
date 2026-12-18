@@ -104,8 +104,49 @@ or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for vis
   dev module's translation export walks the source tree and hits it while the System settings cards load;
   `e2e/settingsDetails.spec.mjs` retries the export once and prints why.
 - Known open failures (board cards): `e2e/coreGapsInvoices.spec.mjs` header check box (card 20261217-224453),
-  `comments.spec.mjs` edit/delete flake (card 20261217-224503). `email.spec.mjs` skips its SelectAccount part
-  while amd/sync takes the legacy sync module's registry name (card 20261217-203549; the runner prints the reason).
+  `comments.spec.mjs` edit/delete flake (card 20261217-224503).
+
+## Specs under load (four e2e slots busy, 2026-12-18)
+
+With every slot busy a JMAP request of a card took 2 s and more, and the specs that passed alone failed:
+- Wait for a server answer longer than the 5 s default of `expect`: a push or a pull reload plus the list's
+  reload took longer (`toBeVisible({timeout: 15_000})`; a push alone took over 15 s once, so 30 s for one,
+  `calendarPhone.spec.mjs`, `notesPhone.spec.mjs`).
+  `openModule()` waits 40 s for the module's view (its first open loads code and data).
+- Before a touch or a drag on a view that redraws after its data, wait with `drawn(page, locator, message)`
+  (`go-neo-e2e`): the markup unchanged over 300 ms. Wait first for an item of the period (seed one): an empty grid
+  drawn before the events arrive is stable too, and so is the old period after a change.
+- neo's drag sensor arms a touch after 200 ms of holding still (`touchDelay`). A CDP touch scroll that awaits
+  `touchStart` before its first `touchMove` can exceed that, and the scroll becomes a long press that drags the
+  item: send the first move together with the touch (`touchDrag()` in `calendarPhone.spec.mjs`).
+- The server queues requests: a list load still on its way can be answered after a later JMAP fixture and show it
+  without a push. Before a "not there yet" check wait for the load itself (`store.isLoading` false and the rows of
+  the asked filter, `notesPhone.spec.mjs`).
+- The calendar's schedule list (`ListView`) undoes a scroll for 500 ms after `goto()` (`PIN_MS`). A spec that
+  scrolls in that time can leave the list blank; wait until `pinned` is gone or expired (`calendarPhone.spec.mjs`).
+- A row a test swiped open closes when a late push of the test's own fixtures redraws the list: make the fixtures
+  before the module loads them. Tap a disabled action at its place (`page.touchscreen.tap()`): `Locator.tap()` waits
+  for an enabled, uncovered target up to the test timeout (`notesPhone.spec.mjs`).
+- go-cards itself hung for ~5 min once (every card port and even `ls /var/log/apache2` inside the container): a
+  run in that time fails at login (`page.goto: net::ERR_ABORTED`). Wait for `curl http://localhost:<port>/` to
+  answer before rerunning.
+
+## Legacy module specs: what the instance needs (2026-12-18, card M09)
+
+- **zpushadmin**: every `zpushadmin/device/*` route loads Z-Push. Without the submodule
+  (`git submodule update --init www/go/modules/community/activesync/Z-Push`, then `composer install --no-dev` in its
+  `src` inside go-cards) the routes fail and `zpushadmin.spec` skips. The spec makes its device with
+  `zpushadmin/device/submit` (Z-Push registers real ones); Z-Push has no state for it, so Resync answers "has failed".
+- **customcss** is not installed in the template DB: install it as root
+  (`\GO::session()->runAsRoot(); \GO\Base\Model\Module::install('customcss')` in `php -r` after `require "GO.php"` in the
+  card's `www`; `Module/install` over JMAP does not take legacy modules), then clear the card's cache. Its spec writes
+  the style sheet: without a `style.css` the server answers its example text, which the restore then saves as a file.
+- **site**: `site/content/*` needs the `defaultsite` module; sites cannot be deleted, so `site.spec` keeps one site
+  "e2e site" in the card DB.
+- **summary** News: `RssFeed::validate()` fetches the feed (public addresses only); without internet on the server the
+  test skips after its refusal part.
+- Two runs on one port share `e2e/test-results/<port>` and one run's cleanup deletes the other's traces: give each
+  its own `--output <dir>`.
 
 # PHPUnit in neo cards
 

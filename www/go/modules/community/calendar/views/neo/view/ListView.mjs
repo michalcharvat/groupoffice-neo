@@ -2,6 +2,7 @@ import client from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
 import {addDays, addMonths, dayNumber, startOfDay, ymd} from '../util/date.mjs';
 import {groupByDay, scheduleRows} from '../util/schedule.mjs';
+import CalendarAdapter from '../CalendarAdapter.mjs';
 import CalendarView from './CalendarView.mjs';
 import DayList from './DayList.mjs';
 
@@ -95,18 +96,23 @@ class ListView extends DayList {
 
         const me = this;
 
-        // events, tasks, contacts changed elsewhere (or by us): the loaded months again
-        me.removeStateListener = client.on('stateChange', ({changed}) => {
+        // events, tasks, contacts changed elsewhere (push) or by us (own set: its push can come seconds later): the
+        // loaded months again
+        const onChanged = changed => {
             const types = Object.values(me.adapter?.providers || {}).filter(p => p.enabled && p.watch).map(p => p.watch);
 
             me.mounted && me.first && types.some(type => changed.includes(type)) && me.reload()
-        })
+        };
+
+        me.removeStateListener  = client.on('stateChange', ({changed}) => onChanged(changed));
+        me.removeChangeListener = client.on('change', event => CalendarAdapter.changedAnything(event) && onChanged([event.entity]))
     }
 
     destroy(...args) {
         // answers still on their way and queued reloads must not touch the destroyed list
         this.#generation++;
         this.removeStateListener?.();
+        this.removeChangeListener?.();
         super.destroy(...args)
     }
 
@@ -275,9 +281,26 @@ class ListView extends DayList {
 
         me.scrollTop      = Math.min(Math.max(0, top), me.getMaxScrollTop());
         me.vdom.scrollTop = me.scrollTop;
-        me.pinned         = pin ? {top: me.scrollTop, until: Date.now() + PIN_MS} : null;
+        // the pin time starts once the place is sent: a render slower than it let a late scroll undo the jump
+        const pinned = me.pinned = pin ? {top: me.scrollTop, until: Infinity} : null;
         await me.createItems();
-        me.syncDomScrollTop()
+        me.syncDomScrollTop();
+
+        if (pinned && me.pinned === pinned) {
+            pinned.until = Date.now() + PIN_MS;
+            // under load the DOM at times missed the jump (stayed at 0, no scroll event, the list blank above the rows
+            // and no earlier month loading): no scroll reported in the pin time and the DOM still at 0, the place is
+            // sent once more (a user's scroll on its way is not at 0, it stays)
+            setTimeout(async () => {
+                if (me.pinned !== pinned || me.isDestroyed || !me.mounted) {
+                    return
+                }
+
+                const {scrollTop} = await Neo.main.DomAccess.getAttributes({attributes: ['scrollTop'], id: me.id, windowId: me.windowId});
+
+                me.pinned === pinned && !me.isDestroyed && pinned.top > 0 && !scrollTop && me.syncDomScrollTop()
+            }, PIN_MS)
+        }
     }
 
     /**

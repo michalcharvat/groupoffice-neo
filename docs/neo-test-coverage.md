@@ -571,7 +571,7 @@ copy / paste, Download ICS, Info, exceptions) and `calendarSidebar.spec` (period
 category and view dialogs, the check box menu).
 
 Found: deleting one occurrence of a series without exceptions failed on the server (fixed, `CalendarItem.removeOccurrence()`);
-the views do not always redraw after the user's own change (board card `20261218-000639-calendar-view-not-redrawn-after-own-seri`);
+the views did not redraw after the user's own change until its push came (fixed, `CalendarAdapter` reloads on the client's `change`);
 four GOUI behaviours missing in neo (board card `20261218-000639-calendar-neo-gaps-saved-filter-descripti`).
 
 ## After: M07 community content modules (2026-12-18)
@@ -610,3 +610,101 @@ the marketplace card ⋮ did nothing, and "Update all" / "Upgrade readiness" use
 catalogue failed. Test helpers: `go-neo-e2e/settings` (tsconfig alias for `settingsHelpers.mjs`), `settingsReady()`
 takes a timeout. Left open (board notes on the card): the "n updates" chips of a failed catalogue, the per-IP quota of
 marketplace registration in repeated runs, the verification e-mail of marketplaceserver on card instances.
+
+## After: M08 community auth and admin modules (2026-12-18)
+
+Scope specs only: measured on go-cards :8031 with the unit tests (2,626 passing) and the e2e specs of these modules
+only (`community/{otp,oauth2client,ldapauthenticator,imapauthenticator,oidc,apikeys,pwned,davclient,multi_instance}/views/neo/e2e/`:
+14 tests, all passed; serverclient has no spec, its mailbox card is logic covered by unit tests). The baseline is the
+full suite, so other specs that touch these modules count in it and not in the after numbers.
+
+| module | files | code lines | either % before | either % after | functions either % before | after |
+|---|---|---|---|---|---|---|
+| community/otp | 6 | 459 | 43.3 | 96.9 | 32.5 | 95.0 |
+| community/multi_instance | 3 | 365 | 16.7 | 97.0 | 0.0 | 78.3 |
+| community/davclient | 3 | 275 | 44.0 | 94.9 | 25.7 | 88.6 |
+| community/oauth2client | 6 | 211 | 32.7 | 97.2 | 0.0 | 100.0 |
+| community/ldapauthenticator | 3 | 172 | 26.2 | 98.8 | 0.0 | 87.5 |
+| community/imapauthenticator | 3 | 102 | 33.3 | 100.0 | 0.0 | 100.0 |
+| community/oidc | 3 | 93 | 39.8 | 97.8 | 0.0 | 100.0 |
+| community/apikeys | 3 | 86 | 46.5 | 100.0 | 0.0 | 100.0 |
+| community/serverclient | 2 | 67 | 0.0 | 97.0 | 0.0 | 63.6 |
+| community/pwned | 2 | 41 | 31.7 | 100.0 | 0.0 | 100.0 |
+| **all 10, baseline** | 34 | 1850 | unit 25.7, e2e 13.4, either 33.0 | | 10.4 | |
+| **all 10, after M08** | 34 | 1871 | | unit 55.4, e2e 86.4, either 97.3 | | 88.3 |
+
+Target reached for every module (>= 70 % lines, >= 60 % functions). Checklists (`<module>/views/neo/FEATURES.md`):
+95 behaviours, 79 proven (✓ or unit), 9 partly (◐), 7 without a test (✗), each for a reason outside neo: no LDAP
+server on the cards (saved LDAP profiles, OTP for LDAP users), the haveibeenpwned API, no MySQL access to create an
+instance, and core components covered by their own cards (ChipsField, ActionTable Delete key, permissions card).
+New: e2e specs per module, unit tests `authAdminModules.test.mjs`, the e2e helper `ensureModule()` (installs or
+enables a module through the API; card databases miss most of these modules).
+
+Fixed in neo (CHANGELOG-neo.md): OTP asks the password again after a wrong one (the server refuses the whole call);
+the IMAP and LDAP profile switches read `BoolCheckBox.checked`, not its constant `value` (IMAP's own SMTP login could
+not be used); their port fields refused ports above 100 (neo's NumberField default maximum); the API key list showed
+the viewing administrator as every key's user (`Key::getUserId()` needs `accessToken` among the requested properties).
+
+Found, not fixed (server, board notes): LDAP sync on schedules a cron job named "Sync" that clashes with other
+modules' "Sync" jobs; `Key::getUserId()` falls back to the caller.
+
+Gotchas for spec writers: a System settings card needs the dialog loaded (Save enabled) before the first click, else
+a load mask takes it; a grid's empty text is CSS content of `data-empty-text`, not text Playwright can match.
+
+## After: M06 files (2026-12-18)
+
+Measured on go-cards :8030 with the unit tests (2,602 passing) and the scope specs only
+(`modules/files/views/neo/e2e/`, `community/wopi/views/neo/e2e/`, `community/pdfeditor/views/neo/e2e/`,
+`community/syncfusion/views/neo/e2e/`: 22 tests, all passed). The baseline is the full suite, so other specs that open
+files count in it and not in the after numbers.
+
+| module | files | files run | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|---|
+| legacy/files, baseline | | | 3216 | | | 58.8 | 37.8 |
+| legacy/files, after M06 | 24 | 24 | 3231 | 26.3 | 90.3 | 90.7 | 77.8 |
+| community/syncfusion, baseline | | | 641 | | | 19.0 | 5.1 |
+| community/syncfusion, after M06 | 4 | 4 | 641 | 25.0 | 86.7 | 87.2 | 77.2 |
+| community/wopi, baseline | | | 109 | | | 45.0 | 11.1 |
+| community/wopi, after M06 | 3 | 3 | 109 | 30.3 | 98.2 | 98.2 | 100.0 |
+| community/pdfeditor, baseline | | | 29 | | | 48.3 | 0.0 |
+| community/pdfeditor, after M06 | 1 | 1 | 29 | 0.0 | 100.0 | 100.0 | 100.0 |
+
+Target reached for the code in every module (>= 70 % lines, >= 60 % functions), not for every checklist row:
+`FEATURES.md` of files has 82 behaviours (48 ✓, 20 ◐, 14 ✗), syncfusion 22 (12 ✓, 3 ◐, 7 ✗), wopi 8 (4 ✓, 2 ◐, 2 ✗),
+pdfeditor 3 (3 ✓); each file lists its ✗ rows. New: e2e `filesFolders.spec`, `filesItems.spec`, `filesDialogs.spec`,
+`filesPortlets.spec` (shared `filesHelpers.mjs`), `wopi.spec`, `pdfeditor.spec`, `syncfusion.spec`; unit
+`filesLogic.test.mjs`. `syncfusion.spec` replaces the conversion services with a stub service on the test host (the card
+container reaches it as `host.docker.internal`) and the CDN's ej2 with a fake `ej`, so the editor window, its save and its close question
+run without Docker services or a license. A WOPI service can't be saved on a test instance (the server reads the
+client's discovery XML and refuses internal addresses), so only the refusal is tested.
+
+Found: opening another folder left the files search bar open; in the Trash it covered Restore and Delete permanently
+(fixed, `Main.openFolder()`); Up, clicked while a folder still loaded, went two levels up (fixed in the same
+method). The PDF editor is granted to no group on a fresh install, so only admins get its handler.
+
+## After: M09 legacy rest (2026-12-18)
+
+Scope specs only, on go-cards :8033: unit run of `tests/` (2,608 passing; 2 failing outside the scope, timeouts under
+load: `coreMemberDiff` and one C10 e-mail template test) plus the `legacy` project specs of
+`modules/{site,summary,reminders,zpushadmin,sync,customcss}/views/neo/e2e/` (18 tests, all passed). The baseline is the
+full suite, so specs of other scopes that open these modules count there and not here.
+
+| module | files | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|
+| legacy rest, baseline (all specs) | 32 | 3422 | 24.2 | 46.5 | 55.4 | 34.3 |
+| legacy rest, after M09 | 32 | 3373 | 31.3 | 88.6 | **91.9** | **83.4** |
+| legacy/site | 8 | 1227 | 27.5 | 85.3 | 89.9 (was 37.2) | 80.5 (was 16.1) |
+| legacy/summary | 12 | 1113 | 36.4 | 89.6 | 93.3 (was 64.6) | 83.7 (was 43.0) |
+| legacy/reminders | 3 | 345 | 15.4 | 87.2 | 87.2 (was 87.2) | 75.0 (was 72.2) |
+| legacy/zpushadmin | 4 | 346 | 24.3 | 93.9 | 94.5 (was 56.9) | 89.4 (was 28.9) |
+| legacy/customcss | 2 | 142 | 76.8 | 90.1 | 95.8 (was 76.8) | 100 (was 50.0) |
+| legacy/sync | 3 | 200 | 33.5 | 95.0 | 97.0 (was 43.5) | 95.8 (was 45.8) |
+
+Checklists (`views/neo/FEATURES.md` per module; marks after the Codex review, which counts dialog fields set by
+`saveDialog()` and compound rows asserted in part as ◐): site 9 ✓ / 17 ◐ / 8 ✗, summary 16 / 13 / 3, reminders 5 / 6 / 1,
+zpushadmin 7 / 5 / 4, sync 7 / 3 / 1, customcss 4 / 4 / 0. New specs: `site.spec`, `summaryPortlets.spec`,
+`zpushadmin.spec`, `sync.spec`, `customcss.spec`; unit `siteTree.test`, `summaryRss.test`.
+
+Fixed on the way: zpushadmin emptied the device detail after a save in the device dialog (the grid's reload dropped
+the selection; `Main.edit()` selects the device again). The instance needs modules the go-cards template lacks:
+`docs/neo-testing.md` "Legacy module specs".

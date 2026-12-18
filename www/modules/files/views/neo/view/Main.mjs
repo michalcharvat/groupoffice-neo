@@ -427,9 +427,12 @@ class Main extends ModulePanel {
         me.navigation++;
         me.pendingTypeId = select;
         me.folderId      = String(folderId);
-        me.getReference('searchButton').reset?.();
+        // another folder lists its own items: the search bar closes (it covered the trash's Restore button)
+        me.getReference('searchButton').clearSearch();
         me.clearSelection();
         me.getReference('detail').setRecord(null);
+        // the parent is the shown folder's: up waits for its meta (it went to the previous folder's parent)
+        me.getReference('upButton').disabled = true;
 
         // ExtJS: the trash is a grid of its own (card 2) with Restore / Delete permanently
         me.getReference('trashGrid').hidden = !trash;

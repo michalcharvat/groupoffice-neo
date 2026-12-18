@@ -117,11 +117,17 @@ test('addressbook west: the ⋮ menus add, edit and delete groups and address bo
 		await ab.saveNameDialog('GO.addressbook.view.GroupDialog', prefix + ' renamed');
 		await until(async () => (await get('AddressBookGroup', [groupId], ['name', 'addressBookId'])).list[0]?.name === prefix + ' renamed', 'the group renamed');
 
-		// row 16: the group's ⋮ → Delete after asking
+		// row 16: the group's ⋮ → Delete after asking; the group was shown: its book shows again
 		await expect(ab.treeRow(prefix + ' renamed')).toBeVisible();
+		await ab.treeRow(prefix + ' renamed').locator('.go-tree-label').click();
+		await until(async () => (await ab.title())?.includes(prefix + ' renamed'), 'the group shown');
 		await ab.treeMenu(prefix + ' renamed', 'Delete');
 		await ab.clickYes();
 		await until(async () => (await get('AddressBookGroup', [groupId], ['id', 'addressBookId'])).notFound?.length === 1, 'the group deleted');
+		await until(async () => {
+			const title = await ab.title();
+			return title?.includes(prefix + ' M') && !title.includes(prefix + ' renamed')
+		}, 'the book shown again');
 
 		// row 14: the book's ⋮ → Edit renames it; a new book gets the default salutation template
 		await ab.treeMenu(prefix + ' M', 'Edit');
