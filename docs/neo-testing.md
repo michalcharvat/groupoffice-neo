@@ -165,6 +165,19 @@ docker exec go-cards card-phpunit $ID go/core/webclient/neo/SchemaTest.php
 - Until 2026-12-17 cards ran in one `neo-card-*` container each (`neo-card-container.sh`, now retired) on the
   shared dev DB `groupoffice_neo` (then on db26).
 
+## Calendar specs: what cannot be set up through JMAP (2026-12-18)
+
+- **Invitations**: an internal invitation reaches the invitee only through the IMIP mail scan. `calendarHelpers.mjs`
+  `invitation()` instead stores an event in the user's own calendar with an external organizer and the user as a
+  needs-action participant (keyed by user id): that is what the inbox filter, the badge and the answer buttons use.
+- **"New invitation" / "Invitation updated" alerts** come only from the `ScanEmailForInvites` cron (mail), so no spec.
+- **Webcal calendars**: `Calendar/set` downloads `webcalUri` on save, and the HTTP client refuses non-public hosts
+  (`Invalid URI` for 127.0.0.1), so specs check the request the dialog sends, not a stored webcal calendar.
+- **A new event without a range** takes the `defaultDuration` preference; when it is unset (All day) the event has no
+  time. Specs that expect a time set `defaultDuration: 'PT1H'` with `setPrefs()` and reload the app.
+- A calendar created over JMAP without `includeInAvailability` starts with `'none'`, and its creator is subscribed even
+  with `isSubscribed: false` in the create: send the first, update the second after the create.
+
 ## Guard
 
 `tests/bootstrap.php` refuses to run (exception before any query) unless the final `db_name` matches

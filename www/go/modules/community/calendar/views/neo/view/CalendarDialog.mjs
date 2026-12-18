@@ -63,7 +63,7 @@ class CalendarDialog extends Dialog {
             reference      : 'ownerField',
             labelText      : t('Owner'),
             labelPosition  : 'inline',
-            placeholder    : t('Shared'),
+            placeholderText: t('Shared'),
             flex           : 'none'
         }, {
             module    : BoolCheckBox,

@@ -1,4 +1,5 @@
 import {cleanUp, component, credentials, expect, jmap, login, openModule, records, test, until} from 'go-neo-e2e';
+import {calendarUser, choose, invitation, menu, reloadApp, setPrefs} from './calendarHelpers.mjs';
 
 const prefix = 'e2e sidebar ' + Date.now();
 
@@ -593,5 +594,286 @@ test('calendar: the select-all box of the categories filters on every category, 
 	} finally {
 		eventIds.length && await jmap(page, [['CalendarEvent/set', {destroy: eventIds}, 'd']]);
 		categoryIds.length && await jmap(page, [['CalendarCategory/set', {destroy: categoryIds}, 'c']])
+	}
+});
+
+test('calendar: the side date picker shows a day or a picked range, marks the shown week; Timeline and the phone\'s view menu', async ({neuralLink, page}) => {
+	await login(page);
+
+	const app      = await neuralLink.connectToApp('go'),
+		  viewId   = await openModule(app, 'calendar/week/2027-02-03'),
+		  pickerId = await component(app, {reference: 'picker'}, {rootId: viewId}),
+		  views    = await component(app, {reference: 'viewButtons'}, {rootId: viewId}),
+		  day      = date => page.locator(`#${pickerId} td[data-date="${date}"]`),
+		  at       = route => until(async () => hash(page) === route, '#' + route);
+
+	await app.callMethod(viewId, 'initialLoad.then');
+
+	// row 27: the shown week is marked, no week numbers in the side picker
+	await expect(page.locator(`#${pickerId} td.selected`)).toHaveCount(7);
+	await expect(day('2027-02-03')).toHaveClass(/selected/);
+	await expect(page.locator(`#${pickerId} .go-datepicker-weeknb`)).toHaveCount(0);
+
+	// row 25: a day is shown in the current span
+	await day('2027-02-10').click();
+	await at('calendar/week/2027-02-10');
+
+	// row 26: dragging over three days shows those days
+	await day('2027-02-15').hover();
+	await page.mouse.down();
+	await day('2027-02-17').hover();
+	await page.mouse.up();
+	await at('calendar/days-3/2027-02-15');
+
+	// row 19: the Timeline button
+	await page.locator('#' + views).getByRole('button', {name: /\sTimeline$/}).click();
+	await at('calendar/timeline-1/2027-02-15');
+
+	// row 20: a narrow window has one view menu button instead of the buttons
+	const size = page.viewportSize();
+	await page.setViewportSize({width: 600, height: size.height});
+
+	try {
+		await expect(page.locator('#' + views)).toBeHidden();
+		await page.locator(`#${viewId} .go-cal-toolbar .go-cal-for-phone`).click();
+		await menu(page, 'Month');
+		await at('calendar/month/2027-02-15')
+	} finally {
+		await page.setViewportSize(size)
+	}
+});
+
+test('calendar: the select-all box of the calendars and the Home button (only the default calendar) save the visibility', async ({neuralLink, page}) => {
+	await login(page);
+
+	const user   = await calendarUser(page),
+		  [, [, {list: before}]] = await jmap(page, [
+			  ['Calendar/query', {filter: {isSubscribed: true, davaccountId: null}}, 'q'],
+			  ['Calendar/get', {'#ids': {resultOf: 'q', name: 'Calendar/query', path: '/ids'}, properties: ['id', 'isVisible']}, 'g']
+		  ]),
+		  defaultId = String(user.prefs.defaultCalendarId || '');
+
+	test.skip(before.length < 2 || !before.some(c => String(c.id) === defaultId), 'the test user needs two calendars, one of them the default');
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'calendar'),
+		  listId = await component(app, {reference: 'calendarList'}, {rootId: viewId}),
+		  boxId  = await component(app, {reference: 'selectAllCalendars'}, {rootId: viewId}),
+		  box    = async () => app.getComponent(boxId, ['checked', 'indeterminate']),
+		  visible = async () => {
+			  const [, [, {list}]] = await jmap(page, [
+				  ['Calendar/query', {filter: {isSubscribed: true, davaccountId: null}}, 'q'],
+				  ['Calendar/get', {'#ids': {resultOf: 'q', name: 'Calendar/query', path: '/ids'}, properties: ['id', 'isVisible']}, 'g']
+			  ]);
+			  return list.filter(c => c.isVisible).map(c => String(c.id)).sort().join()
+		  },
+		  all = before.map(c => String(c.id)).sort().join();
+
+	await app.callMethod(viewId, 'initialLoad.then');
+
+	try {
+		// row 41: Home shows only the default calendar; the box is half checked
+		await page.locator('#' + await buttonByIcon(app, viewId, 'home')).click();
+		await until(async () => (await app.callMethod(listId, 'getCheckedIds')).map(String).join() === defaultId, 'only the default checked');
+		await until(async () => (await box()).indeterminate === true, 'the box half checked');
+		await until(async () => await visible() === defaultId, 'only the default saved visible');
+
+		// row 40: the box checks all, then none
+		await page.locator('#' + boxId).click();
+		await until(async () => (await box()).checked === true, 'the box checked');
+		await until(async () => await visible() === all, 'all saved visible');
+		await page.locator('#' + boxId).click();
+		await until(async () => (await app.callMethod(listId, 'getCheckedIds')).length === 0, 'none checked');
+		await until(async () => await visible() === '', 'none saved visible')
+	} finally {
+		await page.waitForTimeout(3000);
+		await jmap(page, [['Calendar/set', {update: Object.fromEntries(before.map(c => [c.id, {isVisible: c.isVisible}]))}, 'r']])
+	}
+});
+
+test('calendar: a calendar\'s ⋮ exports and unsubscribes; the personal one has no Unsubscribe', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const user = await calendarUser(page),
+		  [[, {created}]] = await jmap(page, [['Calendar/set', {create: {
+			  c: {name: prefix + ' export', color: '0E7AC4', isSubscribed: true, isVisible: false}
+		  }}, 's']]),
+		  id = String(created?.c?.id || '');
+
+	try {
+		expect(id, 'calendar created').toBeTruthy();
+		await reloadApp(page);
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar'),
+			  listId = await component(app, {reference: 'calendarList'}, {rootId: viewId});
+
+		await app.callMethod(viewId, 'initialLoad.then');
+		await until(async () => (await records(app, listId)).some(r => r.id === id), 'the calendar listed');
+
+		// row 51: Export downloads its ICS
+		const [download] = await Promise.all([
+			page.context().waitForEvent('request', r => r.url().includes('community/calendar/calendar/')),
+			rowMenu(page, listId, id, 'Export')
+		]);
+		expect(download.url()).toContain('community/calendar/calendar/' + id);
+		page.context().pages().filter(p => p !== page).forEach(p => p.close().catch(() => {}));
+
+		// row 50: the personal calendar has no Unsubscribe; this one has, and leaves the list
+		const personal = String(user.prefs.personalCalendarId || '');
+		if (personal && (await records(app, listId)).some(r => r.id === personal)) {
+			await page.locator(`[id="${listId}__${personal}"]`).hover();
+			await page.locator(`[id="${listId}__${personal}"] .go-row-menu`).click();
+			await expect(page.locator('.go-menu').getByText('Unsubscribe', {exact: true})).toHaveCount(0);
+			await page.keyboard.press('Escape')
+		}
+
+		await rowMenu(page, listId, id, 'Unsubscribe');
+		await until(async () => (await jmap(page, [['Calendar/get', {ids: [id], properties: ['isSubscribed']}, 'g']]))[0][1].list[0].isSubscribed === false, 'unsubscribed');
+		await until(async () => !(await records(app, listId)).some(r => r.id === id), 'gone from the list')
+	} finally {
+		id && await jmap(page, [['Calendar/set', {destroy: [id]}, 'd']])
+	}
+});
+
+test('calendar: a provider box of "Other" saves its choice; the category list collapses and stays collapsed', async ({neuralLink, page}) => {
+	test.setTimeout(120000);
+	await login(page);
+
+	const user    = await calendarUser(page),
+		  restore = await setPrefs(page, {birthdaysAreVisible: false, holidaysAreVisible: false, tasksAreVisible: false});
+
+	try {
+		await reloadApp(page);
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar'),
+			  listId = await component(app, {reference: 'providerList'}, {rootId: viewId}),
+			  prefs  = async () => (await calendarUser(page)).prefs;
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		// row 54: the providers with their colour; a check saves <type>sAreVisible
+		const rows = await records(app, listId);
+		expect(rows.map(r => r.name)).toEqual(expect.arrayContaining(['Holidays']));
+		expect(rows.every(r => /^[0-9a-f]{6}$/i.test(r.color)), 'a colour per provider').toBe(true);
+
+		for (const row of rows) {
+			await page.locator(`[id="${listId}__${row.id}"] .go-check`).click();
+			await until(async () => (await prefs())[row.id + 'sAreVisible'] === true, row.name + ' saved visible')
+		}
+
+		await page.locator(`[id="${listId}__holiday"] .go-check`).click();
+		await until(async () => (await prefs()).holidaysAreVisible === false, 'holidays saved hidden');
+
+		// row 61: the category list collapses; the state outlives a reload
+		const collapseId = await component(app, {reference: 'categoriesCollapseButton'}, {rootId: viewId}),
+			  categories = await component(app, {reference: 'categoryList'}, {rootId: viewId}),
+			  wasHidden  = (await app.getComponent(categories, ['hidden'])).hidden;
+
+		await page.locator('#' + collapseId).click();
+		await until(async () => (await app.getComponent(categories, ['hidden'])).hidden === !wasHidden, 'the list toggled');
+		// the state reaches the server 2 s later
+		await page.waitForTimeout(3000);
+		await reloadApp(page);
+
+		const app2    = await neuralLink.connectToApp('go'),
+			  view2   = await openModule(app2, 'calendar'),
+			  list2   = await component(app2, {reference: 'categoryList'}, {rootId: view2});
+		await until(async () => (await app2.getComponent(list2, ['hidden'])).hidden === !wasHidden, 'the toggled state after a reload');
+		await page.locator('#' + await component(app2, {reference: 'categoriesCollapseButton'}, {rootId: view2})).click();
+		await until(async () => (await app2.getComponent(list2, ['hidden'])).hidden === wasHidden, 'back');
+		await page.waitForTimeout(3000)
+	} finally {
+		await restore();
+		void user
+	}
+});
+
+test('calendar: ⋮ Show declined events hides and shows a declined invitation and saves the choice', async ({neuralLink, page}) => {
+	test.setTimeout(120000);
+	await login(page);
+
+	const user    = await calendarUser(page),
+		  restore = await setPrefs(page, {showDeclined: true}),
+		  title   = prefix + ' declined',
+		  id      = await invitation(page, user, {title, start: '2027-02-02T09:00:00'});
+
+	try {
+		await jmap(page, [['CalendarEvent/set', {update: {[id]: {[`participants/${user.id}/participationStatus`]: 'declined'}}}, 'u']]);
+		await reloadApp(page);
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar/week/2027-02-01'),
+			  shown  = page.locator('.go-cal.week [data-uid]', {hasText: title}),
+			  toggle = async () => {
+				  await page.locator('#' + await component(app, {reference: 'moreButton'}, {rootId: viewId})).click();
+				  await menu(page, 'Show declined events')
+			  };
+
+		await app.callMethod(viewId, 'initialLoad.then');
+		await expect(shown).toHaveCount(1);
+
+		// row 31: off hides it, on shows it again; the preference is saved
+		await toggle();
+		await expect(shown).toHaveCount(0);
+		await until(async () => (await calendarUser(page)).prefs.showDeclined === false, 'saved off');
+
+		await toggle();
+		await expect(shown).toHaveCount(1);
+		await until(async () => (await calendarUser(page)).prefs.showDeclined === true, 'saved on')
+	} finally {
+		await jmap(page, [['CalendarEvent/set', {destroy: [id]}, 'd']]);
+		await restore()
+	}
+});
+
+test('calendar: the sidebar closes and stays closed after a reload; a narrow window shows it as an overlay', async ({neuralLink, page}) => {
+	await login(page);
+
+	const size = page.viewportSize();
+	await page.setViewportSize({width: 1600, height: size.height});
+
+	try {
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar'),
+			  westHidden = async a => (await a.getComponent(viewId, ['westHidden'])).westHidden;
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		// row 28: Close sidebar
+		await page.locator(`#${viewId} .go-hide-west`).first().click();
+		const pickerId = await component(app, {reference: 'picker'}, {rootId: viewId});
+		await expect(page.locator('#' + pickerId)).toBeHidden();
+		await page.waitForTimeout(3000);
+		await reloadApp(page);
+
+		const app2  = await neuralLink.connectToApp('go'),
+			  view2 = await openModule(app2, 'calendar'),
+			  pick2 = await component(app2, {reference: 'picker'}, {rootId: view2});
+		await expect(page.locator('#' + pick2)).toBeHidden();
+
+		// the toolbar's sidebar button opens it again
+		await page.locator(`#${view2} .go-cal-toolbar .go-show-west`).first().click();
+		await expect(page.locator('#' + pick2)).toBeVisible();
+
+		// row 226: narrow, the sidebar is an overlay that the menu button opens and its close button closes
+		await page.setViewportSize({width: 700, height: size.height});
+		await page.locator(`#${view2} .go-hide-west`).first().click();
+		await expect(page.locator('#' + pick2)).toBeHidden();
+		await page.locator(`#${view2} .go-cal-toolbar .go-show-west`).first().click();
+		await expect(page.locator('#' + pick2)).toBeVisible();
+		void westHidden
+	} finally {
+		// the sidebar state is saved: leave it open for the next tests
+		await page.setViewportSize(size);
+		await reloadApp(page);
+		const app3  = await neuralLink.connectToApp('go'),
+			  view3 = await openModule(app3, 'calendar'),
+			  show  = page.locator(`#${view3} .go-cal-toolbar .go-show-west`).first();
+		if (await show.isVisible()) {
+			await show.click();
+			await page.waitForTimeout(3000)
+		}
 	}
 });
