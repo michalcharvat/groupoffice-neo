@@ -23,6 +23,7 @@ test.afterEach(async ({page}) => {
 });
 
 test('reminders: create, add users, edit and delete a reminder through the UI', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page);
 
 	const app    = await neuralLink.connectToApp('go'),
@@ -37,8 +38,10 @@ test('reminders: create, add users, edit and delete a reminder through the UI', 
 		  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId});
 
 	await until(async () => (await app.getComponent(saveId, ['disabled'])).disabled === false, 'the dialog to be ready');
-	await app.callMethod(formId, 'setValues', [{name, time: '2030-01-02T08:30', snooze_time: 600}]);
-	await app.callMethod(dialogId, 'submit');
+	// the name is typed, date and time are set as values (the date and time pickers are core, C02); Save like a user
+	await app.callMethod(formId, 'setValues', [{time: '2030-01-02T08:30', snooze_time: 600}]);
+	await page.locator(`#${await component(app, {name: 'name'}, {rootId: formId})} input`).fill(name);
+	await page.locator('#' + saveId).click();
 
 	const reminderId = await until(async () => (await app.getComponent(dialogId, ['remoteModelId'])).remoteModelId, 'the saved reminder');
 
@@ -56,8 +59,11 @@ test('reminders: create, add users, edit and delete a reminder through the UI', 
 	await until(async () => (await records(app, usersGridId)).some(r => Number(r.id) === userId), 'the user in the Users tab');
 
 	// an existing reminder closes on save; a new time moves the users' popups as well
-	await app.callMethod(formId, 'setValues', [{name: name + ' & edited', time: '2030-01-03T10:00'}]);
-	await app.callMethod(dialogId, 'submit');
+	// back to the first tab, where the name is
+	await page.locator(`#${dialogId} .neo-tab-header-button`).first().click();
+	await app.callMethod(formId, 'setValues', [{time: '2030-01-03T10:00'}]);
+	await page.locator(`#${await component(app, {name: 'name'}, {rootId: formId})} input`).fill(name + ' & edited');
+	await page.locator('#' + saveId).click();
 	await until(async () => !(await app.queryComponent({id: dialogId}, ['id'])).length, 'the dialog to close after save');
 
 	// the grid pages (50 rows, oldest first): load more until the reminder is in

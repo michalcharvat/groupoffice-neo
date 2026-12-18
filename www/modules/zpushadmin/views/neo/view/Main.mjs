@@ -215,8 +215,25 @@ class Main extends ModulePanel {
             const dialog = await DeviceDialog.open({appName: me.appName, windowId: me.windowId, remoteModelId: id});
 
             dialog.on('save', async () => {
+                const grid     = me.getReference('grid'),
+                      selected = grid.getSelectedRecords().map(record => String(record.id));
+
                 await me.load();
-                me.isDestroyed || me.getReference('detail').reload()
+
+                if (me.isDestroyed) {
+                    return
+                }
+
+                // a selection now: the reload kept it or the user picked meanwhile; the detail shows the saved values
+                if (grid.getSelectedRecords().length) {
+                    me.getReference('detail').reload();
+                    return
+                }
+
+                // the reload dropped the selection, which emptied the detail: select the devices again
+                const records = grid.store.items.filter(record => selected.includes(String(record.id)));
+
+                records.length ? grid.selectTraitRecords(records) : me.getReference('detail').reload()
             })
         } catch (e) {
             notifyError(me, e)

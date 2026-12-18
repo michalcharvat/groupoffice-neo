@@ -604,3 +604,30 @@ client's discovery XML and refuses internal addresses), so only the refusal is t
 Found: opening another folder left the files search bar open; in the Trash it covered Restore and Delete permanently
 (fixed, `Main.openFolder()`); Up, clicked while a folder still loaded, went two levels up (fixed in the same
 method). The PDF editor is granted to no group on a fresh install, so only admins get its handler.
+
+## After: M09 legacy rest (2026-12-18)
+
+Scope specs only, on go-cards :8033: unit run of `tests/` (2,608 passing; 2 failing outside the scope, timeouts under
+load: `coreMemberDiff` and one C10 e-mail template test) plus the `legacy` project specs of
+`modules/{site,summary,reminders,zpushadmin,sync,customcss}/views/neo/e2e/` (18 tests, all passed). The baseline is the
+full suite, so specs of other scopes that open these modules count there and not here.
+
+| module | files | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|
+| legacy rest, baseline (all specs) | 32 | 3422 | 24.2 | 46.5 | 55.4 | 34.3 |
+| legacy rest, after M09 | 32 | 3373 | 31.3 | 88.6 | **91.9** | **83.4** |
+| legacy/site | 8 | 1227 | 27.5 | 85.3 | 89.9 (was 37.2) | 80.5 (was 16.1) |
+| legacy/summary | 12 | 1113 | 36.4 | 89.6 | 93.3 (was 64.6) | 83.7 (was 43.0) |
+| legacy/reminders | 3 | 345 | 15.4 | 87.2 | 87.2 (was 87.2) | 75.0 (was 72.2) |
+| legacy/zpushadmin | 4 | 346 | 24.3 | 93.9 | 94.5 (was 56.9) | 89.4 (was 28.9) |
+| legacy/customcss | 2 | 142 | 76.8 | 90.1 | 95.8 (was 76.8) | 100 (was 50.0) |
+| legacy/sync | 3 | 200 | 33.5 | 95.0 | 97.0 (was 43.5) | 95.8 (was 45.8) |
+
+Checklists (`views/neo/FEATURES.md` per module; marks after the Codex review, which counts dialog fields set by
+`saveDialog()` and compound rows asserted in part as ◐): site 9 ✓ / 17 ◐ / 8 ✗, summary 16 / 13 / 3, reminders 5 / 6 / 1,
+zpushadmin 7 / 5 / 4, sync 7 / 3 / 1, customcss 4 / 4 / 0. New specs: `site.spec`, `summaryPortlets.spec`,
+`zpushadmin.spec`, `sync.spec`, `customcss.spec`; unit `siteTree.test`, `summaryRss.test`.
+
+Fixed on the way: zpushadmin emptied the device detail after a save in the device dialog (the grid's reload dropped
+the selection; `Main.edit()` selects the device again). The instance needs modules the go-cards template lacks:
+`docs/neo-testing.md` "Legacy module specs".

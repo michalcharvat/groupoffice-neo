@@ -1274,6 +1274,35 @@ class GridPanel extends GridContainer {
     }
 
     /**
+     * @summary Wraps the View's updateAvailableRows(): a pool for collapsed groups, and at least one row.
+     * @protected
+     */
+    hookAvailableRows() {
+        const me                  = this,
+              {view}              = me,
+              updateAvailableRows = view.updateAvailableRows;
+
+        // 0px rows of collapsed groups: neo sizes the pool by the smallest row height (1px floor), so a
+        // collapsed group with more rows than the view has pixels would share pool slots with its header
+        view.updateAvailableRows = function(silent = false) {
+            // also after the last expand: neo's RowGeometry keeps a 0px minimum, and neo's own count
+            // (a row per px) would build that pool before a correction. The rows of collapsed groups
+            // take no slot (placeRows()), so the pool goes by the shortest row that has a height
+            if (me.hookRows && me.collapsibleGroups && this.availableHeight > 0) {
+                const band = GridPanel.rowHeightFor(1, me.dp || GridPanel.THEME_DP.Paper),
+                      rows = Math.ceil(this.availableHeight / me.minShownRowHeight(this.rowGeometry, Math.min(band, me.rowHeight || band))) + 1;
+
+                silent ? (this._availableRows = rows) : (this.availableRows = rows)
+            } else {
+                updateAvailableRows.call(this, silent);
+                // neo counts ceil(height / rowHeight) - 1: 0 in a body exactly one row high, and at 0
+                // createViewData() does nothing, so an empty load would leave the old row shown
+                this.availableHeight > 0 && this._availableRows < 1 && (silent ? (this._availableRows = 1) : (this.availableRows = 1))
+            }
+        };
+    }
+
+    /**
      * @summary Hooks the rows of every body, also of a body that locking a column adds later
      * (neo creates the locked bodies in View.updateBodies())
      * @protected
@@ -1290,24 +1319,6 @@ class GridPanel extends GridContainer {
         };
 
         view.bodies.forEach(body => me.groupBody(body));
-
-        // 0px rows of collapsed groups: neo sizes the pool by the smallest row height (1px floor), so a
-        // collapsed group with more rows than the view has pixels would share pool slots with its header
-        const updateAvailableRows = view.updateAvailableRows;
-
-        view.updateAvailableRows = function(silent = false) {
-            // also after the last expand: neo's RowGeometry keeps a 0px minimum, and neo's own count
-            // (a row per px) would build that pool before a correction. The rows of collapsed groups
-            // take no slot (placeRows()), so the pool goes by the shortest row that has a height
-            if (me.collapsibleGroups && this.availableHeight > 0) {
-                const band = GridPanel.rowHeightFor(1, me.dp || GridPanel.THEME_DP.Paper),
-                      rows = Math.ceil(this.availableHeight / me.minShownRowHeight(this.rowGeometry, Math.min(band, me.rowHeight || band))) + 1;
-
-                silent ? (this._availableRows = rows) : (this.availableRows = rows)
-            } else {
-                updateAvailableRows.call(this, silent)
-            }
-        };
 
         // the lead region's row owns the rows the locked regions show for its record, in any slot
         const getAriaRowOwns = view.getAriaRowOwns;
@@ -2264,6 +2275,7 @@ class GridPanel extends GridContainer {
         // (autoHeight: the hook refits after neo measured a wrapText row)
         me.hookRows = !!(me.groupBy || me.enableGrouping || me.customFieldsEntity || me.rowCls || me.rowDisabled || me.hasSummaries() || me.autoHeight);
         me.hookRows && me.hookBodies();
+        me.hookAvailableRows();
 
         // autoHeight follows the store through the group listeners, grouped or not
         (me.groupBy || me.enableGrouping || me.hasSummaries() || me.autoHeight) && me.initGroups();
