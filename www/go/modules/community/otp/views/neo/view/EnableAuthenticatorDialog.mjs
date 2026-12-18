@@ -189,7 +189,7 @@ class EnableAuthenticatorDialog extends Window {
         field.error     = null;
 
         try {
-            await saveWithPassword({
+            const updated = await saveWithPassword({
                 appName : me.appName,
                 windowId: me.windowId,
                 userId  : me.userId,
@@ -197,6 +197,11 @@ class EnableAuthenticatorDialog extends Window {
                 title   : t('Enable OTP Authenticator'),
                 message : t('Provide your current password before you can enable OTP Authenticator.')
             });
+
+            // the password prompt was cancelled: not enabled, the dialog stays
+            if (updated === null) {
+                return
+            }
 
             me.enabled = true;
             me.close()
