@@ -71,6 +71,14 @@ export async function saveWithPassword({appName, windowId, userId, data, title, 
 
         try {
             response = await client.call('User/set', {update: {[userId]: update}})
+        } catch (e) {
+            // a missing or wrong password of an OTP secret fails the whole call (OtpAuthenticator throws Forbidden):
+            // ask (again), as ExtJS otp.enable() does after any failure. Administrators skip the password check, so
+            // their forbidden is a permission error
+            if (e.type !== 'forbidden' || client.isAdmin) {
+                throw e
+            }
+            response = {notUpdated: {[userId]: {validationErrors: {currentPassword: {}}}}}
         } finally {
             mask && !mask.isDestroyed && (mask.isLoading = false)
         }

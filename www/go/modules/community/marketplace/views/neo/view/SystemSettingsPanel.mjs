@@ -447,7 +447,8 @@ class SystemSettingsPanel extends Container {
             return     // a second run would race on the same module folders
         }
 
-        const jobs = me.sections.flatMap(section => section.getUpdatable().map(u => ({section, ...u})));
+        // a failed catalogue still holds the rows of its last good read: left out, as failedNote() says
+        const jobs = me.sections.filter(s => s.catalogLoaded).flatMap(section => section.getUpdatable().map(u => ({section, ...u})));
 
         if (!jobs.length) {
             ConfirmDialog.alert({appName: me.appName, windowId: me.windowId, title: t('Update all'), message: t('All installed modules are up to date.') + me.failedNote()});
@@ -514,7 +515,7 @@ class SystemSettingsPanel extends Container {
             return
         }
 
-        const sections = me.sections,
+        const sections = me.sections.filter(s => s.catalogLoaded),
               branches = [...new Set(sections.flatMap(s => s.getBranches()))].sort(),
               note     = me.failedNote();
 

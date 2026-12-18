@@ -5,12 +5,11 @@ import {translator}   from '../../../../../../views/neo/src/Translate.mjs';
 const t = translator('community', 'jitsimeet');
 
 /**
- * Random room name: 8 random bytes, base64url
+ * Random room name of 16 hexadecimal characters (GOUI randomRoom()): Jitsi Meet refuses some characters, such as "-"
  * @returns {String}
  */
 function roomName() {
-    return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(8))))
-        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+    return Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('')
 }
 
 /**

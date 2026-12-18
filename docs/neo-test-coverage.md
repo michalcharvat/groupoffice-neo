@@ -574,6 +574,83 @@ Found: deleting one occurrence of a series without exceptions failed on the serv
 the views did not redraw after the user's own change until its push came (fixed, `CalendarAdapter` reloads on the client's `change`);
 four GOUI behaviours missing in neo (board card `20261218-000639-calendar-neo-gaps-saved-filter-descripti`).
 
+## After: M07 community content modules (2026-12-18)
+
+Scope specs only: measured on go-cards :8032 with the unit tests (2,594 passing, 1 failing: `coreMemberDiff` timed out,
+a core test outside this card) and the e2e specs of the nine modules (`community/{bookmarks,marketplace,
+marketplaceserver,maildomains,history,dokuwiki,comments,jitsimeet}/views/neo/e2e/`: 33 tests, 30 passed). The 3 failures
+(bookmarks "the dialog …", maildomains "an alias …" and "the mailbox dialog …") were waits for the list to follow the
+server on the loaded instance; all 33 passed in single runs on the final code. dev has no e2e (its login panel only
+shows with a dummy auth method; unit test). The baseline is the full suite, so other specs that open these modules
+count in it and not in the after numbers.
+
+| module | code lines | before: either % | before: functions % | after: unit % | after: e2e % | after: either % | after: functions either % |
+|---|---|---|---|---|---|---|---|
+| community/marketplace | 1633 | 24.8 | 9.0 | 21.4 | 89.0 | 91.5 | 90.1 |
+| community/marketplaceserver | 1481 | 59.7 | 22.4 | 25.3 | 94.6 | 94.6 | 85.6 |
+| community/maildomains | 1791 | 62.9 | 39.6 | 39.1 | 95.7 | 95.9 | 84.7 |
+| community/bookmarks | 822 | 50.7 | 23.7 | 20.3 | 92.2 | 92.5 | 84.5 |
+| community/history | 171 | 95.3 | 70.0 | 24.0 | 98.8 | 98.8 | 90.0 |
+| community/dokuwiki | 123 | 24.4 | 0.0 | 24.4 | 96.7 | 96.7 | 100.0 |
+| community/comments | 66 | 75.8 | 33.3 | 51.5 | 100.0 | 100.0 | 100.0 |
+| community/jitsimeet | 56 | 75.4 | 40.0 | 25.0 | 100.0 | 100.0 | 100.0 |
+| community/dev | 37 | 62.2 | 0.0 | 100.0 | 35.1 | 100.0 | 100.0 |
+
+Target reached for the code in every module (>= 70 % lines, >= 60 % functions). Checklists (`views/neo/FEATURES.md`
+of each module; ✓ proven / ◐ partly / ✗ no test): marketplace 34 rows 24 / 8 / 2, marketplaceserver 32 rows 28 / 4 / 0,
+maildomains 28 rows 23 / 3 / 2, bookmarks 15 rows 13 / 0 / 2, comments 13 rows 11 / 0 / 2, history 9 rows 7 / 1 / 1,
+jitsimeet 8 rows 8 / 0 / 0, dokuwiki 6 rows 4 / 2 / 0, dev 2 rows 0 / 2 / 0. The ✗ rows need what a test instance
+lacks (DNS records of a real domain, a web page the server can read, the clipboard) or belong to core cards.
+
+Fixed on the way, each with its test: Calendar's "Online meeting" button was always hidden (`ModuleRegistry.getAvailable()`
+lists only modules with a main view; `getConfigs('onlineMeeting')`); Jitsi room names are 16 hex digits as in GOUI;
+Mail domains "Export" waited a minute for an alert that an export without `background` never makes (it shows the
+reply's file now); a bookmark opening inside GO showed an empty frame (the iframe's reference clashed with the panel's);
+the marketplace card ⋮ did nothing, and "Update all" / "Upgrade readiness" used the rows of a repository whose
+catalogue failed. Test helpers: `go-neo-e2e/settings` (tsconfig alias for `settingsHelpers.mjs`), `settingsReady()`
+takes a timeout. Left open (board notes on the card): the "n updates" chips of a failed catalogue, the per-IP quota of
+marketplace registration in repeated runs, the verification e-mail of marketplaceserver on card instances.
+
+## After: M08 community auth and admin modules (2026-12-18)
+
+Scope specs only: measured on go-cards :8031 with the unit tests (2,626 passing) and the e2e specs of these modules
+only (`community/{otp,oauth2client,ldapauthenticator,imapauthenticator,oidc,apikeys,pwned,davclient,multi_instance}/views/neo/e2e/`:
+14 tests, all passed; serverclient has no spec, its mailbox card is logic covered by unit tests). The baseline is the
+full suite, so other specs that touch these modules count in it and not in the after numbers.
+
+| module | files | code lines | either % before | either % after | functions either % before | after |
+|---|---|---|---|---|---|---|
+| community/otp | 6 | 459 | 43.3 | 96.9 | 32.5 | 95.0 |
+| community/multi_instance | 3 | 365 | 16.7 | 97.0 | 0.0 | 78.3 |
+| community/davclient | 3 | 275 | 44.0 | 94.9 | 25.7 | 88.6 |
+| community/oauth2client | 6 | 211 | 32.7 | 97.2 | 0.0 | 100.0 |
+| community/ldapauthenticator | 3 | 172 | 26.2 | 98.8 | 0.0 | 87.5 |
+| community/imapauthenticator | 3 | 102 | 33.3 | 100.0 | 0.0 | 100.0 |
+| community/oidc | 3 | 93 | 39.8 | 97.8 | 0.0 | 100.0 |
+| community/apikeys | 3 | 86 | 46.5 | 100.0 | 0.0 | 100.0 |
+| community/serverclient | 2 | 67 | 0.0 | 97.0 | 0.0 | 63.6 |
+| community/pwned | 2 | 41 | 31.7 | 100.0 | 0.0 | 100.0 |
+| **all 10, baseline** | 34 | 1850 | unit 25.7, e2e 13.4, either 33.0 | | 10.4 | |
+| **all 10, after M08** | 34 | 1871 | | unit 55.4, e2e 86.4, either 97.3 | | 88.3 |
+
+Target reached for every module (>= 70 % lines, >= 60 % functions). Checklists (`<module>/views/neo/FEATURES.md`):
+95 behaviours, 79 proven (✓ or unit), 9 partly (◐), 7 without a test (✗), each for a reason outside neo: no LDAP
+server on the cards (saved LDAP profiles, OTP for LDAP users), the haveibeenpwned API, no MySQL access to create an
+instance, and core components covered by their own cards (ChipsField, ActionTable Delete key, permissions card).
+New: e2e specs per module, unit tests `authAdminModules.test.mjs`, the e2e helper `ensureModule()` (installs or
+enables a module through the API; card databases miss most of these modules).
+
+Fixed in neo (CHANGELOG-neo.md): OTP asks the password again after a wrong one (the server refuses the whole call);
+the IMAP and LDAP profile switches read `BoolCheckBox.checked`, not its constant `value` (IMAP's own SMTP login could
+not be used); their port fields refused ports above 100 (neo's NumberField default maximum); the API key list showed
+the viewing administrator as every key's user (`Key::getUserId()` needs `accessToken` among the requested properties).
+
+Found, not fixed (server, board notes): LDAP sync on schedules a cron job named "Sync" that clashes with other
+modules' "Sync" jobs; `Key::getUserId()` falls back to the caller.
+
+Gotchas for spec writers: a System settings card needs the dialog loaded (Save enabled) before the first click, else
+a load mask takes it; a grid's empty text is CSS content of `data-empty-text`, not text Playwright can match.
+
 ## After: M06 files (2026-12-18)
 
 Measured on go-cards :8030 with the unit tests (2,602 passing) and the scope specs only

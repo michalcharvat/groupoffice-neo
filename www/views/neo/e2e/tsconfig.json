@@ -2,6 +2,6 @@
 	"compilerOptions": {
 		"allowJs": true,
 		"baseUrl": ".",
-		"paths"  : {"go-neo-e2e": ["./neuralLink.mjs"]}
+		"paths"  : {"go-neo-e2e": ["./neuralLink.mjs"], "go-neo-e2e/settings": ["./settingsHelpers.mjs"]}
 	}
 }
