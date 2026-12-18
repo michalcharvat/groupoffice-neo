@@ -63,6 +63,7 @@ function isWithin(targetId, id) {
  * @summary Tooltips for markup inside a component's `html` (a renderer string, a detail table), which neo's own
  * `tooltip` config and `data-neo-tooltip` don't reach: an element with `data-tooltip="text"` shows that text, one
  * with `data-tooltip-html="<b>HTML</b>"` that HTML (main thread addon WS/HtmlTooltip).
+ * `data-tooltip-interactive` beside it lets the pointer move onto the tooltip to click its links.
  * @description Only the component's own descendants show them: `data-tooltip-html` becomes innerHTML, so escape
  * what goes into it (`escapeHtml(escapeHtml(name))`: the attribute decodes once) and never register a component
  * that shows HTML a user wrote. The addon keeps the component's element, not its id, so a removed element lets go

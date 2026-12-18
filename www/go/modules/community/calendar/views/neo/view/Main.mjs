@@ -9,7 +9,8 @@ import ComponentMenu from '../../../../../../../views/neo/src/menu/ComponentMenu
 import CheckBox      from '../../../../../../../views/neo/src/component/CheckBox.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import MenuList      from '../../../../../../../views/neo/src/menu/List.mjs';
-import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
+import {escapeHtml, textToHtml} from '../../../../../../../views/neo/src/Format.mjs';
+import {htmlTooltips} from '../../../../../../../views/neo/src/tooltip.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {fmt, translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
@@ -198,6 +199,7 @@ class Main extends ModulePanel {
                 items : [{
                     module   : CheckBox,
                     reference: 'selectAllCalendars',
+                    ariaLabel: t('Select all'),
                     flex     : 'none',
                     listeners: {change: ({checked}) => me.selectCalendars(checked ? 'all' : 'none')}
                 }, {
@@ -225,7 +227,12 @@ class Main extends ModulePanel {
                 iconField   : 'icon',
                 groupField  : 'group',
                 checkOnClick: false,
-                store       : {keyProperty: 'id', data: []},
+                // a model: a plain store config keeps only the fields the list itself reads (TextList.beforeSetStore())
+                store       : {keyProperty: 'id', data: [], model: {fields: ['id', 'name', 'description', 'color', 'icon', 'group'].map(name => ({name}))}},
+                // GOUI CalendarList: the description as a tooltip whose links can be clicked
+                itemRenderer: record => record.description
+                    ? `<span data-tooltip-html="${escapeHtml(textToHtml(record.description))}" data-tooltip-interactive>${escapeHtml(record.name)}</span>`
+                    : escapeHtml(record.name),
                 rowMenu     : record => me.calendarMenuItems(record.id),
                 listeners   : {
                     check    : ({record, checked}) => me.setCalendarVisible(record.id, checked),
@@ -237,7 +244,13 @@ class Main extends ModulePanel {
                 module: Toolbar,
                 flex  : 'none',
                 cls   : ['go-cal-dense'],
-                items : [{ntype: 'component', tag: 'h3', text: t('Other')}]
+                items : [{
+                    module   : CheckBox,
+                    reference: 'selectAllProviders',
+                    ariaLabel: t('Select all'),
+                    flex     : 'none',
+                    listeners: {change: ({checked}) => me.selectProviders(checked)}
+                }, {ntype: 'component', tag: 'h3', text: t('Other')}]
             }, {
                 module      : CheckList,
                 reference   : 'providerList',
@@ -250,7 +263,13 @@ class Main extends ModulePanel {
                 module: Toolbar,
                 flex  : 'none',
                 cls   : ['go-cal-dense'],
-                items : [{ntype: 'component', tag: 'h3', text: t('Categories')}, '->', {
+                items : [{
+                    module   : CheckBox,
+                    reference: 'selectAllCategories',
+                    ariaLabel: t('Select all'),
+                    flex     : 'none',
+                    listeners: {change: ({checked}) => me.selectCategories(checked)}
+                }, {ntype: 'component', tag: 'h3', text: t('Categories')}, '->', {
                     module   : Button,
                     icon     : 'add',
                     cls      : ['small'],
@@ -283,6 +302,7 @@ class Main extends ModulePanel {
                 filters  : [
                     {name: 'text', type: 'string', multiple: false, title: t('Query')},
                     {name: 'title', type: 'string', multiple: true, title: t('Title')},
+                    {name: 'description', type: 'string', multiple: true, title: t('Description')},
                     {name: 'location', type: 'string', multiple: true, title: t('Location')},
                     // 26.x: the calendars the user may write to
                     {name: 'calendarId', type: 'entity', entity: 'Calendar', multiple: true, title: t('Calendars'),
@@ -486,6 +506,7 @@ class Main extends ModulePanel {
 
         // one calendar view per window: the last opened one shows the item dialogs
         me.itemUi = CalendarItem.ui = me.createUi();
+        htmlTooltips(me.getReference('calendarList'));
         Main.instances.add(me);
 
         // the period title is a button for the keyboard too
@@ -652,16 +673,27 @@ class Main extends ModulePanel {
             ids    = me.visibleIds();
 
         me.setListRows('calendarList', calendarData.calendars.map(c => ({
-            id   : String(c.id),
-            name : c.name,
-            color: c.color,
+            id         : String(c.id),
+            name       : c.name,
+            description: c.description,
+            color      : c.color,
             icon : c.webcalUri ? 'web' : null,
             group: c.groupId ? groups[c.groupId] || t('Resources') : null
         })), ids, CalendarView.selectedCalendarId);
 
-        me.getReference('selectAllCalendars').set({
-            checked      : ids.length > 0 && ids.length === calendarData.calendars.length,
-            indeterminate: ids.length > 0 && ids.length < calendarData.calendars.length
+        me.setSelectAll('selectAllCalendars', ids.length, calendarData.calendars.length)
+    }
+
+    /**
+     * @summary A list's select-all box: checked when all rows are, half checked when some are.
+     * @param {String} reference the CheckBox
+     * @param {Number} checked the checked rows
+     * @param {Number} total all rows
+     */
+    setSelectAll(reference, checked, total) {
+        this.getReference(reference).set({
+            checked      : checked > 0 && checked === total,
+            indeterminate: checked > 0 && checked < total
         })
     }
 
@@ -669,10 +701,12 @@ class Main extends ModulePanel {
      * @summary Lists the providers with a check box (tasks, birthdays, holidays), the enabled ones checked.
      */
     renderProviders() {
-        const providers = Object.entries(this.adapter.providers).filter(([, p]) => p.checkbox);
+        const providers = Object.entries(this.adapter.providers).filter(([, p]) => p.checkbox),
+              enabled   = providers.filter(([, p]) => p.enabled).map(([type]) => type);
 
         this.setListRows('providerList', providers.map(([type, p]) => ({id: type, name: p.checkbox.label, color: p.checkbox.color})),
-            providers.filter(([, p]) => p.enabled).map(([type]) => type))
+            enabled);
+        this.setSelectAll('selectAllProviders', enabled.length, providers.length)
     }
 
     /**
@@ -691,8 +725,10 @@ class Main extends ModulePanel {
         dropped.forEach(id => delete me.categoryFilter[id]);
         me.applyCategoryFilter();
 
-        me.setListRows('categoryList', shown.map(c => ({id: String(c.id), name: c.name, color: c.color})),
-            shown.filter(c => me.categoryFilter[c.id]).map(c => c.id));
+        const checked = shown.filter(c => me.categoryFilter[c.id]).map(c => c.id);
+
+        me.setListRows('categoryList', shown.map(c => ({id: String(c.id), name: c.name, color: c.color})), checked);
+        me.setSelectAll('selectAllCategories', checked.length, shown.length);
         // the row menu only for those who may change categories
         me.getReference('categoryList').rowMenu = mayChange ? record => me.categoryMenuItems(record.id) : null;
 
@@ -790,6 +826,25 @@ class Main extends ModulePanel {
 
         me.adapter.byType(type).enabled = enabled;
         calendarData.savePrefs({[type + 'sAreVisible']: enabled}).catch(e => me.showError(e));
+        me.renderProviders();
+        me.updateView()
+    }
+
+    /**
+     * @summary The select-all box of "Other" (GOUI Main.ts): enables or disables every provider.
+     * @param {Boolean} enabled
+     */
+    selectProviders(enabled) {
+        let me    = this,
+            prefs = {};
+
+        Object.entries(me.adapter.providers).filter(([, p]) => p.checkbox).forEach(([type, p]) => {
+            p.enabled = enabled;
+            prefs[type + 'sAreVisible'] = enabled
+        });
+
+        calendarData.savePrefs(prefs).catch(e => me.showError(e));
+        me.renderProviders();
         me.updateView()
     }
 
@@ -798,6 +853,20 @@ class Main extends ModulePanel {
 
         checked ? (me.categoryFilter[id] = true) : delete me.categoryFilter[id];
         me.applyCategoryFilter();
+        me.renderCategories();
+        me.updateView()
+    }
+
+    /**
+     * @summary The select-all box of the categories (GOUI Main.ts): filters on every listed category, or on none.
+     * @param {Boolean} checked
+     */
+    selectCategories(checked) {
+        let me = this;
+
+        me.categoryFilter = {};
+        checked && me.getReference('categoryList').store.items.forEach(c => me.categoryFilter[c.id] = true);
+        me.renderCategories();
         me.updateView()
     }
 

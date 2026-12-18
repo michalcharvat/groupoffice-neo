@@ -38,7 +38,7 @@ modules that use them are business modules outside the neo package).
 | amd:libs PdfViewPanel → pdf/PdfViewer | `setSrc` / `onLoad` → setSource (PDF, image, "No preview available for this file."); zoom buttons (renderDocument); "PDF - pages"; the preview of the first 10 pages; fit to width | e2e/pdfPageExport, pdfViewerFitWidth; tests/exportTemplatesPdf, pdfPages |
 
 Board cards from this card: `20261217-232647` (sf/coretemplates: a new e-mail template with a preset module is
-refused; `e2e/templates.spec.mjs` fills its combos until it is fixed) and `20261218-001356` (core: pasting a copied
+refused; fixed in sf 77cf810e3, and `e2e/templates.spec.mjs` no longer fills the combos itself) and `20261218-001356` (core: pasting a copied
 e-mail template with an empty body is refused with "body: Invalid value").
 
 ## Uncovered functions

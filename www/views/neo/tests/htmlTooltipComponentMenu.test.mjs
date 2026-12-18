@@ -17,9 +17,10 @@ const {default: HtmlTooltip}   = await import('../src/main/addon/HtmlTooltip.mjs
 /** an addon stand-in on a jsdom document, without the document listeners of construct() */
 function fakeAddon(html) {
     const {window} = new JSDOM(`<body>${html}</body>`),
-          addon    = {el: null, hiddenAt: 0, hosts: new WeakSet(), target: null, timer: null, showDelay: 0, warmWindow: 300};
+          addon    = {el: null, hiddenAt: 0, hosts: new WeakSet(), target: null, timer: null, hideTimer: null, pendingTarget: null, showDelay: 0,
+                      warmWindow: 300, hideDelay: 20};
 
-    ['findTarget', 'hide', 'register', 'show'].forEach(name => addon[name] = proto[name]);
+    ['findTarget', 'hide', 'isInteractive', 'onMouseDown', 'onMouseOver', 'register', 'show', 'showFor'].forEach(name => addon[name] = proto[name]);
 
     // show() reads the globals of the main thread
     // jsdom has no CSS.escape(); the test ids need no escaping
@@ -95,6 +96,50 @@ describe('GO.main.addon.HtmlTooltip', () => {
         addon.target.remove();
         addon.show();
         assert.equal(addon.el, null)
+    });
+
+    it('an interactive tooltip stays while the pointer is on it and keeps a mousedown on its link', async () => {
+        const {addon, doc} = fakeAddon(
+            '<div id="host"><span id="t" data-tooltip-html="&lt;a href=&quot;#&quot;&gt;go&lt;/a&gt;" data-tooltip-interactive>t</span><i id="o">o</i></div>'
+        );
+
+        addon.register({id: 'host'});
+        addon.target = doc.getElementById('t');
+        addon.show();
+        assert.ok(addon.isInteractive());
+
+        const link = addon.el.querySelector('a');
+
+        // the pointer crosses the gap (another element), then reaches the tooltip before hideDelay
+        addon.onMouseOver({target: doc.getElementById('o')});
+        addon.onMouseOver({target: link});
+        addon.onMouseDown({target: link});
+        await new Promise(resolve => setTimeout(resolve, 40));
+        assert.equal(addon.el.isConnected, true);
+
+        // leaving it hides it after hideDelay, also while the pointer moves on
+        addon.onMouseOver({target: doc.getElementById('o')});
+        assert.equal(addon.el.isConnected, true);
+        await new Promise(resolve => setTimeout(resolve, 12));
+        addon.onMouseOver({target: doc.body});
+        await new Promise(resolve => setTimeout(resolve, 12));
+        assert.equal(addon.el.isConnected, false)
+    });
+
+    it('a plain tooltip hides at once and on any mousedown', () => {
+        const {addon, doc} = fakeAddon('<div id="host"><span id="t" data-tooltip="Hi">t</span><i id="o">o</i></div>');
+
+        addon.register({id: 'host'});
+        addon.target = doc.getElementById('t');
+        addon.show();
+        assert.equal(addon.isInteractive(), false);
+        addon.onMouseOver({target: doc.getElementById('o')});
+        assert.equal(addon.el.isConnected, false);
+
+        addon.target = doc.getElementById('t');
+        addon.show();
+        addon.onMouseDown({target: addon.el});
+        assert.equal(addon.el.isConnected, false)
     })
 });
 

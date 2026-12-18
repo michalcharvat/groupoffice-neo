@@ -78,3 +78,61 @@ describe('GO.grid.GridPanel emptied after it showed rows', () => {
         assert.equal(panel.cls.includes('go-grid-empty'), false)
     })
 });
+
+// Codex on card 20261218-015404: a body exactly one row high made neo's View count 0 availableRows
+// (ceil(height / rowHeight) - 1); createViewData() returns at 0, so an empty load left the old row shown
+describe('GO.grid.GridPanel one row high', () => {
+    let getComponent, domEvents, domAccess, panel;
+
+    beforeEach(async () => {
+        getComponent     = Neo.getComponent;
+        Neo.getComponent = id => Neo.manager.Component.get(id);
+        Neo.main ??= {};
+        domEvents = Neo.main.DomEvents;
+        domAccess = Neo.main.DomAccess;
+        Neo.main.DomEvents ??= {registerPreventDefaultTargets: async () => {}};
+        Neo.main.DomAccess = {...domAccess, scrollTo: async () => {}};
+
+        panel = Neo.create(GridPanel, {
+            appName: 'test',
+            columns: [{dataField: 'name', text: 'Name'}],
+            store  : {module: Store, keyProperty: 'id', model: {fields: [{name: 'id'}, {name: 'name'}]}}
+        });
+        await settle();
+
+        panel.view.availableHeight  = panel.view.rowHeight;
+        panel.body._containerWidth  = 500;
+        panel.body.columnPositions.add({dataField: 'name', width: 100, x: 0});
+        panel.body.mountedColumns   = [0, 0]
+    });
+
+    afterEach(() => {
+        try {
+            panel?.destroy()
+        } finally {
+            panel              = null;
+            Neo.getComponent   = getComponent;
+            Neo.main.DomEvents = domEvents;
+            Neo.main.DomAccess = domAccess
+        }
+    });
+
+    const settle = () => new Promise(resolve => setTimeout(resolve, 0)),
+          shown  = () => panel.body.items.filter(row => row.record || row.vdom.style?.display !== 'none'),
+          bound  = () => panel.body.items.filter(row => row.record && row.vdom.style?.display !== 'none');
+
+    it('renders its row and hides it once a load brings no records', async () => {
+        assert.ok(panel.view.availableRows >= 1, 'the one row counts');
+
+        setDataAndFireLoad(panel.store, [{id: 1, name: 'row 1'}]);
+        await settle();
+
+        assert.deepEqual(bound().map(row => row.record.name), ['row 1']);
+
+        setDataAndFireLoad(panel.store, []);
+        await settle();
+
+        assert.deepEqual(shown(), [], 'no stale row');
+        assert.equal(panel.vdom['data-empty-text'], 'No items found')
+    })
+});
