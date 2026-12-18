@@ -3,7 +3,7 @@
 Ported by component, as notes (`go/modules/community/notes/views/neo/PORTING.md`, the reference). 6.8 and 26 have the
 same classic components (details differ, e.g. the More menu): ExtJS in the module root (`*.js`, `scripts.txt`) plus
 `views/Extjs3/TrashGrid.js`; files has no GOUI client. The legacy controllers (`files/folder/*`, `files/file/*`) are the backend: files has no JMAP API yet.
-Feature parity: `docs/neo-files-module.md`.
+Feature parity: `docs/neo-files-module.md`; the behaviours and the test of each: `FEATURES.md`.
 
 | 6.8 / 26 ExtJS | neo (`views/neo`) | Used by (neo) |
 |---|---|---|
