@@ -227,7 +227,8 @@ class Main extends ModulePanel {
                 iconField   : 'icon',
                 groupField  : 'group',
                 checkOnClick: false,
-                store       : {keyProperty: 'id', data: []},
+                // a model: a plain store config keeps only the fields the list itself reads (TextList.beforeSetStore())
+                store       : {keyProperty: 'id', data: [], model: {fields: ['id', 'name', 'description', 'color', 'icon', 'group'].map(name => ({name}))}},
                 // GOUI CalendarList: the description as a tooltip whose links can be clicked
                 itemRenderer: record => record.description
                     ? `<span data-tooltip-html="${escapeHtml(textToHtml(record.description))}" data-tooltip-interactive>${escapeHtml(record.name)}</span>`

@@ -437,9 +437,9 @@ test('calendar: a saved filter on the event Description filters the events (GOUI
 });
 
 test('calendar: the description of a calendar is a tooltip on its name, with a link that can be clicked', async ({neuralLink, page}) => {
+	test.setTimeout(90000);
 	await login(page, credentials('admin_'));
 
-	// before the module opens, so the sidebar lists it without waiting for the push
 	const [[, {created}]] = await jmap(page, [['Calendar/set', {create: {c: {
 			  name: prefix + ' described', color: '0E7AC4', isSubscribed: true, isVisible: true,
 			  description: 'Agenda <b>not bold</b> at https://example.com/agenda'
@@ -448,6 +448,10 @@ test('calendar: the description of a calendar is a tooltip on its name, with a l
 
 	try {
 		expect(calendarId, 'calendar created').toBeTruthy();
+
+		// the calendars load once per page: a reload lists the new one without waiting for the push
+		await page.reload();
+		await expect(page.locator('.go-header-avatar')).toBeVisible({timeout: 30000});
 
 		const app    = await neuralLink.connectToApp('go'),
 			  viewId = await openModule(app, 'calendar'),
@@ -539,8 +543,9 @@ test('calendar: the select-all box of the categories filters on every category, 
 	test.skip(!calendarId, 'the administrator needs a shown calendar to write in');
 
 	const [[, {created: categories}]] = await jmap(page, [['CalendarCategory/set', {create: {
-			  a: {name: prefix + ' cat a', color: 'C62828', isGlobal: true},
-			  b: {name: prefix + ' cat b', color: '2E7D32', isGlobal: true}
+			  // no calendar: the user's own categories, always listed
+			  a: {name: prefix + ' cat a', color: 'C62828'},
+			  b: {name: prefix + ' cat b', color: '2E7D32'}
 		  }}, 'c']]),
 		  categoryIds = Object.values(categories || {}).map(c => c.id);
 	let eventIds = [];
@@ -552,6 +557,10 @@ test('calendar: the select-all box of the categories filters on every category, 
 			b: {title: prefix + ' in b', categoryIds: [categories.b.id]},
 			c: {title: prefix + ' in none'}
 		});
+
+		// the categories load once per page: a reload lists the new ones without waiting for the push
+		await page.reload();
+		await expect(page.locator('.go-header-avatar')).toBeVisible({timeout: 30000});
 		expect(eventIds.length, 'the three events created').toBe(3);
 
 		const app    = await neuralLink.connectToApp('go'),
