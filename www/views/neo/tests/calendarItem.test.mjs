@@ -21,16 +21,20 @@ const ME = 'me@example.com',
       organizer = {email: 'boss@example.com', name: 'Boss', roles: {owner: true}, participationStatus: 'accepted'},
       me = (status = 'needs-action') => ({email: ME, name: 'Me', roles: {attendee: true}, participationStatus: status});
 
-let savedUser;
+describe('calendar CalendarItem', () => {
 
+let saved;
+
+// the logged-in user (id 1, ME) for these suites only
 before(() => {
-    savedUser = client.user;
+    saved = {clientUser: client.user, dataUser: calendarData.user};
     client.user = {id: 1};
     calendarData.user = {email: ME, emailAliases: [ME], calendarPreferences: {}}
 });
 
 after(() => {
-    client.user = savedUser
+    client.user = saved.clientUser;
+    calendarData.user = saved.dataUser
 });
 
 describe('calendar CalendarItem rights', () => {
@@ -278,9 +282,18 @@ describe('calendar CalendarItem changes of a series', () => {
     it('deleting one occurrence excludes it, "This and future" ends the series, "All events" destroys it', async () => {
         const e = series();
 
+        let server = {...e};
+        client.get = async () => [structuredClone(server)];
+
         CalendarItem.ui.choose = async () => 'this';
+        // without exceptions on the server the map is sent whole (a JSON pointer into a missing map fails there)
+        await occurrence(e, '2026-03-04T10:00:00').remove();
+        assert.deepEqual(calls.pop()[1], {update: {7: {recurrenceOverrides: {'2026-03-04T10:00:00': {excluded: true}}}}});
+        // another client added an exception meanwhile: only this one is patched, the other one stays
+        server = {...e, recurrenceOverrides: {'2026-03-02T10:00:00': {title: 'x'}}};
         await occurrence(e, '2026-03-04T10:00:00').remove();
         assert.deepEqual(calls.pop()[1], {update: {7: {'recurrenceOverrides/2026-03-04T10:00:00': {excluded: true}}}});
+        server = {...e};
 
         CalendarItem.ui.choose = async () => 'future';
         await occurrence(e, '2026-03-04T10:00:00').remove();
@@ -321,4 +334,6 @@ describe('calendar CalendarItem changes of a series', () => {
         assert.equal(asked, 'cancelScheduleTitle');
         assert.deepEqual(calls[0][1], {destroy: [7], sendSchedulingMessages: true})
     });
+});
+
 });
