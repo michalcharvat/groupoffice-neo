@@ -49,7 +49,7 @@ test('calendar: the detail of an invitation answers it; the item menu of a recur
 		// row 172: Info → the detail's Accept / Maybe / Decline bar; the answer is pressed and disabled
 		await itemMenu(page, prefix + ' single');
 		await menu(page, 'Info');
-		const dialogId = await component(app, {className: 'GO.calendar.EventDetailDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.calendar.EventDetailDialog'}),
 			  barId    = await component(app, {reference: 'statusBar'}, {rootId: dialogId}),
 			  maybeId  = await component(app, {reference: 'tentative'}, {rootId: dialogId});
 		await until(async () => (await app.getComponent(barId, ['hidden'])).hidden === false, 'the answer bar');
@@ -115,7 +115,7 @@ test('calendar: the item menu disables Cut without the move right and E-mail par
 	await itemMenu(page, prefix + ' meeting');
 	await expect(entry('E-mail participants')).not.toHaveAttribute('aria-disabled', 'true');
 	await menu(page, 'E-mail participants');
-	const composerId = await component(app, {className: 'GO.email.composer.ComposerWindow'});
+	const composerId = await component(app, {className: 'GO.legacy.email.composer.ComposerWindow'});
 	// the To field shows the names of the addresses
 	await expect(page.locator('#' + composerId)).toContainText('E2E Guest');
 	await expect(page.locator('#' + composerId)).toContainText(user.name);
@@ -137,7 +137,7 @@ test('calendar: the event detail saves its reminder at once, edits, downloads th
 	await itemMenu(page, title);
 	await menu(page, 'Info');
 
-	const dialogId = await component(app, {className: 'GO.calendar.EventDetailDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.calendar.EventDetailDialog'}),
 		  alertId  = await component(app, {reference: 'alertField'}, {rootId: dialogId});
 
 	// row 174: the reminder, picked like a user, is stored at once
@@ -161,7 +161,7 @@ test('calendar: the event detail saves its reminder at once, edits, downloads th
 
 	// row 176: the toolbar's Edit opens the editor of the event
 	await page.locator('#' + await component(app, {reference: 'editButton'}, {rootId: dialogId})).click();
-	const editorId = await component(app, {className: 'GO.calendar.EventDialog'}),
+	const editorId = await component(app, {className: 'GO.community.calendar.EventDialog'}),
 		  titleId  = await component(app, {reference: 'titleField'}, {rootId: editorId});
 	await until(async () => (await app.getComponent(titleId, ['value'])).value === title, 'the event in the editor');
 	await page.keyboard.press('Escape')

@@ -44,7 +44,7 @@ test('calendar: an open invitation counts on the module tab, the inbox lists it,
 	await page.locator('#' + inboxId).click();
 
 	// row 33: the list with the colour, title, organizer, compact date, recurrence and the answers
-	const dialogId = await component(app, {className: 'GO.calendar.InvitationsDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.calendar.InvitationsDialog'}),
 		  row      = page.locator(`#${dialogId} .go-cal-invitation`, {hasText: title});
 	await expect(row).toContainText('E2E Organizer');
 	await expect(row).toContainText('02-03-2027, 10:00 - 11:00');
@@ -90,7 +90,7 @@ test('calendar: header + → Event adds one at the hour; Add link → Event on a
 		await page.locator(`#${headerId} .go-header-button`, {hasText: /^add$/}).last().click();
 		await menu(page, 'Event');
 
-		let dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
+		let dialogId = await component(app, {className: 'GO.community.calendar.EventDialog'}),
 			saveId   = await ready(app, dialogId);
 		const startId = await component(app, {reference: 'startField'}, {rootId: dialogId});
 		expect((await app.getComponent(startId, ['value'])).value, 'the start at a whole hour').toMatch(/T\d\d:00(:00)?$/);
@@ -106,7 +106,7 @@ test('calendar: header + → Event adds one at the hour; Add link → Event on a
 		await page.locator('#' + addId).click();
 		await menu(page, 'Event');
 
-		dialogId = await component(app, {className: 'GO.calendar.EventDialog'});
+		dialogId = await component(app, {className: 'GO.community.calendar.EventDialog'});
 		saveId   = await ready(app, dialogId);
 		const titleId = await component(app, {reference: 'titleField'}, {rootId: dialogId}),
 			  participantId = await component(app, {reference: 'participantField'}, {rootId: dialogId});
@@ -140,7 +140,7 @@ test('calendar: header + → Event adds one at the hour; Add link → Event on a
 		// row 13: a click on the linked event opens it through the calendar's route, in its editor
 		await rows.filter({hasText: prefix + ' linked'}).click();
 		await until(async () => hash(page) === 'calendar/event/' + linked.id, 'the event route');
-		const editorId = await component(app, {className: 'GO.calendar.EventDialog'}),
+		const editorId = await component(app, {className: 'GO.community.calendar.EventDialog'}),
 			  editorTitle = await component(app, {reference: 'titleField'}, {rootId: editorId});
 		await until(async () => (await app.getComponent(editorTitle, ['value'])).value === prefix + ' linked', 'the linked event in the editor');
 		await page.keyboard.press('Escape')

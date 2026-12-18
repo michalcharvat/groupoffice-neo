@@ -120,7 +120,7 @@ export async function yes(page, app) {
 	await page.locator('#' + id).getByRole('button', {name: 'Yes', exact: true}).click()
 }
 
-/** Clicks a button of the open question (GO.calendar.ChoiceDialog: recurring, schedule) by its text. */
+/** Clicks a button of the open question (GO.community.calendar.ChoiceDialog: recurring, schedule) by its text. */
 export async function choose(page, text) {
 	await page.locator('.go-cal-choice-dialog').getByRole('button', {name: text, exact: true}).click()
 }

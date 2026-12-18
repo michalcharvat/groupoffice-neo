@@ -24,7 +24,7 @@ test('calendar: the calendar dialog shows owner and description to its administr
 			  listId = await component(app, {reference: 'calendarList'}, {rootId: viewId}),
 			  edit   = async () => {
 				  await rowMenu(page, listId, c.id, 'Edit…');
-				  const dialogId = await component(app, {className: 'GO.calendar.CalendarDialog'});
+				  const dialogId = await component(app, {className: 'GO.community.calendar.CalendarDialog'});
 				  return {dialogId, saveId: await ready(app, dialogId)}
 			  },
 			  stored = async () => (await calendarsNamed(page, prefix + ' avail'))[0].includeInAvailability;
@@ -86,7 +86,7 @@ test('calendar: a new view starts with the shown calendars, its list menu picks 
 
 		await page.locator('#' + await component(app, {reference: 'calendarMenuButton'}, {rootId: viewId})).click();
 		await menu(page, 'Compose new view…');
-		let dialogId = await component(app, {className: 'GO.calendar.ViewDialog'});
+		let dialogId = await component(app, {className: 'GO.community.calendar.ViewDialog'});
 		let saveId   = await ready(app, dialogId);
 		const idsId  = await component(app, {name: 'calendarIds'}, {rootId: dialogId});
 
@@ -127,7 +127,7 @@ test('calendar: a new view starts with the shown calendars, its list menu picks 
 
 		// row 66: the view's ⋮ Edit opens it, Delete removes it
 		await rowMenu(page, viewListId, view.id, 'Edit');
-		dialogId = await component(app, {className: 'GO.calendar.ViewDialog'});
+		dialogId = await component(app, {className: 'GO.community.calendar.ViewDialog'});
 		saveId   = await ready(app, dialogId);
 		await expect(page.locator(`#${dialogId} input[name="name"]`)).toHaveValue(name);
 		await page.keyboard.press('Escape');
@@ -157,12 +157,12 @@ test('calendar: Manage resources adds a group in its dialog, refuses to delete a
 
 		await page.locator('#' + await component(app, {reference: 'moreButton'}, {rootId: viewId})).click();
 		await menu(page, 'Resources…');
-		const dialogId = await component(app, {className: 'GO.calendar.ResourcesDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.calendar.ResourcesDialog'}),
 			  groupGrid = await component(app, {reference: 'groupGrid'}, {rootId: dialogId});
 
 		// row 202: the group dialog: name, description, auto accept, default admin
 		await page.locator(`#${dialogId} .go-cal-resources-groups`).getByRole('button', {name: 'add'}).click();
-		const groupDialog = await component(app, {className: 'GO.calendar.ResourceGroupDialog'}),
+		const groupDialog = await component(app, {className: 'GO.community.calendar.ResourceGroupDialog'}),
 			  saveId = await ready(app, groupDialog);
 		await page.locator(`#${groupDialog} input[name="name"]`).fill(prefix + ' group');
 		await page.locator(`#${groupDialog} textarea[name="description"]`).fill('E2E rooms');
@@ -219,7 +219,7 @@ test('calendar: the subscribe dialog\'s ⋮ follows the rights and subscribes; c
 		await menuButton();
 		await menu(page, 'Subscribe to calendar…');
 
-		const dialogId = await component(app, {className: 'GO.calendar.SubscribeDialog'}),
+		const dialogId = await component(app, {className: 'GO.community.calendar.SubscribeDialog'}),
 			  gridId   = await component(app, {reference: 'grid'}, {rootId: dialogId});
 		await searchToolbar(page, app, await component(app, {className: 'GO.toolbar.SearchButton'}, {rootId: dialogId}), prefix);
 		const row = page.locator(`#${gridId} [role=row]`, {hasText: prefix + ' other'});
@@ -245,7 +245,7 @@ test('calendar: the subscribe dialog\'s ⋮ follows the rights and subscribes; c
 		// row 208: Add calendar from link: name, colour and URI make a webcal calendar
 		await menuButton();
 		await menu(page, 'Add calendar from link…');
-		const webcalId = await component(app, {className: 'GO.calendar.WebcalDialog'}),
+		const webcalId = await component(app, {className: 'GO.community.calendar.WebcalDialog'}),
 			  saveId   = await ready(app, webcalId);
 		await page.locator(`#${webcalId} input[name="name"]`).fill(prefix + ' link');
 		await page.locator(`#${webcalId} input[name="webcalUri"]`).fill('https://127.0.0.1:9/e2e.ics');

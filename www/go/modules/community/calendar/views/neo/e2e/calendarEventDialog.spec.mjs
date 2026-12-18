@@ -16,7 +16,7 @@ test.afterEach(async ({page}) => {
 async function newEvent(page, app, viewId) {
 	await page.locator(`#${viewId} .go-cal-toolbar .go-cal-not-phone`).first().click();
 
-	const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.calendar.EventDialog'}),
 		  saveId   = await ready(app, dialogId),
 		  ref      = reference => component(app, {reference}, {rootId: dialogId});
 
@@ -118,7 +118,7 @@ test('calendar: the event editor\'s fields, participants, availability and the c
 		await until(async () => (await app.getComponent(freeBusyId, ['hidden'])).hidden === false, 'Check availability shown');
 		const startBefore = (await app.getComponent(startId, ['value'])).value;
 		await page.locator('#' + freeBusyId).click();
-		const availabilityId = await component(app, {className: 'GO.calendar.AvailabilityDialog'}),
+		const availabilityId = await component(app, {className: 'GO.community.calendar.AvailabilityDialog'}),
 			  dayTitleId     = await component(app, {reference: 'dayTitle'}, {rootId: availabilityId}),
 			  availability   = page.locator('#' + availabilityId);
 		// the event's row and one per participant that is a user (the organizer)
@@ -214,7 +214,7 @@ test('calendar: dragging in a day column draws a new event at the snapped time; 
 	await page.mouse.move(x, y2(11.5) + 2, {steps: 4});
 	await page.mouse.up();
 
-	const dialogId = await component(app, {className: 'GO.calendar.EventDialog'}),
+	const dialogId = await component(app, {className: 'GO.community.calendar.EventDialog'}),
 		  startId  = await component(app, {reference: 'startField'}, {rootId: dialogId}),
 		  endId    = await component(app, {reference: 'endField'}, {rootId: dialogId});
 	await ready(app, dialogId);

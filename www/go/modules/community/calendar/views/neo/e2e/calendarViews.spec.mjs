@@ -107,7 +107,7 @@ test('calendar: all-day events as lines stacked in the all-day row; the right cl
 		await page.mouse.click(box.x + box.width / 2, box.y + box.height * 14 / 24 + 3, {button: 'right'});
 		await menu(page, 'Appointment');
 
-		let dialogId = await component(app, {className: 'GO.calendar.EventDialog'});
+		let dialogId = await component(app, {className: 'GO.community.calendar.EventDialog'});
 		await ready(app, dialogId);
 		let startId = await component(app, {reference: 'startField'}, {rootId: dialogId});
 		expect((await app.getComponent(startId, ['value'])).value).toMatch(/^2027-02-03T14:00/);
@@ -118,7 +118,7 @@ test('calendar: all-day events as lines stacked in the all-day row; the right cl
 		const friday = page.locator('.go-cal.week > ul').nth(1).locator('li[data-date="2027-02-05"]');
 		await friday.click({button: 'right', position: {x: 5, y: 5}});
 		await menu(page, 'Appointment');
-		dialogId = await component(app, {className: 'GO.calendar.EventDialog'});
+		dialogId = await component(app, {className: 'GO.community.calendar.EventDialog'});
 		await ready(app, dialogId);
 		startId = await component(app, {reference: 'startField'}, {rootId: dialogId});
 		expect((await app.getComponent(startId, ['value'])).value).toMatch(/^2027-02-05/);
@@ -187,7 +187,7 @@ test('calendar: dragging over days in the month creates an all-day event over th
 	await page.mouse.move(...d10, {steps: 4});
 	await page.mouse.up();
 
-	const dialogId = await component(app, {className: 'GO.calendar.EventDialog'});
+	const dialogId = await component(app, {className: 'GO.community.calendar.EventDialog'});
 	await ready(app, dialogId);
 	const value = async reference => (await app.getComponent(await component(app, {reference}, {rootId: dialogId}), ['value'])).value;
 	expect([await value('startField'), await value('endField')].map(v => String(v).substring(0, 10))).toEqual(['2027-02-08', '2027-02-10']);

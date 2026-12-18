@@ -28,7 +28,7 @@ test('calendar: My account → Calendar saves the check boxes and selects; the a
 		await page.locator('.go-menu').getByText('My account', {exact: true}).click();
 		const dialogId = await component(app, {className: 'GO.usersettings.UserSettingsDialog'});
 		await page.locator(`#${dialogId} .neo-tab-header-button`, {hasText: /^\s*(\S+\s*)?Calendar\s*$/}).first().click();
-		const panelId = await component(app, {className: 'GO.calendar.PreferencesPanel'}, {rootId: dialogId}),
+		const panelId = await component(app, {className: 'GO.community.calendar.PreferencesPanel'}, {rootId: dialogId}),
 			  panel   = page.locator('#' + panelId),
 			  select  = async (name, text) => {
 				  await pick(page, await component(app, {name: 'calendarPreferences.' + name}, {rootId: panelId}), text)
