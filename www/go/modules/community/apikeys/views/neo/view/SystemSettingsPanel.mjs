@@ -15,7 +15,9 @@ class SystemSettingsPanel extends EntityListPanel {
     static config = {
         className : 'GO.apikeys.view.SystemSettingsPanel',
         entity    : 'Key',
-        properties: ['id', 'name', 'userId', 'createdAt'],
+        // accessToken (always null in a get): Key::getUserId() reads the user from the key's token and falls back to
+        // the current user without it, so every key showed the viewing administrator
+        properties: ['id', 'name', 'userId', 'accessToken', 'createdAt'],
         relations : ['user'],
         jmapSort  : [{property: 'createdAt', isAscending: true}],
         intro     : t('API keys can be used for other services to connect to the API. A website feeding contact information for example.'),

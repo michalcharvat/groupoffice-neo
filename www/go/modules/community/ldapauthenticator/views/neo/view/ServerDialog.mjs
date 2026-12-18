@@ -114,18 +114,18 @@ class ServerDialog extends Dialog {
             // ExtJS onLoad: the switches follow the loaded profile
             load      : ({data}) => {
                 me.loadedImapHostname = data.imapHostname || '';
-                me.getReference('useAuthentication').value = !!data.username;
-                me.getReference('createEmail').value       = !!data.imapHostname;
+                me.getReference('useAuthentication').checked = !!data.username;
+                me.getReference('createEmail').checked     = !!data.imapHostname;
                 me.syncVisibility()
             },
             beforesave: ({data, isNew}) => {
                 // ExtJS beforesubmit
-                if (!me.getReference('useAuthentication').value) {
+                if (!me.getReference('useAuthentication').checked) {
                     data.username = '';
                     data.password = ''
                 }
 
-                if (!me.getReference('createEmail').value && (isNew || me.loadedImapHostname)) {
+                if (!me.getReference('createEmail').checked && (isNew || me.loadedImapHostname)) {
                     data.imapHostname = ''
                 }
 
@@ -142,7 +142,7 @@ class ServerDialog extends Dialog {
     syncVisibility() {
         let me    = this,
             ref   = name => me.getReference(name),
-            on    = name => !!ref(name)?.value,
+            on    = name => !!ref(name)?.checked, // GO.form.BoolCheckBox: its value is always true
             auth  = on('useAuthentication'),
             email = on('createEmail'),
             smtp  = on('smtpUseUserCredentials');

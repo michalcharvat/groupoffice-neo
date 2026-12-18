@@ -1,3 +1,7 @@
+- API keys: in the new web client the list of API keys shows the user each key acts as; it showed the administrator looking at the list for every key
+- IMAP Authenticator: in the new web client a server profile can have an SMTP login of its own again: "Use IMAP credentials" counted as always on, so the SMTP user name and password could not be typed and were removed on save; the LDAP Authenticator profile's switches (use authentication, create e-mail accounts, synchronise and delete users or groups) now show and send what you set, as in the classic client
+- IMAP Authenticator, LDAP Authenticator: in the new web client the server profile dialogs take port numbers above 100 (993, 587, 636), as in the classic client; the dialog refused to save them
+- OTP Authenticator: in the new web client a wrong current password when enabling OTP asks for it again ("The password was incorrect"), as in the classic client; before, it showed an error and stopped
 - Files: in the new web client Up is off while a folder loads; clicked at that moment it could go two levels up (to the parent of the folder shown before)
 - Files: in the new web client opening another folder or the Trash closes an open search bar; in the Trash it covered the Restore and Delete permanently buttons
 - Calendar: in the new web client the "Other" and "Categories" lists have a select-all check box, a calendar's description shows as a tooltip on its name (its links can be clicked), and a saved filter can match the event description, as in the classic client

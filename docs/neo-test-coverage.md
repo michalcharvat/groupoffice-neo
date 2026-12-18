@@ -574,6 +574,46 @@ Found: deleting one occurrence of a series without exceptions failed on the serv
 the views did not redraw after the user's own change until its push came (fixed, `CalendarAdapter` reloads on the client's `change`);
 four GOUI behaviours missing in neo (board card `20261218-000639-calendar-neo-gaps-saved-filter-descripti`).
 
+## After: M08 community auth and admin modules (2026-12-18)
+
+Scope specs only: measured on go-cards :8031 with the unit tests (2,626 passing) and the e2e specs of these modules
+only (`community/{otp,oauth2client,ldapauthenticator,imapauthenticator,oidc,apikeys,pwned,davclient,multi_instance}/views/neo/e2e/`:
+14 tests, all passed; serverclient has no spec, its mailbox card is logic covered by unit tests). The baseline is the
+full suite, so other specs that touch these modules count in it and not in the after numbers.
+
+| module | files | code lines | either % before | either % after | functions either % before | after |
+|---|---|---|---|---|---|---|
+| community/otp | 6 | 459 | 43.3 | 96.9 | 32.5 | 95.0 |
+| community/multi_instance | 3 | 365 | 16.7 | 97.0 | 0.0 | 78.3 |
+| community/davclient | 3 | 275 | 44.0 | 94.9 | 25.7 | 88.6 |
+| community/oauth2client | 6 | 211 | 32.7 | 97.2 | 0.0 | 100.0 |
+| community/ldapauthenticator | 3 | 172 | 26.2 | 98.8 | 0.0 | 87.5 |
+| community/imapauthenticator | 3 | 102 | 33.3 | 100.0 | 0.0 | 100.0 |
+| community/oidc | 3 | 93 | 39.8 | 97.8 | 0.0 | 100.0 |
+| community/apikeys | 3 | 86 | 46.5 | 100.0 | 0.0 | 100.0 |
+| community/serverclient | 2 | 67 | 0.0 | 97.0 | 0.0 | 63.6 |
+| community/pwned | 2 | 41 | 31.7 | 100.0 | 0.0 | 100.0 |
+| **all 10, baseline** | 34 | 1850 | unit 25.7, e2e 13.4, either 33.0 | | 10.4 | |
+| **all 10, after M08** | 34 | 1871 | | unit 55.4, e2e 86.4, either 97.3 | | 88.3 |
+
+Target reached for every module (>= 70 % lines, >= 60 % functions). Checklists (`<module>/views/neo/FEATURES.md`):
+95 behaviours, 79 proven (✓ or unit), 9 partly (◐), 7 without a test (✗), each for a reason outside neo: no LDAP
+server on the cards (saved LDAP profiles, OTP for LDAP users), the haveibeenpwned API, no MySQL access to create an
+instance, and core components covered by their own cards (ChipsField, ActionTable Delete key, permissions card).
+New: e2e specs per module, unit tests `authAdminModules.test.mjs`, the e2e helper `ensureModule()` (installs or
+enables a module through the API; card databases miss most of these modules).
+
+Fixed in neo (CHANGELOG-neo.md): OTP asks the password again after a wrong one (the server refuses the whole call);
+the IMAP and LDAP profile switches read `BoolCheckBox.checked`, not its constant `value` (IMAP's own SMTP login could
+not be used); their port fields refused ports above 100 (neo's NumberField default maximum); the API key list showed
+the viewing administrator as every key's user (`Key::getUserId()` needs `accessToken` among the requested properties).
+
+Found, not fixed (server, board notes): LDAP sync on schedules a cron job named "Sync" that clashes with other
+modules' "Sync" jobs; `Key::getUserId()` falls back to the caller.
+
+Gotchas for spec writers: a System settings card needs the dialog loaded (Save enabled) before the first click, else
+a load mask takes it; a grid's empty text is CSS content of `data-empty-text`, not text Playwright can match.
+
 ## After: M06 files (2026-12-18)
 
 Measured on go-cards :8030 with the unit tests (2,602 passing) and the scope specs only
