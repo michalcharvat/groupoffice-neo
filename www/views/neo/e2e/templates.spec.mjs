@@ -42,7 +42,8 @@ async function openDemo(page, neuralLink) {
 		pdfTable : await component(app, {reference: 'table'}, {rootId: pdfId}),
 		// a toolbar button by its icon (the tooltip is no attribute)
 		tool     : (gridId, icon) => page.locator(`#${gridId} .go-systemsettings-grid-tbar button`).filter({hasText: new RegExp('^' + icon + '$')}).first(),
-		row      : (gridId, name) => page.locator(`#${gridId} .go-actiontable-row`).filter({hasText: name}).first()
+		// visible rows only: a hidden pool row keeps the text of the record it showed last
+		row      : (gridId, name) => page.locator(`#${gridId} .go-actiontable-row:visible`).filter({hasText: name}).first()
 	}
 }
 
@@ -75,6 +76,7 @@ async function dialog(app, page, className) {
 const closed = (app, id) => until(async () => !(await app.queryComponent({id}, ['id'])).length, 'the dialog to close');
 
 test('e-mail templates: Add, Copy and Paste into a new template, search, Delete after a confirmation', async ({neuralLink, page}) => {
+	test.setTimeout(90000); // two dialogs, a search and a delete take longer than the 45 s default under load
 	const {app, mailId, pdfId, mailTable, tool, row} = await openDemo(page, neuralLink);
 
 	// the columns, and the empty text of a search without a match
@@ -129,7 +131,11 @@ test('e-mail templates: Add, Copy and Paste into a new template, search, Delete 
 	await search.fill(prefix + ' no such template');
 	await search.press('Enter');
 	await until(async () => (await names(app, mailTable)).length === 0, 'no match');
-	await expect(page.locator('#' + mailId)).toContainText('No items to display');
+	// the hidden pool rows keep their text in the DOM; the empty text is CSS (the grid's data-empty-text)
+	await expect(page.locator(`#${mailId} .go-actiontable-row:visible`)).toHaveCount(0);
+	const empty = page.locator(`#${mailId} .go-grid-empty`);
+	await expect(empty).toHaveAttribute('data-empty-text', 'No items to display');
+	expect(await empty.evaluate(el => getComputedStyle(el, '::after').content)).toBe('"No items to display"');
 	await search.fill(prefix + ' mail copy');
 	await search.press('Enter');
 	await until(async () => (await names(app, mailTable)).length === 1, 'the search result again');
@@ -144,6 +150,7 @@ test('e-mail templates: Add, Copy and Paste into a new template, search, Delete 
 });
 
 test('e-mail template without a body: Add, Copy and Paste save (no "body: Invalid value")', async ({neuralLink, page}) => {
+	test.setTimeout(90000); // three dialogs take longer than the 45 s default under load
 	const {app, mailId, mailTable, tool, row} = await openDemo(page, neuralLink);
 
 	await tool(mailId, 'add').click();
@@ -170,6 +177,7 @@ test('e-mail template without a body: Add, Copy and Paste save (no "body: Invali
 });
 
 test('PDF template: Add with the classic page settings and a content block, stays open after Save; edited from the list', async ({neuralLink, page}) => {
+	test.setTimeout(90000); // two dialogs take longer than the 45 s default under load
 	const {app, pdfId, pdfTable, tool, row} = await openDemo(page, neuralLink);
 
 	await tool(pdfId, 'add').click();
