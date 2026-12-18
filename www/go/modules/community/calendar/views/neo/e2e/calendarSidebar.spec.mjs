@@ -348,3 +348,241 @@ test('calendar: the calendar check box menu selects all, none or only one calend
 		expect(notUpdated, 'visibility restored').toBeFalsy()
 	}
 });
+
+/** A shown calendar the logged in user may write all events of, '' for none. */
+async function writableCalendarId(page) {
+	const [, [, {list}]] = await jmap(page, [
+		['Calendar/query', {filter: {isSubscribed: true, davaccountId: null}}, 'q'],
+		['Calendar/get', {'#ids': {resultOf: 'q', name: 'Calendar/query', path: '/ids'}, properties: ['id', 'myRights', 'isVisible', 'groupId']}, 'g']
+	]);
+
+	return String(list.find(c => c.myRights?.mayWriteAll && c.isVisible && !c.groupId)?.id || '')
+}
+
+/** Creates events on 2 February 2027, 10:00, in a calendar; returns their ids. */
+async function createEvents(page, calendarId, events) {
+	const [[, {created}]] = await jmap(page, [['CalendarEvent/set', {create: Object.fromEntries(Object.entries(events).map(([key, extra]) =>
+		[key, {calendarId, start: '2027-02-02T10:00:00', duration: 'PT1H', timeZone: null, showWithoutTime: false, ...extra}]))}, 's']]);
+
+	return Object.values(created || {}).map(e => e.id)
+}
+
+test('calendar: a saved filter on the event Description filters the events (GOUI Index.ts)', async ({neuralLink, page}) => {
+	test.setTimeout(90000);
+	await login(page, credentials('admin_'));
+
+	const calendarId = await writableCalendarId(page);
+	test.skip(!calendarId, 'the administrator needs a shown calendar to write in');
+
+	const needle   = prefix + ' needle',
+		  name     = prefix + ' description filter',
+		  eventIds = await createEvents(page, calendarId, {
+			  a: {title: prefix + ' with', description: 'about the ' + needle + ' here'},
+			  b: {title: prefix + ' without', description: 'nothing'}
+		  });
+
+	try {
+		expect(eventIds.length, 'both events created').toBe(2);
+
+		const app           = await neuralLink.connectToApp('go'),
+			  viewId        = await openModule(app, 'calendar/week/2027-02-01'),
+			  filterPanelId = await component(app, {reference: 'filterPanel'}, {rootId: viewId}),
+			  filterListId  = await component(app, {reference: 'list'}, {rootId: filterPanelId}),
+			  shown         = page.locator('.go-cal.week [data-uid]').filter({hasText: prefix});
+
+		await app.callMethod(viewId, 'initialLoad.then');
+		await expect(shown).toHaveCount(2);
+
+		// Add filter → Filter: the condition field list offers Description
+		await page.locator(`#${filterPanelId} .go-menu-button`).first().click();
+		await page.getByRole('menuitem', {name: /Filter$/}).click();
+
+		const dialogId = await component(app, {className: 'GO.filter.FilterDialog'}),
+			  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId}),
+			  fieldSet = await component(app, {className: 'GO.filter.FieldSet'}, {rootId: dialogId}),
+			  comboId  = await component(app, {reference: 'condition-1'}, {rootId: fieldSet})
+				  .then(rowId => app.callMethod(rowId, 'down', [{className: 'Neo.form.field.ComboBox'}]))
+				  .then(c => c.id);
+
+		await until(async () => (await app.getComponent(saveId, ['disabled'])).disabled === false, 'Save enabled');
+		await page.locator('#' + await app.callMethod(comboId, 'getInputElId')).click();
+		const pickerList = await until(async () => (await app.getComponent(comboId, ['list.id']))['list.id'], 'the field list');
+		await page.locator(`#${pickerList} .neo-list-item`).filter({hasText: /^Description$/}).click();
+		await until(async () => (await app.getComponent(comboId, ['value'])).value, 'Description picked');
+
+		await page.locator(`#${await component(app, {goPart: 'value'}, {rootId: fieldSet})} input`).fill(needle);
+		await page.locator(`#${dialogId} input`).first().fill(name);
+		await page.locator('#' + saveId).click();
+
+		const [saved] = await until(async () => {
+			const [, [, {list}]] = await jmap(page, [['EntityFilter/query', {filter: {entity: 'CalendarEvent'}}, 'q'],
+				['EntityFilter/get', {'#ids': {resultOf: 'q', name: 'EntityFilter/query', path: '/ids'}}, 'g']]);
+			const own = list.filter(f => f.name === name);
+			return own.length && own
+		}, 'the saved filter');
+		expect(saved.filter).toEqual({operator: 'AND', conditions: [{description: ['%' + needle + '%']}]});
+
+		// checking it shows only the event with that description
+		const row = page.locator(`#${filterListId} .neo-list-item`).filter({hasText: name});
+		await row.locator('.go-check').click();
+		await expect(shown).toHaveCount(1);
+		await expect(shown.filter({hasText: prefix + ' without'})).toHaveCount(0);
+
+		await row.locator('.go-check').click();
+		await expect(shown).toHaveCount(2)
+	} finally {
+		await cleanUp(page, 'EntityFilter', 'name', prefix, {filter: {entity: 'CalendarEvent'}});
+		eventIds.length && await jmap(page, [['CalendarEvent/set', {destroy: eventIds}, 'd']])
+	}
+});
+
+test('calendar: the description of a calendar is a tooltip on its name, with a link that can be clicked', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	// before the module opens, so the sidebar lists it without waiting for the push
+	const [[, {created}]] = await jmap(page, [['Calendar/set', {create: {c: {
+			  name: prefix + ' described', color: '0E7AC4', isSubscribed: true, isVisible: true,
+			  description: 'Agenda <b>not bold</b> at https://example.com/agenda'
+		  }}}, 's']]),
+		  calendarId = created?.c?.id;
+
+	try {
+		expect(calendarId, 'calendar created').toBeTruthy();
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar'),
+			  listId = await component(app, {reference: 'calendarList'}, {rootId: viewId});
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		const nameEl  = page.locator(`[id="${listId}__${calendarId}"] [data-tooltip-html]`),
+			  tooltip = page.locator('.go-html-tooltip');
+
+		await nameEl.hover();
+		await expect(tooltip).toBeVisible();
+		// the description is text: its markup shows as typed, its address becomes a link
+		await expect(tooltip).toContainText('Agenda <b>not bold</b> at');
+		await expect(tooltip.locator('b')).toHaveCount(0);
+
+		const link = tooltip.locator('a');
+		await expect(link).toHaveAttribute('href', 'https://example.com/agenda');
+
+		// the pointer moves onto the tooltip and clicks the link: it stays and opens the address in a new tab
+		await link.hover();
+		await expect(tooltip).toBeVisible();
+
+		// no network: the new tab gets a local answer
+		await page.context().route('https://example.com/agenda', route => route.fulfill({contentType: 'text/html', body: 'agenda'}));
+		const [popup] = await Promise.all([page.context().waitForEvent('page'), link.click()]);
+		await expect(popup).toHaveURL('https://example.com/agenda');
+		await popup.close();
+
+		// a calendar without a description has no tooltip
+		const other = (await records(app, listId)).find(r => r.id !== String(calendarId) && !r.description);
+		other && await expect(page.locator(`[id="${listId}__${other.id}"] [data-tooltip-html]`)).toHaveCount(0)
+	} finally {
+		calendarId && await jmap(page, [['Calendar/set', {destroy: [calendarId]}, 'd']])
+	}
+});
+
+test('calendar: the select-all box of "Other" turns every provider on and off, and the choice is saved', async ({neuralLink, page}) => {
+	await login(page);
+
+	const {userId} = await (await page.request.get('/api/jmap.php')).json(),
+		  prefs    = async () => (await jmap(page, [['User/get', {ids: [userId], properties: ['calendarPreferences']}, 'g']]))[0][1].list[0].calendarPreferences || {},
+		  before   = await prefs(),
+		  app      = await neuralLink.connectToApp('go'),
+		  viewId   = await openModule(app, 'calendar'),
+		  listId   = await component(app, {reference: 'providerList'}, {rootId: viewId}),
+		  boxId    = await component(app, {reference: 'selectAllProviders'}, {rootId: viewId});
+
+	await app.callMethod(viewId, 'initialLoad.then');
+
+	const types   = (await records(app, listId)).map(r => r.id),
+		  checked = async () => (await app.callMethod(listId, 'getCheckedIds')).map(String).sort().join(),
+		  box     = async () => app.getComponent(boxId, ['checked', 'indeterminate']),
+		  allSaved = async on => {
+			  const p = await prefs();
+			  return types.every(type => !!p[type + 'sAreVisible'] === on)
+		  };
+
+	test.skip(types.length < 2, 'the calendar needs two providers (tasks, birthdays, holidays)');
+
+	try {
+		// one provider off: the box is half checked
+		await app.callMethod(viewId, 'selectProviders', [true]);
+		await page.locator(`[id="${listId}__${types[0]}"] .go-check`).click();
+		await until(async () => (await box()).indeterminate === true, 'the box half checked');
+
+		// a click on a half checked box checks all
+		await page.locator('#' + boxId).click();
+		await until(async () => await checked() === [...types].sort().join(), 'every provider checked');
+		await until(async () => (await box()).checked === true, 'the box checked');
+		await until(() => allSaved(true), 'every provider saved visible');
+
+		await page.locator('#' + boxId).click();
+		await until(async () => await checked() === '', 'no provider checked');
+		await until(async () => (await box()).checked === false && (await box()).indeterminate === false, 'the box empty');
+		await until(() => allSaved(false), 'every provider saved hidden')
+	} finally {
+		const restore = Object.fromEntries(types.map(type => [type + 'sAreVisible', !!before[type + 'sAreVisible']]));
+		const [[, {notUpdated}]] = await jmap(page, [['User/set', {update: {[userId]: {calendarPreferences: restore}}}, 's']]);
+		expect(notUpdated, 'preferences restored').toBeFalsy()
+	}
+});
+
+test('calendar: the select-all box of the categories filters on every category, and on none again', async ({neuralLink, page}) => {
+	test.setTimeout(90000);
+	await login(page, credentials('admin_'));
+
+	const calendarId = await writableCalendarId(page);
+	test.skip(!calendarId, 'the administrator needs a shown calendar to write in');
+
+	const [[, {created: categories}]] = await jmap(page, [['CalendarCategory/set', {create: {
+			  a: {name: prefix + ' cat a', color: 'C62828', isGlobal: true},
+			  b: {name: prefix + ' cat b', color: '2E7D32', isGlobal: true}
+		  }}, 'c']]),
+		  categoryIds = Object.values(categories || {}).map(c => c.id);
+	let eventIds = [];
+
+	try {
+		expect(categoryIds.length, 'both categories created').toBe(2);
+		eventIds = await createEvents(page, calendarId, {
+			a: {title: prefix + ' in a', categoryIds: [categories.a.id]},
+			b: {title: prefix + ' in b', categoryIds: [categories.b.id]},
+			c: {title: prefix + ' in none'}
+		});
+		expect(eventIds.length, 'the three events created').toBe(3);
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar/week/2027-02-01'),
+			  listId = await component(app, {reference: 'categoryList'}, {rootId: viewId}),
+			  boxId  = await component(app, {reference: 'selectAllCategories'}, {rootId: viewId}),
+			  box    = async () => app.getComponent(boxId, ['checked', 'indeterminate']),
+			  shown  = page.locator('.go-cal.week [data-uid]').filter({hasText: prefix});
+
+		await app.callMethod(viewId, 'initialLoad.then');
+		await expect(shown).toHaveCount(3);
+
+		// one category checked: the box is half checked
+		await page.locator(`[id="${listId}__${categoryIds[0]}"] .go-check`).click();
+		await until(async () => (await box()).indeterminate === true, 'the box half checked');
+		await expect(shown).toHaveCount(1);
+
+		// select all: every listed category, so the events in one of ours, not the one without a category
+		await page.locator('#' + boxId).click();
+		await until(async () => (await box()).checked === true, 'the box checked');
+		const all = (await records(app, listId)).map(r => r.id).sort().join();
+		await until(async () => (await app.callMethod(listId, 'getCheckedIds')).map(String).sort().join() === all, 'every category checked');
+		await expect(shown).toHaveCount(2);
+		await expect(shown.filter({hasText: prefix + ' in none'})).toHaveCount(0);
+
+		// and none again: no category filter
+		await page.locator('#' + boxId).click();
+		await until(async () => (await app.callMethod(listId, 'getCheckedIds')).length === 0, 'no category checked');
+		await expect(shown).toHaveCount(3)
+	} finally {
+		eventIds.length && await jmap(page, [['CalendarEvent/set', {destroy: eventIds}, 'd']]);
+		categoryIds.length && await jmap(page, [['CalendarCategory/set', {destroy: categoryIds}, 'c']])
+	}
+});

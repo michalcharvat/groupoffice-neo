@@ -17,23 +17,17 @@ the two series specs reload the period before checking the view (`shortcut:`) un
 
 | | rows | share |
 |---|---|---|
-| neo code present | 225 | 98 % |
-| proven (✓): an e2e asserts it through the UI, or for a logic row a unit test asserts the logic (unit ✓: 10 rows) | 43 | **19 %** |
+| neo code present | 229 | 100 % |
+| proven (✓): an e2e asserts it through the UI, or for a logic row a unit test asserts the logic (unit ✓: 10 rows) | 47 | **21 %** |
 | touched (◐): part asserted, or the test calls a method instead of the control | 65 | 28 % |
-| no test (✗) | 121 | 53 % |
+| no test (✗) | 117 | 51 % |
 
-So "surely ported" (proven by a test) is 19 %, 47 % counting the partial rows.
+So "surely ported" (proven by a test) is 21 %, 49 % counting the partial rows.
 
 ## Gaps
 
-Behaviours of 26 GOUI that neo lacks; board card `20261218-000639-calendar-neo-gaps-saved-filter-descripti`.
-
-| # | Behaviour |
-|---|---|
-| 15 | Saved-filter field "Description" |
-| 37 | Calendar description as tooltip on the name (links clickable) |
-| 55 | Select-all check box for "Other" |
-| 59 | Select-all check box for categories |
+None. The four found on 2026-12-17 (rows 15, 37, 55, 59) were added by board card
+`20261218-000639-calendar-neo-gaps-saved-filter-descripti` (2026-12-18), each with an e2e test in `calendarSidebar.spec`.
 
 Not counted: behaviour that the core coverage cards prove for every module: the core RecurrenceField (rule editing
 and its text, row 149 counts only the binding), GO.form.Dialog custom fields, the share panel (permission cards, rows
@@ -68,7 +62,7 @@ Paths: `G` = `views/goui/script/`, `N` = `views/neo/` (both under `www/go/module
 | 12 | Link cards "Upcoming appointments" / "Past appointments" in other items' details (Link filters eventsAfter / eventsBefore); neo adds a "+" to add a linked event | G`Index.ts:365` | N`linkDetailCards.mjs:13` | — | ✗ |
 | 13 | A linked event opened outside the module: GOUI shows `EventDetail` in the link window; neo has no `detailViews` entry and opens it through the route (row 4) | G`Index.ts:364` | N`Index.mjs:18` *(route, not a detail window)* | — | ✗ |
 | 14 | Saved-filter entity fields for CalendarEvent: text, title, location, calendars (write level) | G`Index.ts:307` | N`view/Main.mjs:283` | — | ✗ |
-| 15 | Saved-filter field "Description" | G`Index.ts:311` | missing (`view/Main.mjs:283` lists text, title, location, calendarId only) | — | ✗ |
+| 15 | Saved-filter field "Description" | G`Index.ts:311` | N`view/Main.mjs:301` | calendarSidebar.spec:370 (Add filter → Description contains, saved condition, checking it shows only that event) | ✓ |
 | 16 | Entity permission level names for Calendar (Read free/busy … Manage) and CalendarView (Read, Write, Manage) in share panels | G`Index.ts:281`, `:294` | N`view/shareCard.mjs:6`, `:18` | — | ✗ |
 
 ## Toolbar, period navigation and date picker
@@ -100,7 +94,7 @@ Paths: `G` = `views/goui/script/`, `N` = `views/neo/` (both under `www/go/module
 | # | Behaviour | 26 GOUI | neo | test | e2e |
 |---|---|---|---|---|---|
 | 36 | List of subscribed calendars (also free/busy only), colour check box, grouped by resource group, webcal icon | G`Index.ts:76`, `CalendarList.ts:54` | N`view/Main.mjs:221`, `:649` | calendarSidebar.spec:88 (a new calendar listed); groups, webcal icon, free/busy only not asserted | ◐ |
-| 37 | Calendar description as tooltip on the name (links clickable) | G`CalendarList.ts:92` | missing (`view/Main.mjs:654` passes no description) | — | ✗ |
+| 37 | Calendar description as tooltip on the name (links clickable) | G`CalendarList.ts:92` | N`view/Main.mjs:230` (core `data-tooltip-interactive`, `src/main/addon/HtmlTooltip.mjs`) | calendarSidebar.spec:439 (hover: text escaped, link; pointer onto it, link opens a tab) | ✓ |
 | 38 | Checking a calendar shows/hides its events; saved as per-user `isVisible` (neo: batched, 2 s after the last change) | G`CalendarList.ts:197` | N`view/Main.mjs:231`, `:715`, `:754` | calendarSidebar.spec:252 (check box click saves `isVisible`); the events shown/hidden not asserted | ◐ |
 | 39 | Visible calendars come from `isVisible` on load and after pushes | G`CalendarList.ts:182` | N`view/Main.mjs:610` | calendar.spec:278 (a visible calendar checked on load); push not tested | ◐ |
 | 40 | Select-all check box (indeterminate when some) | G`CalendarList.ts:119` | N`view/Main.mjs:199`, `:662` | — | ✗ |
@@ -123,11 +117,11 @@ Paths: `G` = `views/goui/script/`, `N` = `views/neo/` (both under `www/go/module
 | # | Behaviour | 26 GOUI | neo | test | e2e |
 |---|---|---|---|---|---|
 | 54 | "Other": Holidays, Tasks (with the tasks module), Birthdays (with addressbook and the system setting) with colour boxes; toggling saves `<type>sAreVisible` | G`ProviderList.ts:28`, `Main.ts:752` | N`view/Main.mjs:241`, `:671`, `:788` | — | ✗ |
-| 55 | Select-all check box for "Other" | G`Main.ts:161` | missing (`view/Main.mjs:240` title only) | — | ✗ |
+| 55 | Select-all check box for "Other" | G`Main.ts:161` | N`view/Main.mjs:247`, `:833` | calendarSidebar.spec:486 (half checked, all, none; preferences saved) | ✓ |
 | 56 | Categories list: global, own and those of the shown calendars, colour boxes | G`Main.ts:409`, `CategoryList.ts:39` | N`view/Main.mjs:682`, `data.mjs:41` | calendarCategories.test (filter: shown calendars + global + own; sidebar: global and shown calendars' ones) | unit ✓ |
 | 57 | Checking categories filters the events (`inCategories`) | G`Main.ts:113` | N`view/Main.mjs:796`, `:804` | calendarSidebar.spec:139 (checking the category shows only its event, unchecking shows both) | ✓ |
 | 58 | A checked category that leaves the list (its calendar hidden, deleted elsewhere) stops filtering | G`CategoryList.ts:86` | N`view/Main.mjs:688`, `:598` | calendar.spec:843 calls `setCategoryFilter` and `setCalendarVisible` instead of the check boxes | ◐ |
-| 59 | Select-all check box for categories | G`Main.ts:166` | missing (`view/Main.mjs:253` has title, add, collapse) | — | ✗ |
+| 59 | Select-all check box for categories | G`Main.ts:166` | N`view/Main.mjs:265`, `:860` | calendarSidebar.spec:532 (half checked, all: events without a category hidden, none) | ✓ |
 | 60 | "+" Create category, only with mayChangeCategories | G`Main.ts:170` | N`view/Main.mjs:254`, `:558` | calendarSidebar.spec:139 (sidebar "+", Save, listed; `isGlobal` set by `setValues`); the right not tested | ◐ |
 | 61 | Collapse button for the category list (state kept) | G`Main.ts:179` | N`view/Main.mjs:262` | — | ✗ |
 | 62 | Category ⋮ Edit / Delete (only with mayChangeCategories; enabled with the category's mayAdmin); delete confirms | G`CategoryList.ts:61` | N`view/Main.mjs:697`, `:895` | calendarSidebar.spec:139 (row ⋮ Delete, confirm, destroyed); Edit and the rights not tested | ◐ |
