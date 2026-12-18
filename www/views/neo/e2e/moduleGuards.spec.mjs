@@ -1,5 +1,4 @@
-import {attachPageSharedAppWorker} from '../node_modules/neo.mjs/test/playwright/sharedWorkerAppWorker.mjs';
-import {component, credentials, expect, login, routeTo, test, until} from './neuralLink.mjs';
+import {attachPageSharedAppWorker, component, credentials, expect, login, routeTo, test, until} from './neuralLink.mjs';
 
 // Core must not request files of sf/canvasjs, sf/rtm or sf/editorjs while they are missing. The installation has
 // them, so the App worker's fetch is wrapped before the login to hide the modules from the session

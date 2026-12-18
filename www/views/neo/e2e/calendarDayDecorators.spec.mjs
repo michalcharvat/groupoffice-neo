@@ -1,5 +1,4 @@
-import {attachPageSharedAppWorker} from '../node_modules/neo.mjs/test/playwright/sharedWorkerAppWorker.mjs';
-import {credentials, expect, test, until} from './neuralLink.mjs';
+import {attachPageSharedAppWorker, credentials, expect, test, until} from './neuralLink.mjs';
 
 // ModuleRegistry `calendarDayDecorators` (community/calendar CalendarAdapter, for sf/openweather's forecast). No core
 // module registers one, so the App worker registers a test module before the login with two decorators: one answers
