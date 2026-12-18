@@ -495,3 +495,18 @@ Checklist: `community/notes/views/neo/FEATURES.md` 72 of 79 rows ✓ (was 64), 6
 `notesFoundLater.spec`. The functions still uncovered in notes are error and no-op callbacks
 (`.catch(() => {})`, `console.error`, `showError` of a failed load) and the fallback book of the header "+" without a
 checked book (`Main.mjs:560`).
+
+## After: C11 core custom fields, permissions, groups, users (2026-12-18)
+
+Scope specs only (card instance :8034): unit run of `tests/` (2458 passing) plus e2e `customFieldsAdmin
+systemSettingsUsers groupModules coreGroups customFieldColumnsMarkdownImages customFieldPhoneSelectColors
+customFieldReadOnlySets formFieldDetails listToolbarUsers actionTableGrid splitButton moduleRights systemSettingsModules
+systemSettingsLists numberVariableFilter` and notes `notes notesDetailDialog notesGridBooks`; 54 of 59 passed (the
+failures of this card's own specs, `groupModules` and `systemSettingsUsers` "Login as", are fixed since and their
+specs pass on their own; `actionTableGrid` and `splitButton` pass on their own; `moduleRights` also fails on its own,
+a timeout of `/api/jmap.php` in `apiSession()`, noted on this card for a follow-up: the triage card 20261217-181529 is done).
+
+| card | files | lines before → after | unit | e2e | either | functions either | checklist |
+|---|---|---|---|---|---|---|---|
+| C11 core custom fields, permissions, groups, users | 34 | 4241 → 4284 | 34.6 → 46.0 % | 45.8 → 84.6 % | 56.7 → **92.7 %** | 40.6 → **88.2 %** | `docs/neo-test-coverage-c11.md` |
+
