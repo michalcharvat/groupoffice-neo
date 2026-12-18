@@ -59,17 +59,6 @@ async function dialog(app, page, className) {
 
 	await until(async () => (await app.getComponent(saveId, ['disabled'])).disabled === false, className + ' ready');
 
-	// shortcut: sf/coretemplates (when installed) adds Module / Package combos that stay empty for a new template with
-	// a preset module and refuses the save (board card 20261217-232647); its own options are set here until it is fixed
-	for (const [reference, value] of [['module-name', 'core'], ['module-package', 'core']]) {
-		const fieldId = (await app.callMethod(id, 'down', [{reference}]))?.id;
-
-		if (fieldId && !(await app.callMethod(fieldId, 'getSubmitValue'))) {
-			await app.callMethod(fieldId, 'store.add', [{id: value, name: value}]);
-			await app.setProperties(fieldId, {value})
-		}
-	}
-
 	return {id, save: page.locator('#' + saveId), field: async name => page.locator(`#${await component(app, {name}, {rootId: id})} input`).first()}
 }
 
