@@ -33,6 +33,7 @@ const ROW_MODEL = {
         {name: 'isUserGroupFor'},
         {name: '_meta'},
         {name: 'level'},
+        {name: 'fixed', type: 'Boolean'},
         {name: 'selected', type: 'Boolean'}
     ]
 };
@@ -67,10 +68,21 @@ class ShareValueField extends Field {
     }
 
     /**
+     * @summary Resets the value and its dirty baseline; the baseline keeps the fixed groups (isDirty skips them),
+     * so a later change of fixedGroups does not make an untouched value dirty.
+     * @param {Object|null} [value=null]
+     */
+    reset(value=null) {
+        super.reset(value);
+        this.originalConfig.value = this.beforeSetValue(value)
+    }
+
+    /**
+     * @summary The value without the fixed groups of the panel: their level is the server's, never sent.
      * @returns {Object|null}
      */
     getSubmitValue() {
-        return this.value
+        return withoutFixed(this.value, this.owner?.fixedGroups)
     }
 
     /**
@@ -84,17 +96,21 @@ class ShareValueField extends Field {
     }
 
     /**
-     * Levels differ from the loaded ACL (null entries count as absent)
+     * @summary Levels differ from the loaded ACL (null entries count as absent; fixed groups ignored).
      * @returns {Boolean}
      */
     get isDirty() {
-        return !Neo.isEqual(normalize(this.value), normalize(this.originalConfig.value))
+        const fixed = this.owner?.fixedGroups;
+
+        return !Neo.isEqual(normalize(withoutFixed(this.value, fixed)), normalize(withoutFixed(this.originalConfig.value, fixed)))
     }
 }
 
 Neo.setupClass(ShareValueField);
 
 /**
+ * @summary Permissions of an ACL owning entity: groups with a level, fixed rows locked.
+ *
  * Permissions of an ACL owning entity (note book, address book, …), ExtJS go.permissions.SharePanel: a grid
  * of groups and user groups with a check box (and a level column unless there is only one level), the ones in
  * the entity's ACL first (Group filter inAcl). Built from the standard components: a GO.grid.ListToolbar
@@ -107,6 +123,10 @@ Neo.setupClass(ShareValueField);
  *     {module: SharePanel, flex: 1}
  *     sharePanel.setEntity('NoteBook', id)   // id null: new entity, default ACL
  *     sharePanel.setAclId(aclId, {2: 50})     // an ACL without a JMAP entity (legacy folders)
+ *
+ * Fixed rows (`fixedGroups: {groupId: level}`): levels the server keeps whatever is sent, e.g. a project's book
+ * managers. They show their level with a lock and `fixedReason` as tooltip, cannot be changed or removed, and
+ * are never part of the submitted value.
  * @class GO.permissions.SharePanel
  * @extends Neo.container.Base
  */
@@ -136,7 +156,18 @@ class SharePanel extends Container {
          * Levels can't be changed (no manage permission; ExtJS disabled the grid)
          * @member {Boolean} readOnly_=false
          */
-        readOnly_: false
+        readOnly_: false,
+        /**
+         * Groups whose level the server fixes: {groupId: level}. Shown locked, never sent
+         * @member {Object|null} fixedGroups_=null
+         * @reactive
+         */
+        fixedGroups_: null,
+        /**
+         * Tooltip of the lock on a fixed row (why the level cannot change)
+         * @member {String} fixedReason=''
+         */
+        fixedReason: ''
     }
 
     /** Entity whose ACL is shown: {entity, id} */
@@ -185,7 +216,7 @@ class SharePanel extends Container {
             emptyText  : t('No items to display'),
             emptyIcon  : 'description',
             notifyLoadError: true,
-            mayEditCell: () => !me.readOnly,
+            mayEditCell: record => !me.readOnly && !record?.fixed,
             store      : {
                 module    : JmapStore,
                 entity    : 'Group',
@@ -204,7 +235,8 @@ class SharePanel extends Container {
                 flex     : 1,
                 hideable : false,
                 sortable : false,
-                renderer : ({record}) => groupCell(record)
+                // without a level column the lock goes with the name
+                renderer : ({record}) => groupCell(record) + (levels.length > 1 || !record?.fixed ? '' : me.lockHtml())
             }, ...levels.length > 1 ? [{
                 dataField: 'level',
                 text     : t('Level'),
@@ -219,8 +251,8 @@ class SharePanel extends Container {
                     editable    : false,
                     store       : {keyProperty: 'id', data: levels.map(o => ({id: o.value, name: o.name}))}
                 },
-                renderer : ({value}) => value ? escapeHtml(names[String(value)] ?? value) +
-                    (me.readOnly ? '' : '<i class="go-icon go-sharepanel-trigger">arrow_drop_down</i>') : ''
+                renderer : ({value, record}) => value ? escapeHtml(names[String(value)] ?? value) +
+                    (record?.fixed ? me.lockHtml() : me.readOnly ? '' : '<i class="go-icon go-sharepanel-trigger">arrow_drop_down</i>') : ''
             }] : [], {
                 type     : 'check',
                 dataField: 'selected',
@@ -293,10 +325,11 @@ class SharePanel extends Container {
     }
 
     /**
+     * @summary The value as the form sends it: without the fixed groups.
      * @returns {Object|null}
      */
     getSubmitValue() {
-        return this.value
+        return this.valueField ? this.valueField.getSubmitValue() : null
     }
 
     /**
@@ -458,26 +491,59 @@ class SharePanel extends Container {
     }
 
     /**
-     * A grid row of a group: its level in the value
+     * @summary Shows the new fixed levels in the loaded rows.
+     * @param {Object|null} value
+     * @param {Object|null} oldValue
+     */
+    afterSetFixedGroups(value, oldValue) {
+        if (oldValue !== undefined && this.grid) {
+            this.syncRows();
+            this.grid.repaintCells()
+        }
+    }
+
+    /**
+     * @summary The lock of a fixed row, with fixedReason as its tooltip.
+     * @returns {String} HTML
+     */
+    lockHtml() {
+        const reason = escapeHtml(this.fixedReason || '');
+
+        return `<i class="go-icon go-sharepanel-fixed" title="${reason}" aria-label="${reason}">lock</i>`
+    }
+
+    /**
+     * @summary Level of a group as the rows show it: the fixed level, else the value's.
+     * @param {String|Number} id group id
+     * @param {Object} [value=this.value]
+     * @returns {Number|null}
+     */
+    levelOf(id, value = this.value) {
+        return this.fixedGroups?.[id] || value?.[id] || null
+    }
+
+    /**
+     * @summary A grid row of a group: its level in the value, or its fixed level.
      * @param {Object} group
      * @returns {Object}
      */
     toRow(group) {
-        const level = this.value?.[group.id] || null;
+        const level = this.levelOf(group.id);
 
-        return {...group, level, selected: !!level}
+        return {...group, level, fixed: !!this.fixedGroups?.[group.id], selected: !!level}
     }
 
     /**
-     * Level and check box of the loaded rows from the value
+     * @summary Level, lock and check box of the loaded rows from the value.
      */
     syncRows() {
         const value = this.value || {};
 
         this.grid?.store.items.forEach(record => {
-            const level = value[record.id] || null;
+            const level = this.levelOf(record.id, value),
+                  fixed = !!this.fixedGroups?.[record.id];
 
-            (record.level !== level || record.selected !== !!level) && record.set({level, selected: !!level})
+            (record.level !== level || record.selected !== !!level || record.fixed !== fixed) && record.set({level, fixed, selected: !!level})
         })
     }
 
@@ -495,8 +561,8 @@ class SharePanel extends Container {
             return
         }
 
-        // an editor opened before the panel turned read-only
-        if (me.readOnly) {
+        // an editor opened before the panel turned read-only, or a fixed row
+        if (me.readOnly || record.fixed) {
             me.syncRows();
             return
         }
@@ -547,6 +613,19 @@ export function groupCell(record, limit = MEMBERS) {
     more > 0 && (members += fmt(t(' and {count} more'), {count: more}));
 
     return avatarCell(avatar, name, members)
+}
+
+/**
+ * @param {Object|null} acl
+ * @param {Object|null} fixed {groupId: level}
+ * @returns {Object|null} acl without the fixed groups
+ */
+function withoutFixed(acl, fixed) {
+    if (!acl || !fixed) {
+        return acl
+    }
+
+    return Object.fromEntries(Object.entries(acl).filter(([id]) => !fixed[id]))
 }
 
 /**

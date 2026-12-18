@@ -13,4 +13,12 @@
         color      : var(--fg-secondary-text);
         margin-left: auto;
     }
+
+    // fixedGroups: a level the server keeps, shown with a lock instead of the arrow
+    .go-sharepanel-fixed {
+        color      : var(--fg-secondary-text);
+        cursor     : help;
+        font-size  : 1.6rem;
+        margin-left: auto;
+    }
 }

@@ -387,9 +387,13 @@ class Dialog extends Window {
      * true, false, or a function ({currentId, entityData, dialog}) => Boolean. With a policy the
      * panel stays read-only until the ACL has loaded.
      * @param {String} [options.title] card title, default "Permissions"
+     * @param {Object|Function|null} [options.fixedGroups=null] groups whose level the server fixes ({groupId: level},
+     * shown locked and never sent: SharePanel.fixedGroups), or a function ({currentId, entityData, dialog}) => map
+     * evaluated on every form load (also a reload after an external change), before the form takes its unmodified state
+     * @param {String} [options.fixedReason=''] tooltip of a fixed row
      * @returns {Neo.component.Base} the card
      */
-    addSharePanel({entity = this.entityName, levels = null, readOnly = 'manage', title = t('Permissions')} = {}) {
+    addSharePanel({entity = this.entityName, levels = null, readOnly = 'manage', title = t('Permissions'), fixedGroups = null, fixedReason = ''} = {}) {
         let me = this;
 
         // the 'manage' policy reads it: a dialog that lists its properties would load none
@@ -398,7 +402,15 @@ class Dialog extends Window {
 
         const card = me.addCard({
             header: {text: title},
-            items : [{module: SharePanel, reference: 'sharePanel', levels, readOnly: readOnly !== false, flex: 1}]
+            items : [{module: SharePanel, reference: 'sharePanel', levels, readOnly: readOnly !== false, flex: 1, fixedReason,
+                fixedGroups: typeof fixedGroups === 'function' ? null : fixedGroups}]
+        });
+
+        // before applyData(): the rows are locked from the start and the unmodified state is taken without them
+        typeof fixedGroups === 'function' && me.form.on('beforeload', ({data}) => {
+            const panel = me.getReference('sharePanel');
+
+            panel && (panel.fixedGroups = fixedGroups({currentId: me.form.currentId ?? null, entityData: data, dialog: me}) || null)
         });
 
         me.on('formReady', async ({currentId}) => {
