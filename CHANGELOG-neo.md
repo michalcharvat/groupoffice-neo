@@ -1,3 +1,5 @@
+- Core: in the new web client a saved filter or input field you add, edit or delete shows in the Filters panel at once, also when live updates are slow or off
+- Fixed: in the new web client a dialog with radio buttons (a saved filter's "How many condition should match?", the calendar event dialog) shows its error, e.g. "Add at least one condition.", in the button bar again instead of below the radio buttons
 - Core: in the new web client deleting or editing an item fails far less often with "Someone else changed this data meanwhile" when others change other items of the same kind at the same moment: the change is sent again up to three times (often comments: a deleted comment stayed in the Comments card)
 - Core: in the new web client an e-mail template without a body can be saved again, also when it is added or pasted from a copy; the save failed with "body: Invalid value" and the dialog stayed open
 - Core: in the new web client the menu of a module tab stays open after a right click; it could close again at once when the row of tabs had just scrolled (many open modules)

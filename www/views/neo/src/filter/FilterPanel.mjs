@@ -81,7 +81,7 @@ class FilterPanel extends Container {
                 text    : t('Delete'),
                 icon    : 'delete',
                 disabled: record.permissionLevel < LEVEL_MANAGE,
-                handler : () => me.deleteFilter(record)
+                handler : () => me.deleteFilter(record, 'fixed')
             }],
             store: {
                 module    : JmapStore,
@@ -222,7 +222,7 @@ class FilterPanel extends Container {
                         text    : t('Delete'),
                         icon    : 'delete',
                         disabled: record.permissionLevel < LEVEL_MANAGE,
-                        handler : () => me.deleteFilter(record)
+                        handler : () => me.deleteFilter(record, 'variable')
                     }]
                 }]
             })
@@ -274,8 +274,21 @@ class FilterPanel extends Container {
             windowId: me.windowId,
             entity  : me.entity,
             filters : await me.getDefinitions(),
-            record
+            record,
+            listeners: {saved: () => me.reloadFilters('variable')}
         })
+    }
+
+    /**
+     * @summary Loads the saved filters or the input fields again after an own save or delete: a list takes a create or
+     * a destroy only from the server's push, which may come late or not at all (GO's EntityStore updates from its own set).
+     * @param {String} type EntityFilter type: 'fixed' or 'variable'
+     * @protected
+     */
+    reloadFilters(type) {
+        if (this.isDestroyed) return;
+
+        (type === 'variable' ? this.variableStore : this.getReference('list').store).load().catch(() => {})
     }
 
     /**
@@ -313,11 +326,17 @@ class FilterPanel extends Container {
             windowId: me.windowId,
             entity  : me.entity,
             filters : me.filters,
-            record
+            record,
+            listeners: {saved: () => me.reloadFilters('fixed')}
         })
     }
 
-    async deleteFilter(record) {
+    /**
+     * @summary Asks, then destroys a saved filter or an input field and loads its list again.
+     * @param {Object} record EntityFilter
+     * @param {String} type 'fixed' or 'variable'
+     */
+    async deleteFilter(record, type) {
         let me = this;
 
         const confirmed = await ConfirmDialog.ask({
@@ -328,7 +347,8 @@ class FilterPanel extends Container {
 
         if (confirmed) {
             try {
-                await client.set('EntityFilter', {destroy: [record.id]})
+                await client.set('EntityFilter', {destroy: [record.id]});
+                me.reloadFilters(type)
             } catch (e) {
                 notifyError(me, e)
             }

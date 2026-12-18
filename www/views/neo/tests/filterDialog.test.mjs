@@ -167,6 +167,18 @@ describe('filter dialog', () => {
                 'At least one: Age: > 3; (All: Name: %a%)');
             fs.destroy()
         });
+
+        it("the FieldSet's RadioGroup does not take the dialog's `error` reference", async () => {
+            // FilterDialog showError() writes to getReference('error'): the button bar's, not the radio group's
+            const {default: Container} = await import('../node_modules/neo.mjs/src/container/Base.mjs'),
+                  dialog = Neo.create(Container, {items: [
+                      {module: FieldSet, filters: FILTERS},
+                      {ntype: 'component', reference: 'error', cls: ['go-form-error']}
+                  ]});
+
+            assert.deepEqual(dialog.getReference('error').cls, ['go-form-error']);
+            dialog.destroy()
+        });
     });
 
     describe('entity filter', () => {
