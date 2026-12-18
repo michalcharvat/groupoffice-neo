@@ -30,7 +30,7 @@ describe('site: node ids, slugs', () => {
     });
 });
 
-describe('GO.site.view.SiteTree toNode()', () => {
+describe('GO.legacy.site.view.SiteTree toNode()', () => {
     const toNode = data => SiteTree.prototype.toNode.call({toNode: d => SiteTree.prototype.toNode.call({toNode}, d)}, data);
 
     it('gives folders a folder icon, items their type icon, and refuses drops on a site', () => {
@@ -60,7 +60,7 @@ describe('GO.site.view.SiteTree toNode()', () => {
     });
 });
 
-describe('GO.site.view.SiteTree onTreeDrop()', () => {
+describe('GO.legacy.site.view.SiteTree onTreeDrop()', () => {
     const legacy = client.legacy;
     let calls, fired;
 
@@ -130,7 +130,7 @@ describe('GO.site.view.SiteTree onTreeDrop()', () => {
     });
 });
 
-describe('GO.site.view.Main nodeMenu()', () => {
+describe('GO.legacy.site.view.Main nodeMenu()', () => {
     const texts = (levels, n) => SiteMain.prototype.nodeMenu.call({
         mayChange: (siteId, level = 30) => (levels[siteId] ?? 0) >= level
     }, n).map(item => item.text);
@@ -147,7 +147,7 @@ describe('GO.site.view.Main nodeMenu()', () => {
     });
 });
 
-describe('GO.site.view.MenuItemDialog save()', () => {
+describe('GO.legacy.site.view.MenuItemDialog save()', () => {
     const legacy = client.legacy;
     let calls;
 

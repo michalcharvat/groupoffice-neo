@@ -12,7 +12,7 @@ test('smime: public certificates from the e-mail menu', async ({neuralLink, page
 	await page.locator('#' + moreId).click();
 	await page.locator('.neo-menu-list:visible').getByText('Public SMIME certificates').click();
 
-	const dialogId = await component(app, {className: 'GO.smime.PublicCertsDialog'}),
+	const dialogId = await component(app, {className: 'GO.legacy.smime.PublicCertsDialog'}),
 		  tableId  = await component(app, {className: 'GO.list.ActionTable'}, {rootId: dialogId});
 
 	await expect(page.locator('#' + dialogId)).toBeVisible();
@@ -20,7 +20,7 @@ test('smime: public certificates from the e-mail menu', async ({neuralLink, page
 
 	await app.callMethod(dialogId, 'importCertificate');
 
-	const importId = await component(app, {className: 'GO.smime.ImportDialog'});
+	const importId = await component(app, {className: 'GO.legacy.smime.ImportDialog'});
 
 	await expect(page.locator('#' + importId)).toBeVisible();
 	await page.locator('#' + dialogId).screenshot({path: test.info().outputPath('public-certs.png')});

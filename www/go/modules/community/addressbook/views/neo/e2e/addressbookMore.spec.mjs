@@ -159,7 +159,7 @@ test('addressbook entry points: header "+" → Contact, header search, the birth
 	// row 65: the start page's Upcoming birthdays: name, age; a click opens the contact
 	const startId = await openModule(app, 'summary'),
 		  portletIds = await until(async () => {
-			  const list = (await app.queryComponent({className: 'GO.summary.Portlet'}, ['portlet.id', 'mounted'])).filter(c => c.properties.mounted);
+			  const list = (await app.queryComponent({className: 'GO.legacy.summary.Portlet'}, ['portlet.id', 'mounted'])).filter(c => c.properties.mounted);
 			  return list.length && list.map(c => c.properties['portlet.id'])
 		  }, 'the start page portlets');
 	let addedPortletId = null;
@@ -168,7 +168,7 @@ test('addressbook entry points: header "+" → Contact, header search, the birth
 		if (!portletIds.includes('portlet-birthdays')) {
 			await page.locator('#' + await component(app, {reference: 'addButton'}, {rootId: startId})).click();
 			await page.locator('.neo-menu-list:visible').getByText('Upcoming birthdays', {exact: true}).click();
-			addedPortletId = await until(async () => (await app.queryComponent({className: 'GO.summary.Portlet'}, ['portlet.id', 'mounted']))
+			addedPortletId = await until(async () => (await app.queryComponent({className: 'GO.legacy.summary.Portlet'}, ['portlet.id', 'mounted']))
 				.find(c => c.properties.mounted && c.properties['portlet.id'] === 'portlet-birthdays')?.id, 'the added birthdays portlet')
 		}
 		// the portlet's list has the contact with its age

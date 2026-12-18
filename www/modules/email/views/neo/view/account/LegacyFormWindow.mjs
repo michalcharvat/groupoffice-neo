@@ -12,7 +12,7 @@ import {t as coreT} from '../../../../../../views/neo/src/Translate.mjs';
  */
 class LegacyFormWindow extends Dialog {
     static config = {
-        className : 'GO.email.account.LegacyFormWindow',
+        className : 'GO.legacy.email.account.LegacyFormWindow',
         entityName: null
     }
 

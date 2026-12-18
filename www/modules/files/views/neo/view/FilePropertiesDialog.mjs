@@ -27,7 +27,7 @@ const DEFAULT_HANDLER = 'default';
  */
 class FilePropertiesDialog extends TabbedFormDialog {
     static config = {
-        className    : 'GO.files.view.FilePropertiesDialog',
+        className    : 'GO.legacy.files.view.FilePropertiesDialog',
         cls          : ['go-files-properties'],
         title        : t('Properties'),
         wrapperStyle : {height: '75vh', width: '600px'},

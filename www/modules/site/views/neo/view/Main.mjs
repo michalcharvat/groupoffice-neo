@@ -25,7 +25,7 @@ const t = translator('legacy', 'site');
  */
 class Main extends ModulePanel {
     static config = {
-        className: 'GO.site.view.Main',
+        className: 'GO.legacy.site.view.Main',
         baseCls  : ['go-module-panel', 'go-mobile-cards', 'go-site', 'neo-container'],
         stateName: 'site',
         /**

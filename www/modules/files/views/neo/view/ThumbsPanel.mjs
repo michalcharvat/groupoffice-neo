@@ -13,16 +13,16 @@ const t = translator('legacy', 'files');
  * @summary Selection of the thumbnails (ExtJS DataView multiSelect): a click selects only that tile, ctrl/⌘ + click
  * toggles one, shift + click selects the range from the tile clicked last. `selectionChange` carries every selected
  * record, as GO.grid.RowSelectionModel's does.
- * @class GO.files.view.ThumbsSelectionModel
+ * @class GO.legacy.files.view.ThumbsSelectionModel
  * @extends GO.list.ListModel
  */
 class ThumbsSelectionModel extends ListModel {
     static config = {
         /**
-         * @member {String} className='GO.files.view.ThumbsSelectionModel'
+         * @member {String} className='GO.legacy.files.view.ThumbsSelectionModel'
          * @protected
          */
-        className   : 'GO.files.view.ThumbsSelectionModel',
+        className   : 'GO.legacy.files.view.ThumbsSelectionModel',
         singleSelect: false
     }
 
@@ -118,16 +118,16 @@ function isContentExpired(value) {
  *
  *     {module: ThumbsPanel, reference: 'thumbs', store: grid.store, hidden: true}
  *
- * @class GO.files.view.ThumbsPanel
+ * @class GO.legacy.files.view.ThumbsPanel
  * @extends GO.list.TextList
  */
 class ThumbsPanel extends TextList {
     static config = {
         /**
-         * @member {String} className='GO.files.view.ThumbsPanel'
+         * @member {String} className='GO.legacy.files.view.ThumbsPanel'
          * @protected
          */
-        className: 'GO.files.view.ThumbsPanel',
+        className: 'GO.legacy.files.view.ThumbsPanel',
         /**
          * @member {String[]} cls=['go-files-thumbs']
          */

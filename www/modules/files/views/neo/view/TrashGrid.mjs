@@ -12,16 +12,16 @@ const t = translator('legacy', 'files');
  *
  *     {module: TrashGrid, reference: 'trashGrid', flex: 1, hidden: true}
  *
- * @class GO.files.view.TrashGrid
+ * @class GO.legacy.files.view.TrashGrid
  * @extends GO.grid.GridPanel
  */
 class TrashGrid extends GridPanel {
     static config = {
         /**
-         * @member {String} className='GO.files.view.TrashGrid'
+         * @member {String} className='GO.legacy.files.view.TrashGrid'
          * @protected
          */
-        className: 'GO.files.view.TrashGrid',
+        className: 'GO.legacy.files.view.TrashGrid',
         stateId  : 'files-trash-grid',
         columns  : [{
             // fixed widths: the grid is created hidden, a flex column would get none

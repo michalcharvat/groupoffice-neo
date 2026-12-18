@@ -6,23 +6,23 @@ import {t}    from '../util.mjs';
  * @summary Pick several e-mail accounts as chips (classic: core go.form.Chips over a GO.data.JsonStore of
  * email/account/store, displayField "email", e.g. sf/dmarcreport "Monitor accounts"), value = account ids.
  *
- * The multi-value counterpart of GO.email.form.SelectAccount: the ▾ menu lists the accounts of email/account/store
+ * The multi-value counterpart of GO.legacy.email.form.SelectAccount: the ▾ menu lists the accounts of email/account/store
  * matching the typed text (its `query`), by e-mail address (else the user name). Pass the store's filters in
  * `baseParams`, as for SelectAccount. A stored id the user cannot see any more stays in the value and shows "#id".
  *
  *     {module: AccountChips, name: 'settings.emailAccountIds', labelText: t('Monitor accounts')}
  *     {module: AccountChips, baseParams: {permissionLevel: LEVEL_WRITE}}
  *
- * @class GO.email.form.AccountChips
+ * @class GO.legacy.email.form.AccountChips
  * @extends GO.form.Chips
  */
 class AccountChips extends Chips {
     static config = {
         /**
-         * @member {String} className='GO.email.form.AccountChips'
+         * @member {String} className='GO.legacy.email.form.AccountChips'
          * @protected
          */
-        className    : 'GO.email.form.AccountChips',
+        className    : 'GO.legacy.email.form.AccountChips',
         name         : 'accountIds',
         labelText    : t('E-mail accounts'),
         labelPosition: 'inline',

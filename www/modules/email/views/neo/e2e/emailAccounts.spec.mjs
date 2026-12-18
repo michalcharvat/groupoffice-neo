@@ -50,12 +50,12 @@ test('email accounts: add an account in the dialog, its alias, then delete it fr
 	// the west toolbar's Accounts button → the list → Add
 	await page.locator(`#${viewId} .neo-button`).filter({has: page.locator('.go-icon', {hasText: 'manage_accounts'})}).first().click();
 
-	const listId = await component(app, {className: 'GO.email.account.AccountsDialog'}),
+	const listId = await component(app, {className: 'GO.legacy.email.account.AccountsDialog'}),
 		  list   = page.locator('#' + listId);
 
 	await page.locator('#' + await component(app, {reference: 'addButton'}, {rootId: listId})).click();
 
-	const dialogId = await component(app, {className: 'GO.email.account.AccountDialog'}),
+	const dialogId = await component(app, {className: 'GO.legacy.email.account.AccountDialog'}),
 		  dialog   = page.locator('#' + dialogId),
 		  fill     = async (name, value) => (await input(page, app, dialogId, name)).fill(value);
 
@@ -97,18 +97,18 @@ test('email accounts: add an account in the dialog, its alias, then delete it fr
 
 	await page.locator(`#${aliases} .neo-button`, {hasText: 'Add'}).click();
 
-	const aliasId = await component(app, {className: 'GO.email.account.AliasDialog'});
+	const aliasId = await component(app, {className: 'GO.legacy.email.account.AliasDialog'});
 
 	await (await input(page, app, aliasId, 'name')).fill(prefix + ' alias');
 	await (await input(page, app, aliasId, 'email')).fill(`alias-${email}`);
 	await page.locator(`#${aliasId} .go-dialog-buttons .neo-button`, {hasText: 'Save'}).click();
-	await closed(app, 'GO.email.account.AliasDialog');
+	await closed(app, 'GO.legacy.email.account.AliasDialog');
 	await expect(page.locator('#' + aliases).getByText(`alias-${email}`)).toBeVisible();
 	expect((await legacy(browser, page, 'email/alias/store', {account_id: accountId})).results.map(a => a.email)).toContain(`alias-${email}`);
 
 	// close the dialog: the list shows the account; its row Delete asks first
 	await dialog.locator('.go-dialog-buttons .neo-button', {hasText: 'Close'}).or(dialog.locator('.go-dialog-buttons .neo-button', {hasText: 'Cancel'})).first().click();
-	await closed(app, 'GO.email.account.AccountDialog');
+	await closed(app, 'GO.legacy.email.account.AccountDialog');
 
 	// the grid keeps rendered rows hidden for reuse: only the shown ones count
 	const rowLocator = list.locator('.neo-grid-row', {hasText: email}).filter({visible: true});

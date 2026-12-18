@@ -14,7 +14,7 @@ const t = translator('legacy', 'zpushadmin');
  */
 class DeviceDialog extends TabbedFormDialog {
     static config = {
-        className        : 'GO.zpushadmin.view.DeviceDialog',
+        className        : 'GO.legacy.zpushadmin.view.DeviceDialog',
         title            : t('Device'),
         wrapperStyle     : {height: 'auto', width: 'min(520px, 100vw)'},
         formControllerUrl: 'zpushadmin/device'

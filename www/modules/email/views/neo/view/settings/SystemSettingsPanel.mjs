@@ -10,7 +10,7 @@ import TemplatesGrid from '../template/TemplatesGrid.mjs';
  */
 class SystemSettingsPanel extends Container {
     static config = {
-        className: 'GO.email.settings.SystemSettingsPanel',
+        className: 'GO.legacy.email.settings.SystemSettingsPanel',
         baseCls  : ['go-email-system-settings', 'neo-container'],
         layout   : {ntype: 'vbox', align: 'stretch'},
         items    : [{

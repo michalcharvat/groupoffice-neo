@@ -215,7 +215,7 @@ test('addressbook grid: drag contacts onto a book (move) and a group (add); Send
 	await (await ab.gridRow('Nora ' + prefix)).click({modifiers: ['ControlOrMeta']});
 	await (await ab.gridRow('Nora ' + prefix)).click({button: 'right'});
 	await ab.menuItem('Send e-mail').click();
-	const composerId = await component(app, {className: 'GO.email.composer.ComposerWindow'});
+	const composerId = await component(app, {className: 'GO.legacy.email.composer.ComposerWindow'});
 	await expect(page.locator('#' + composerId)).toContainText('Mira ' + prefix);
 	await expect(page.locator('#' + composerId)).toContainText('Nora ' + prefix);
 	await app.callMethod(composerId, 'close');

@@ -20,20 +20,20 @@ const RELOAD_INTERVAL = 15 * 60 * 1000;
 const timeOf = record => record.showWithoutTime ? '-' : String(record.start || '').slice(11, 16);
 
 /**
- * @summary "Appointments" portlet (GO.summary.CalendarPortlet, an Ext.grid.GridPanel): the events of today and tomorrow
+ * @summary "Appointments" portlet (`www/modules/summary/CalendarPortlet.js`, an Ext.grid.GridPanel): the events of today and tomorrow
  * in the calendars chosen with "Settings" (su_visible_calendars; summary/calendar/portletGrid expands recurring
  * events), grouped by day ("Today (2 items)"), time, name and calendar, no header row. A click opens the event.
  *
- * @class GO.summary.CalendarPortlet
+ * @class GO.legacy.summary.CalendarPortlet
  * @extends GO.grid.GridPanel
  */
 class CalendarPortlet extends GridPanel {
     static config = {
         /**
-         * @member {String} className='GO.summary.CalendarPortlet'
+         * @member {String} className='GO.legacy.summary.CalendarPortlet'
          * @protected
          */
-        className: 'GO.summary.CalendarPortlet',
+        className: 'GO.legacy.summary.CalendarPortlet',
         autoExpandColumn: 'title',
         columns: [{
             dataField: 'start',

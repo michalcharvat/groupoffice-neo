@@ -2,21 +2,22 @@
 /**
  * Puts the package in the class names of neo module classes: a module in go/modules/<package>/<module> defines its
  * classes as GO.<package>.<module>.*, so modules of different packages can never define the same className (neo's
- * Neo.setupClass() silently returns the class that loaded first). Core classes (www/views/neo) and legacy modules
- * (www/modules, no package) keep their names. Rule and usage: docs/neo-code-style.md.
+ * Neo.setupClass() silently returns the class that loaded first). A legacy module (www/modules/<module>, no package)
+ * is package 'legacy': GO.legacy.<module>.*. Core classes (www/views/neo) keep their names. Rule and usage: docs/neo-code-style.md.
  *
  *   node buildScripts/renameModuleNamespaces.mjs [--dry-run] <root>...
  *
  * A root is a repository checkout: the GroupOffice repo, or an amd/sf module repo (both may be given in one run, so
  * references between them are rewritten too). Package and module come from the module's Module.php namespace
- * (go\modules\<package>\<module>), never from a folder name, so a module repo checked out anywhere works.
+ * (go\modules\<package>\<module>), never from a folder name, so a module repo checked out anywhere works; a legacy
+ * module (www/modules/<module>, no such namespace) is package 'legacy'.
  *
  * The map holds every class a module defines (`static config = {className: ...}` in its views/neo) under another
  * namespace: GO.<x>.<rest> -> GO.<package>.<module>.<rest> (amd/tasks defines GO.amdtasks.*, which becomes
  * GO.amd.tasks.*). Exact class names are replaced, never a bare namespace prefix: core defines GO.comments.* and
  * GO.dev.* classes of its own. The script then
- *  - rewrites every reference to those names in the .mjs and .md files of all roots (CHANGELOG files keep their
- *    history), also in specs, docs and neural-link lookups;
+ *  - rewrites every reference to those names in the .mjs, .md and .scss files of all roots (CHANGELOG files keep
+ *    their history), also in specs, docs, sheet comments and neural-link lookups;
  *  - moves each class's theme sheet (resources/scss/<folder>/apps/go/<path>.scss, the path neo derives from the
  *    className) and the partials of a folder all of whose sheets move, and fixes the relative @use/@import paths.
  *
@@ -72,22 +73,30 @@ export function definedClassNames(source) {
 
 /**
  * @summary Package and module of a module's views/neo folder, from the go\modules\<package>\<module> namespace of
- * its Module.php; null for a legacy module or a folder that is no module.
+ * its Module.php; package 'legacy' for www/modules/<module>; null for a folder that is no module.
  * @param {String} neoDir
  * @returns {{pkg: String, mod: String}|null}
  */
 export function moduleOf(neoDir) {
-    const php   = path.join(neoDir, '..', '..', 'Module.php'),
-          match = fs.existsSync(php) && fs.readFileSync(php, 'utf8').match(/^namespace\s+go\\modules\\(\w+)\\(\w+)\s*;/m);
+    const moduleDir = path.resolve(neoDir, '..', '..'),
+          php   = path.join(moduleDir, 'Module.php'),
+          match = fs.existsSync(php) && fs.readFileSync(php, 'utf8').match(/^\s*namespace\s+go\\modules\\(\w+)\\(\w+)\s*;/m),
+          parent = path.dirname(moduleDir);
 
-    return match ? {pkg: match[1], mod: match[2]} : null
+    if (match) {
+        return {pkg: match[1], mod: match[2]}
+    }
+
+    // a legacy module, www/modules/<module>: package 'legacy', as the ModuleRegistry calls it
+    return path.basename(parent) === 'modules' && path.basename(path.dirname(parent)) !== 'go'
+        ? {pkg: 'legacy', mod: path.basename(moduleDir)} : null
 }
 
 /**
  * @summary The class definitions of the given roots.
  * @param {String[]} roots
  * @returns {{files: String[], definitions: {className: String, file: String, module: Object|null}[]}}
- *   `module` is {pkg, mod, dir} for a class of a packaged module, null for core and legacy classes.
+ *   `module` is {pkg, mod, dir} for a class of a module (legacy ones too), null for core classes.
  */
 export function scan(roots) {
     const files = roots.flatMap(root => walk(path.resolve(root))),
@@ -157,7 +166,7 @@ export function themePath(className) {
 export function plan(roots) {
     const {files, definitions, moduleOfFile} = scan(roots),
           defined    = new Set(definitions.map(d => d.className)),
-          // names core or legacy code defines: never renamed outside the module that defines them too
+          // names core code defines: never renamed outside the module that defines them too
           reserved   = new Set(definitions.filter(d => !d.module).map(d => d.className)),
           candidates = new Map(), // old -> Set of new
           perModule  = new Map(),
@@ -387,13 +396,13 @@ export function run(roots, {dryRun = false, log = console.log} = {}) {
     });
 
     for (const file of files) {
-        if (!/\.(mjs|md)$/.test(file) || /^CHANGELOG/i.test(path.basename(file))) {
+        if (!/\.(mjs|md|scss)$/.test(file) || /^CHANGELOG/i.test(path.basename(file))) {
             continue
         }
 
         const own    = moduleOfFile(file),
               ownMap = new Map([...(own && ownStale.get(own.dir) || []), ...(own && perModule.get(own.dir) || [])]),
-              // core and legacy names map to themselves: a namespace key ('GO.x.model.') must not rename them
+              // core names map to themselves: a namespace key ('GO.x.model.') must not rename them
               map    = new Map([...[...reserved].map(name => [name, name]), ...renames, ...ownMap]),
               source = fs.readFileSync(file, 'utf8');
 
@@ -418,12 +427,13 @@ export function run(roots, {dryRun = false, log = console.log} = {}) {
     });
 
     for (const {file, target, source, result} of results) {
+
         if (!dryRun && (result !== source || target !== file)) {
             fs.mkdirSync(path.dirname(target), {recursive: true});
             fs.writeFileSync(target, result)
         }
 
-        result !== source && target === file && changed.push(file)
+        result !== source && target === file && !changed.includes(file) && changed.push(file)
     }
 
     dryRun || moves.forEach((to, from) => [...moves.values()].includes(from) || fs.unlinkSync(from));

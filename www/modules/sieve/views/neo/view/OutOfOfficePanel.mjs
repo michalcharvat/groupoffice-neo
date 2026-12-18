@@ -3,11 +3,11 @@ import {outOfOfficeItems} from './outOfOffice.mjs';
 
 /**
  * The fields of the "Out of office" card of the account dialog (ExtJS
- * GO.sieve.OutOfOfficePanel); loading and saving: see outOfOffice.mjs
+ * `www/modules/sieve/OutOfOfficePanel.js`); loading and saving: see outOfOffice.mjs
  */
 class OutOfOfficePanel extends Container {
     static config = {
-        className: 'GO.sieve.OutOfOfficePanel',
+        className: 'GO.legacy.sieve.OutOfOfficePanel',
         cls      : ['go-sieve-ooo-panel'],
         layout   : {ntype: 'vbox', align: 'stretch'}
     }

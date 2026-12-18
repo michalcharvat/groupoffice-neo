@@ -30,8 +30,9 @@ Point to related symbols or examples with `@see`.
 
 A module in `go/modules/<package>/<module>` names every class `GO.<package>.<module>.*`: `GO.community.notes.view.Main`,
 `GO.amd.tasks.view.Main`, `GO.sf.invoices.view.Main`. The package is the folder under `go/modules/` (community,
-business, nuw, amd, sf, …). Core classes (`www/views/neo/src`, `apps`: `GO.form.*`, `GO.grid.*`, `GO.Window`) and
-legacy modules in `www/modules/<module>` (no package) keep `GO.<name>.*`.
+business, nuw, amd, sf, …). A legacy module in `www/modules/<module>` is package `legacy`, as the ModuleRegistry
+calls it: `GO.legacy.email.view.Main`. Core classes (`www/views/neo/src`, `apps`: `GO.form.*`, `GO.grid.*`,
+`GO.Window`) keep their names.
 Why: `Neo.setupClass()` silently returns the class already defined under a className, so when amd/projects and
 sf/projects both defined the same `GO.projects.view.*` classes, `#projects` opened whichever main view loaded first.
 
@@ -39,7 +40,7 @@ A class's theme sheet follows its className (neo's `getThemeNamespace()`: `GO.co
 `resources/scss/src/apps/go/community/calendar/WeekView.scss`; a `view` right after `GO` is dropped).
 
 `www/views/neo/tests/moduleNamespaces.test.mjs` guards the rule: every className defined in a packaged module's
-`views/neo` starts with `GO.<package>.<module>.`, and no className is defined twice (core and modules; with
+`views/neo` starts with `GO.<package>.<module>.` (`GO.legacy.<module>.` in `www/modules`), and no className is defined twice (core and modules; with
 `NEO_E2E_MODULES` set, the amd/sf checkouts too).
 
 `www/views/neo/buildScripts/renameModuleNamespaces.mjs` renames a branch that still has old names:
@@ -50,13 +51,13 @@ node www/views/neo/buildScripts/renameModuleNamespaces.mjs --dry-run . ../groupo
 node www/views/neo/buildScripts/renameModuleNamespaces.mjs . ../groupoffice26-neo-amd ../groupoffice26-neo-sf
 ```
 
-- Package and module come from the module's `Module.php` namespace (`go\modules\<package>\<module>`); a folder
-  without one (legacy) is left alone.
+- Package and module come from the module's `Module.php` namespace (`go\modules\<package>\<module>`); a module in
+  `www/modules/<module>` (no such namespace) is package `legacy`.
 - It maps the classes a module defines, not its folder name: amd/tasks' `GO.amdtasks.*` becomes `GO.amd.tasks.*`.
   Only exact class names are replaced (core has `GO.comments.*` and `GO.dev.*` classes of its own); a dynamic
   `className: 'GO.x.model.' + name` is a namespace and renames the names below it.
-- It rewrites the `.mjs` and `.md` files of every root (specs, docs, neural-link lookups; not `CHANGELOG*`), moves
-  the theme sheets (and the partials of a folder whose sheets all move) and fixes their relative `@use` paths.
+- It rewrites the `.mjs`, `.md` and `.scss` files of every root (specs, docs, sheet comments, neural-link lookups;
+  not `CHANGELOG*`), moves the theme sheets (and the partials of a folder whose sheets all move) and fixes their relative `@use` paths.
 - Inside a module, a computed lookup `'GO.x.view.' + name` becomes `'GO.<package>.<module>.view.' + name` when
   every class of the module below it gets that namespace.
 - Idempotent: a second run changes nothing. After the rename, a stale `GO.<module>.<rest>` of a renamed class (a

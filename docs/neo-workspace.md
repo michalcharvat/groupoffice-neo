@@ -873,7 +873,7 @@ Owner decisions:
 - **Opt-out for modules that are not safe twice**: `singleInstance: true` in the module's
   `ModuleRegistry` entry. Now: calendar (`CalendarItem.ui` and `clipboard` are module-wide, the item
   dialogs and errors go through the last created view; calendar visibility is shared live), email
-  (`MessagePanel.getHost()` falls back to the first `GO.email.view.Main` of the window), summary (the start page's
+  (`MessagePanel.getHost()` falls back to the first `GO.legacy.email.view.Main` of the window), summary (the start page's
   portlet layout is one state). They are fixed module by module later.
 
 Identity (Codex review of the design):

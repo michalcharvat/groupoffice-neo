@@ -1,7 +1,7 @@
 @use "../../../../../go/go";
 @use "cal" as *;
 
-// GO.calendar.MonthView (also the base of SplitView)
+// GO.community.calendar.MonthView (also the base of SplitView)
 .go-cal.month {
     display       : flex;
     flex-direction: column;
@@ -168,7 +168,7 @@
 }
 
 // compact (phones, MonthView.compact): short week rows, a dot per item, the selected day ringed; the selected day's
-// agenda (GO.calendar.DayList .go-cal-month-agenda) below
+// agenda (GO.community.calendar.DayList .go-cal-month-agenda) below
 .go-cal.month.compact {
     // over the vbox's inline flex and .go-cal's full height: the agenda takes the rest
     flex  : none !important;

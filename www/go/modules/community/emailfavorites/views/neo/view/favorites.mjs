@@ -64,7 +64,7 @@ async function fetchUnseen(favorites) {
 
 /**
  * emailTreeSections nodes(): the favourites, sorted by name, with the unread count of their folder
- * @param {GO.email.AccountTree} tree
+ * @param {GO.legacy.email.AccountTree} tree
  * @returns {Promise<Object[]>}
  */
 export async function nodes(tree) {
@@ -96,7 +96,7 @@ export async function nodes(tree) {
 }
 
 /**
- * @param {Object} emailMain GO.email.view.Main
+ * @param {Object} emailMain GO.legacy.email.view.Main
  * @returns {Object|null} its AccountTree
  */
 const treeOf = emailMain => !emailMain.isDestroyed && emailMain.getReference('tree') || null;

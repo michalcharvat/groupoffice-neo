@@ -18,7 +18,7 @@ import {t}           from '../api.mjs';
  */
 class PublicCertsDialog extends Window {
     static config = {
-        className   : 'GO.smime.PublicCertsDialog',
+        className   : 'GO.legacy.smime.PublicCertsDialog',
         cls         : ['go-smime-public-certs'],
         modal       : true,
         resizable   : true,

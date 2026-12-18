@@ -7,13 +7,13 @@ it has no GOUI client.
 | 6.8 / 26 ExtJS | neo (`views/neo`) | Used by (neo) |
 |---|---|---|
 | `scripts.txt`, `EmailClient.js` (`GO.moduleManager.addModule`) | `Index.mjs` (`ModuleRegistry.register`) | |
-| `EmailClient.js` | `view/Main.mjs` `GO.email.view.Main` (`GO.modules.ModulePanel`) | route `#email` |
-| `MessagesGrid.js` | `view/MessagesGrid.mjs` `GO.email.view.MessagesGrid` (`GO.grid.GridPanel`), `data/MessageStore.mjs` | Main center |
-| `AccountsTree.js` | `view/AccountTree.mjs` `GO.email.AccountTree` | Main west |
+| `EmailClient.js` | `view/Main.mjs` `GO.legacy.email.view.Main` (`GO.modules.ModulePanel`) | route `#email` |
+| `MessagesGrid.js` | `view/MessagesGrid.mjs` `GO.legacy.email.view.MessagesGrid` (`GO.grid.GridPanel`), `data/MessageStore.mjs` | Main center |
+| `AccountsTree.js` | `view/AccountTree.mjs` `GO.legacy.email.AccountTree` | Main west |
 | `MessageContextMenu.js` (incl. "Copy email to...", forward one or more as attachment, "Add senders to" To/CC/BCC, labels only with `permittedFlags`) | `Main.showMessageMenu()`, MessagePanel ⋮ | Main grid, toolbar, MessagePanel |
 | `AccountContextMenu.js`, `MailboxContextMenu.js` | `Main.getAccountMenu()`, `getFolderMenu()` | Main tree |
 | `MessagePanel.js` | `view/message/MessagePanel.mjs`, `messageHtml.mjs`, `messageApi.mjs` | Main east, MessageDialog |
-| `MessageDialog.js` | `view/message/openMessageWindow.mjs` (`GO.email.message.MessageDialog`: a mailbox message or an attached message) | Main, EmailPortlet, MessagePanel |
+| `MessageDialog.js` | `view/message/openMessageWindow.mjs` (`GO.legacy.email.message.MessageDialog`: a mailbox message or an attached message) | Main, EmailPortlet, MessagePanel |
 | `LinkedMessagePanel.js` (a saved `LinkedEmail` by id) | — | gap: belongs to the savemailas module (`LinkedEmail`, capability go:legacy:savemailas), which has no neo UI yet |
 | `LinkedMessagePanel.setMessage(data)` (message data another module already has) | `MessagePanel#setMessage()`, `openMessageDataWindow()` in `view/message/openMessageWindow.mjs`: read only like an attached message, reload shows the same data | amd/invoices IncomingDocumentDetail (to adopt) |
 | `AddressContextMenu.js` | `view/message/addressMenu.mjs` | MessagePanel |
@@ -21,7 +21,7 @@ it has no GOUI client.
 | `UnknownRecipientsDialog.js` | `view/message/UnknownRecipientsDialog.mjs` (contact: addressbook `ContactCombo`, book: `AddressBookCombo`) | ComposerWindow after send |
 | `EmailComposer.js` | `view/composer/ComposerWindow.mjs`, `compose.mjs`, `composerUtil.mjs`, `ComposerAttachmentsField.mjs`, `CloseDialog.mjs` | `showComposer` (`Index.mjs`, ModuleRegistry) |
 | `RecipientCombo.js` | core `src/form/RecipientCombo.mjs` (also used outside e-mail) | ComposerWindow To/CC/BCC |
-| `TemplateSelectionDialog.js`, `TemplateGridPanel.js` (more than 10 templates: a searchable, paged grid) | `view/composer/TemplatePickerDialog.mjs` `GO.email.composer.TemplatePickerDialog` (all templates, filtered locally by name and group) | ComposerWindow template button above 10 templates |
+| `TemplateSelectionDialog.js`, `TemplateGridPanel.js` (more than 10 templates: a searchable, paged grid) | `view/composer/TemplatePickerDialog.mjs` `GO.legacy.email.composer.TemplatePickerDialog` (all templates, filtered locally by name and group) | ComposerWindow template button above 10 templates |
 | `SearchDialog.js` | `view/SearchDialog.mjs` | Main search options |
 | `CopyMailToDialog.js` (copy to a folder of any account, "Copy email to...") | `view/account/accountActions.mjs` `openCopyMailToDialog()`; `view/FolderPickerDialog.mjs` is the move picker of one account | Main and MessagePanel message menus |
 | `AccountsDialog.js`, `AccountsGrid.js` | `view/account/AccountsDialog.mjs` | Main west "Accounts" |
@@ -33,16 +33,16 @@ it has no GOUI client.
 | `FoldersDialog.js`, `FolderDialog.js` | `view/account/FoldersDialog.mjs`, `FolderDialog.mjs` | AccountDialog, tree menu |
 | `ImapAclDialog.js`, `ImapAclUserDialog.js` | `view/account/ImapAclDialog.mjs`, `ImapAclUserDialog.mjs` | tree folder menu |
 | `MoveOldMailDialog.js` | `view/account/MoveOldMailDialog.mjs` | tree folder menu |
-| `FilterDialog.js`, `MoveOldMailDialog.js`, sieve `ActionCreatorDialog.js` folder combos (`GO.email.subscribedFoldersStore`, MoveOldMailDialog: email/folder/store) | `form/FolderCombo.mjs` `GO.email.form.FolderCombo` (`GO.form.LocalCombo` over `accountApi.folderNames()`; `setFolders()` after an account change) | FilterDialog, MoveOldMailDialog, sieve ActionDialog, sf/pohoda SystemSettingsPanel (follow-up card) |
-| `SelectAccount.js` | `form/SelectAccount.mjs` `GO.email.form.SelectAccount` (`GO.form.ComboBox` over email/account/store) | sync `SettingsPanel` |
-| account chips (core `go.form.Chips` over a JsonStore of email/account/store, configured per screen, e.g. sf/dmarcreport) | `form/AccountChips.mjs` `GO.email.form.AccountChips` (`GO.form.Chips` over email/account/store, `baseParams`) | sf/dmarcreport SystemSettingsPanel (follow-up card) |
+| `FilterDialog.js`, `MoveOldMailDialog.js`, sieve `ActionCreatorDialog.js` folder combos (`GO.email.subscribedFoldersStore`, MoveOldMailDialog: email/folder/store) | `form/FolderCombo.mjs` `GO.legacy.email.form.FolderCombo` (`GO.form.LocalCombo` over `accountApi.folderNames()`; `setFolders()` after an account change) | FilterDialog, MoveOldMailDialog, sieve ActionDialog, sf/pohoda SystemSettingsPanel (follow-up card) |
+| `SelectAccount.js` | `form/SelectAccount.mjs` `GO.legacy.email.form.SelectAccount` (`GO.form.ComboBox` over email/account/store) | sync `SettingsPanel` |
+| account chips (core `go.form.Chips` over a JsonStore of email/account/store, configured per screen, e.g. sf/dmarcreport) | `form/AccountChips.mjs` `GO.legacy.email.form.AccountChips` (`GO.form.Chips` over email/account/store, `baseParams`) | sf/dmarcreport SystemSettingsPanel (follow-up card) |
 | `Settings.js` | `view/settings/UserSettingsPanel.mjs` | My account → E-mail |
 | `SystemSettingsPanel.js` | `view/settings/SystemSettingsPanel.mjs` | System settings → E-mail |
 | `TemplatesGrid.js` | `view/template/TemplatesGrid.mjs` | UserSettingsPanel, SystemSettingsPanel |
 | `EmailTemplateDialog.js` | `view/template/EmailTemplateDialog.mjs`, `TemplateAttachmentsField.mjs`, `autodata.mjs` | TemplatesGrid |
 | `TemplateGroupDialog.js`, `TemplateGroupGrid.js` | `view/template/TemplateGroupsDialog.mjs` | TemplatesGrid |
-| `TemplateCombo.js` | `view/template/TemplateCombo.mjs` `GO.email.settings.TemplateCombo` | UserSettingsPanel |
-| `Portlet.js`, `PortletPanel.js` (folder tabs over a `GO.email.MessagesGrid`) | `view/portlet/EmailPortlet.mjs` (a neo `tab/Container`: a closable tab per folder with its `GO.email.view.MessagesGrid`, own column state; closing takes the folder off, a double click opens the message) | start page |
+| `TemplateCombo.js` | `view/template/TemplateCombo.mjs` `GO.legacy.email.settings.TemplateCombo` | UserSettingsPanel |
+| `Portlet.js`, `PortletPanel.js` (folder tabs over a `GO.email.MessagesGrid`) | `view/portlet/EmailPortlet.mjs` (a neo `tab/Container`: a closable tab per folder with its `GO.legacy.email.view.MessagesGrid`, own column state; closing takes the folder off, a double click opens the message) | start page |
 | `PortletSettingsDialog.js` | `view/portlet/PortletFoldersDialog.mjs` | EmailPortlet |
 | `AddressListDialog.js`, `AddressListGrid.js` | — | gap: "Add / delete senders to/from address list" of the message menu (business/newsletters `AddressList`, only with that module); picking a list as recipients works (core RecipientCombo), changing its members from a message does not |
 | `FindContactDialog.js`, `ContactsGrid.js` | — | not needed: only a commented-out caller in `UnknownRecipientsDialog.js`; "Add to existing contact" uses `ContactCombo` |
@@ -76,5 +76,6 @@ it has no GOUI client.
   login, which core `PrincipalCombo` does not return; its default-template combo lists
   email/template/accountTemplatesStore with the "user default" entry, another list than `TemplateCombo`.
   Both exist once.
-- **Class names.** The neo classes keep their `GO.email.*` names from the first port (`GO.email.account.*`,
-  `GO.email.message.*`); new components follow `GO.email.view.*` / `GO.email.form.*`.
+- **Class names.** The neo classes are `GO.legacy.email.*` (package `legacy`, docs/neo-code-style.md):
+  `GO.legacy.email.account.*`, `GO.legacy.email.message.*` from the first port; new components follow
+  `GO.legacy.email.view.*` / `GO.legacy.email.form.*`.

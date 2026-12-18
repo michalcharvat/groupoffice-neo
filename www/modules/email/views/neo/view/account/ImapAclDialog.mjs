@@ -20,7 +20,7 @@ import {centered}    from './RecordDialog.mjs';
  */
 class ImapAclDialog extends Window {
     static config = {
-        className   : 'GO.email.account.ImapAclDialog',
+        className   : 'GO.legacy.email.account.ImapAclDialog',
         cls         : ['go-email-imapacl-dialog'],
         modal       : true,
         headerConfig: headerTools('close'),

@@ -20,7 +20,7 @@ import {withMask} from '../../../../../views/neo/src/util/withMask.mjs';
  */
 class FolderPickerDialog extends Window {
     static config = {
-        className: 'GO.email.FolderPickerDialog',
+        className: 'GO.legacy.email.FolderPickerDialog',
         cls      : ['go-email-folder-picker'],
         modal    : true,
         headerConfig: headerTools('close'),

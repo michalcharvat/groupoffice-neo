@@ -9,16 +9,16 @@ import {t}      from '../util.mjs';
  *
  *     {module: SelectAccount, name: 'syncSettings.account_id', baseParams: {permissionLevel: LEVEL_WRITE}, emptySubmitValue: 0}
  *
- * @class GO.email.form.SelectAccount
+ * @class GO.legacy.email.form.SelectAccount
  * @extends GO.form.ComboBox
  */
 class SelectAccount extends ComboBox {
     static config = {
         /**
-         * @member {String} className='GO.email.form.SelectAccount'
+         * @member {String} className='GO.legacy.email.form.SelectAccount'
          * @protected
          */
-        className    : 'GO.email.form.SelectAccount',
+        className    : 'GO.legacy.email.form.SelectAccount',
         selectOnFocus: true,
         url          : 'email/account/store',
         name         : 'account_id',

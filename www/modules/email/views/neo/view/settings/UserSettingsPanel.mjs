@@ -25,7 +25,7 @@ const check = (name, label, config = {}) => ({module: BoolCheckBox, name: 'email
  */
 class UserSettingsPanel extends Container {
     static config = {
-        className: 'GO.email.settings.UserSettingsPanel',
+        className: 'GO.legacy.email.settings.UserSettingsPanel',
         baseCls  : ['go-email-settings', 'neo-container'],
         layout   : {ntype: 'vbox', align: 'stretch'}
     }

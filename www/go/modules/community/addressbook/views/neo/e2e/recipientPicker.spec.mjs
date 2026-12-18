@@ -11,7 +11,7 @@ test('addressbook: RecipientPicker contacts narrowed by address book, group, typ
 
 	await app.callMethod(viewId, 'onCompose');
 
-	const composerId = await component(app, {className: 'GO.email.composer.ComposerWindow'}),
+	const composerId = await component(app, {className: 'GO.legacy.email.composer.ComposerWindow'}),
 		  comboId    = await component(app, {className: 'GO.form.RecipientCombo'}, {rootId: composerId});
 
 	app.callMethod(comboId, 'openPicker');

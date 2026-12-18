@@ -31,16 +31,16 @@ export const FIELDS = ['type_id', 'id', 'name', 'type', 'size', 'mtime', 'extens
  * scroll (classic paging). A double click opens the file or folder in the file browser (classic `#file/<id>` /
  * `#folder/<id>`). A subclass sets the columns and the store.
  *
- * @class GO.files.view.FileListPortlet
+ * @class GO.legacy.files.view.FileListPortlet
  * @extends GO.grid.GridPanel
  */
 class FileListPortlet extends GridPanel {
     static config = {
         /**
-         * @member {String} className='GO.files.view.FileListPortlet'
+         * @member {String} className='GO.legacy.files.view.FileListPortlet'
          * @protected
          */
-        className: 'GO.files.view.FileListPortlet',
+        className: 'GO.legacy.files.view.FileListPortlet',
         autoExpandColumn: 'name'
     }
 

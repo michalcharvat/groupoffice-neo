@@ -13,16 +13,16 @@ const t = translator('legacy', 'files');
  *     {module: VersionsGrid, reference: 'versionsGrid', flex: 1}
  *     versionsGrid.load(fileId).catch(showError)
  *
- * @class GO.files.view.VersionsGrid
+ * @class GO.legacy.files.view.VersionsGrid
  * @extends GO.grid.GridPanel
  */
 class VersionsGrid extends GridPanel {
     static config = {
         /**
-         * @member {String} className='GO.files.view.VersionsGrid'
+         * @member {String} className='GO.legacy.files.view.VersionsGrid'
          * @protected
          */
-        className: 'GO.files.view.VersionsGrid',
+        className: 'GO.legacy.files.view.VersionsGrid',
         columns  : [{
             dataField: 'version',
             text     : t('Version'),

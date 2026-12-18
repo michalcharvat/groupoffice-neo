@@ -36,7 +36,7 @@ function visibleInputs(type) {
  */
 class ActionDialog extends TabbedFormDialog {
     static config = {
-        className   : 'GO.sieve.ActionDialog',
+        className   : 'GO.legacy.sieve.ActionDialog',
         cls         : ['go-sieve-action-dialog'],
         title       : t('Set action'),
         wrapperStyle: centered(560, 640),

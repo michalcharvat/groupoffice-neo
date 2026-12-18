@@ -374,7 +374,7 @@ describe('GO.form.multiselect.Field values', () => {
     });
 });
 
-describe('GO.sync.view.SyncBooksField value', () => {
+describe('GO.legacy.sync.view.SyncBooksField value', () => {
     it('keeps the default apart, moves it to a checked book, a new default is a change', () => {
         const field = Neo.create(SyncBooksValueField, {name: 'books', idField: 'noteBookId',
             value: [{noteBookId: 1, isDefault: false}, {noteBookId: 2, isDefault: true}]});

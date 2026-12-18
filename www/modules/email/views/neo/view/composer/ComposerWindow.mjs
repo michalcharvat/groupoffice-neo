@@ -50,7 +50,7 @@ const DEFAULT_SEND_PARAMS = {
  */
 class ComposerWindow extends Window {
     static config = {
-        className   : 'GO.email.composer.ComposerWindow',
+        className   : 'GO.legacy.email.composer.ComposerWindow',
         cls         : ['go-email-composer'],
         modal       : false,
         resizable   : true,

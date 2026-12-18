@@ -237,7 +237,7 @@ test('site: content items: add, slug from the title, save, child, refused delete
 
 	// "Advanced options" of the editor: the meta title saved through the dialog's Save
 	await page.locator('#' + await component(app, {reference: 'advancedButton'}, {rootId: editId})).click();
-	await saveDialog(app, 'GO.site.view.ContentDialog', {meta_title: prefix + 'meta'}, page);
+	await saveDialog(app, 'GO.legacy.site.view.ContentDialog', {meta_title: prefix + 'meta'}, page);
 	await until(async () => (await legacy(request, 'site/content/update', {id: childId}, 'get')).data.meta_title === prefix + 'meta', 'the meta title saved');
 
 	// delete the child through its menu: asked, gone from the tree and the server, the editor is empty
@@ -265,7 +265,7 @@ test('site: menus and menu items: add, properties, nested item with content and 
 
 	// "Add menu" on the Menu's folder
 	await nodeMenu(page, treeId, `${siteId}_menu`, 'Add menu');
-	await saveDialog(app, 'GO.site.view.MenuDialog', {label: prefix + 'menu', menu_slug: 'e2e-menu-' + Date.now()}, page);
+	await saveDialog(app, 'GO.legacy.site.view.MenuDialog', {label: prefix + 'menu', menu_slug: 'e2e-menu-' + Date.now()}, page);
 
 	const menu   = await until(() => find(prefix + 'menu'), 'the menu on the server'),
 		  menuId = String(menu.menu_id ?? menu.id.split('_')[2]);
@@ -275,12 +275,12 @@ test('site: menus and menu items: add, properties, nested item with content and 
 
 	// Properties: the label changes
 	await nodeMenu(page, treeId, `${siteId}_menu_${menuId}`, 'Properties');
-	await saveDialog(app, 'GO.site.view.MenuDialog', {label: prefix + 'menu renamed'}, page);
+	await saveDialog(app, 'GO.legacy.site.view.MenuDialog', {label: prefix + 'menu renamed'}, page);
 	await until(async () => (await legacy(request, 'site/menu/load', {id: menuId, site_id: siteId}, 'get')).data?.label === prefix + 'menu renamed', 'the label saved');
 
 	// New item with a content item and a target
 	await nodeMenu(page, treeId, `${siteId}_menu_${menuId}`, 'New item');
-	await saveDialog(app, 'GO.site.view.MenuItemDialog', {label: prefix + 'item', content_id: String(contentId), target: '_blank'}, page);
+	await saveDialog(app, 'GO.legacy.site.view.MenuItemDialog', {label: prefix + 'item', content_id: String(contentId), target: '_blank'}, page);
 
 	const item = await until(() => find(prefix + 'item'), 'the menu item on the server'),
 		  itemId = item.id.split('_')[2],
@@ -294,11 +294,11 @@ test('site: menus and menu items: add, properties, nested item with content and 
 	await expand(app, page, treeId, `${siteId}_menu_${menuId}`);
 	await nodeMenu(page, treeId, `${siteId}_menuitem_${itemId}`, 'New item');
 
-	const dialogId = await component(app, {className: 'GO.site.view.MenuItemDialog'}),
+	const dialogId = await component(app, {className: 'GO.legacy.site.view.MenuItemDialog'}),
 		  parentId = await component(app, {name: 'parent_id'}, {rootId: dialogId});
 
 	await until(async () => String((await app.getComponent(parentId, ['value'])).value) === String(itemId), 'the item as the parent');
-	await saveDialog(app, 'GO.site.view.MenuItemDialog', {label: prefix + 'sub item'}, page);
+	await saveDialog(app, 'GO.legacy.site.view.MenuItemDialog', {label: prefix + 'sub item'}, page);
 
 	const sub = await until(() => find(prefix + 'sub item'), 'the sub item on the server');
 
@@ -336,7 +336,7 @@ test('site: Properties of the site save its fields', async ({neuralLink, page, r
 
 	try {
 		await nodeMenu(page, treeId, 'site_' + siteId, 'Properties');
-		await saveDialog(app, 'GO.site.view.SiteDialog', {base_path: path}, page);
+		await saveDialog(app, 'GO.legacy.site.view.SiteDialog', {base_path: path}, page);
 		await until(async () => (await legacy(request, 'site/site/load', {id: siteId}, 'get')).data.base_path === path, 'the base path saved')
 	} finally {
 		await legacy(request, 'site/site/submit', {id: siteId, base_path: before})

@@ -118,10 +118,10 @@ test('E-mail account: an OAuth2 connection hides the Server card and fills the p
 
 	await page.locator(`#${viewId} .neo-button`).filter({has: page.locator('.go-icon', {hasText: 'manage_accounts'})}).first().click();
 
-	const listId   = await component(app, {className: 'GO.email.account.AccountsDialog'});
+	const listId   = await component(app, {className: 'GO.legacy.email.account.AccountsDialog'});
 	await page.locator('#' + await component(app, {reference: 'addButton'}, {rootId: listId})).click();
 
-	const dialogId = await component(app, {className: 'GO.email.account.AccountDialog'}),
+	const dialogId = await component(app, {className: 'GO.legacy.email.account.AccountDialog'}),
 		  dialog   = page.locator('#' + dialogId),
 		  value    = async field => (await app.getComponent(await component(app, {name: field}, {rootId: dialogId}), ['value'])).value,
 		  server   = dialog.locator('.neo-tab-header-toolbar').getByText('Server', {exact: true}),

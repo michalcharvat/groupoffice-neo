@@ -1,7 +1,7 @@
 @use "../../../../../go/go";
 @use "cal" as *;
 
-// GO.calendar.TimelineView: a row per calendar over the hours, scrolled sideways (the rows' min-width from the view)
+// GO.community.calendar.TimelineView: a row per calendar over the hours, scrolled sideways (the rows' min-width from the view)
 .go-cal.split.timeline {
     overflow-x: auto;
 

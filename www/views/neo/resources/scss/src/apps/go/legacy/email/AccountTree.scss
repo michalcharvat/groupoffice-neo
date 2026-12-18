@@ -1,0 +1,25 @@
+// e-mail account tree (ExtJS AccountsTree): unread counts, bold folders with unread mail
+.neo-theme-go .go-email-tree {
+    .go-email-tree-heading {
+        font-weight: 500;
+    }
+
+    .go-email-unseen {
+        font-weight: 600;
+    }
+
+    .go-email-noselect .go-tree-label {
+        color: var(--fg-secondary-text);
+    }
+
+    // drag and drop (WS/DragDrop addon, GO.legacy.email.view.Main.enableMessageDragDrop())
+    .go-drop-over {
+        outline       : .2rem dashed var(--c-primary);
+        outline-offset: -.2rem;
+    }
+
+    // unread counts in the primary colour instead of the Tree's red badge
+    .go-tree-badge {
+        background-color: var(--c-primary);
+    }
+}

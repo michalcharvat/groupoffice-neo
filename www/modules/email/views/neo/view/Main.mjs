@@ -49,7 +49,7 @@ const SEARCH_TYPES = [
  */
 class Main extends ModulePanel {
     static config = {
-        className: 'GO.email.view.Main',
+        className: 'GO.legacy.email.view.Main',
         /**
          * "#email/<account>[/<mailbox>[/<uid>]]" (parseRoutePath()); "#email" and other paths: onUnknownRoute()
          * @member {Object} pathRoutes
@@ -1199,7 +1199,7 @@ class Main extends ModulePanel {
     addSendersTo(records, field) {
         let me         = this,
             recipients = records.filter(r => r.sender).map(r => ({name: r.from, email: r.sender})),
-            composer   = Neo.manager.Component.find('className', 'GO.email.composer.ComposerWindow')
+            composer   = Neo.manager.Component.find('className', 'GO.legacy.email.composer.ComposerWindow')
                 // the last visible one, like 26
                 .filter(c => !c.isDestroyed && !c.sent && !c.hidden).pop();
 

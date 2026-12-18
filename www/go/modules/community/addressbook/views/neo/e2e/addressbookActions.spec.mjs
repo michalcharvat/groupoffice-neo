@@ -53,7 +53,7 @@ test('addressbook contact: Send (vCard), Print, the detail\'s phone and address;
 
 		// row 45: Send (vCard): the composer with the contact's .vcf attached
 		await ab.contactMenu(name, 'Send (vCard)');
-		const composerId = await component(app, {className: 'GO.email.composer.ComposerWindow'});
+		const composerId = await component(app, {className: 'GO.legacy.email.composer.ComposerWindow'});
 		await expect(page.locator('#' + composerId)).toContainText('.vcf', {timeout: 20000});
 		await app.callMethod(composerId, 'close');
 		await until(async () => !(await app.queryComponent({id: composerId}, ['id'])).length, 'the composer closed');
@@ -174,7 +174,7 @@ async function birthdaySettings(page, neuralLink, bookId) {
 		  app      = await neuralLink.connectToApp('go'),
 		  viewId   = await openModule(app, 'summary'),
 		  addId    = await component(app, {reference: 'addButton'}, {rootId: viewId}),
-		  portletOf = async () => (await app.queryComponent({className: 'GO.summary.Portlet'}, ['portlet.id']))
+		  portletOf = async () => (await app.queryComponent({className: 'GO.legacy.summary.Portlet'}, ['portlet.id']))
 			  .find(c => c.properties['portlet.id'] === 'portlet-birthdays')?.id;
 
 	await until(async () => (await app.getComponent(addId, ['menu.length']))['menu.length'] > 0, 'the saved layout to load');

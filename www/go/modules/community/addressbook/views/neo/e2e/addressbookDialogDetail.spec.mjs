@@ -151,7 +151,7 @@ test('addressbook dialog: a person\'s name parts build the name; the detail\'s e
 	// row 57: the detail's e-mail address opens the composer to it
 	await until(async () => String((await app.getComponent(ab.detailId, ['record'])).record?.id) === String(eva.id), 'Eva in the detail');
 	await page.locator(`#${ab.detailId} .go-addressbook-email`).first().click();
-	const composerId = await component(app, {className: 'GO.email.composer.ComposerWindow'});
+	const composerId = await component(app, {className: 'GO.legacy.email.composer.ComposerWindow'});
 	// the recipient shows as the contact's name
 	await expect(page.locator('#' + composerId)).toContainText('Eva ' + prefix);
 	await app.callMethod(composerId, 'close');

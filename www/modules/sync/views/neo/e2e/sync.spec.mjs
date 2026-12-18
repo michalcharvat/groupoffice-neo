@@ -49,7 +49,7 @@ test('My account → Synchronization: allow deletes and the synchronized note bo
 
 		await page.locator(`#${dialogId} .neo-tab-header-button`, {hasText: /Synchronization\s*$/}).first().click();
 
-		const panelId   = await component(app, {className: 'GO.sync.view.SettingsPanel'}, {rootId: dialogId}),
+		const panelId   = await component(app, {className: 'GO.legacy.sync.view.SettingsPanel'}, {rootId: dialogId}),
 			  deletesId = await component(app, {name: 'syncSettings.allowDeletes'}, {rootId: panelId}),
 			  booksId   = await component(app, {reference: 'noteBooks'}, {rootId: panelId}),
 			  row       = book => page.locator(`#${booksId} .neo-grid-row:visible`, {hasText: book});

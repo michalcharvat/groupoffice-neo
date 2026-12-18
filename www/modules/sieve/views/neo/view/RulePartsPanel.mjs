@@ -16,7 +16,7 @@ import {t}         from '../util.mjs';
  */
 class RulePartsPanel extends Container {
     static config = {
-        className: 'GO.sieve.RulePartsPanel',
+        className: 'GO.legacy.sieve.RulePartsPanel',
         cls      : ['go-sieve-rule-parts'],
         layout   : {ntype: 'vbox', align: 'stretch'},
         /**

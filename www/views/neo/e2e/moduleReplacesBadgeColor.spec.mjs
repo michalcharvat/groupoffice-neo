@@ -99,14 +99,14 @@ for (const [role, prefix, locale] of [['admin', 'admin_', 'en-US'], ['user', '',
 				  // the start page adds the portlets of the user's layout all at once, after its view (StartPage.load())
 				  portletIds = await until(async () => {
 					  // mounted: the shell's start page, not one in a workspace panel (sf/workspaces)
-					  const list = (await app.queryComponent({className: 'GO.summary.Portlet'}, ['portlet.id', 'mounted'])).filter(c => c.properties.mounted);
+					  const list = (await app.queryComponent({className: 'GO.legacy.summary.Portlet'}, ['portlet.id', 'mounted'])).filter(c => c.properties.mounted);
 					  return list.length && list.map(c => c.properties['portlet.id'])
 				  }, 'the start page portlets');
 			if (!portletIds.includes('portlet-tasks')) {
 				await page.locator('#' + await component(app, {reference: 'addButton'}, {rootId: startId})).click();
 				await page.locator('.neo-menu-list:visible').getByText('Tasks', {exact: true}).click();
 				// the wrapper, not its lazily loaded view: removed again also when the view failed
-				addedPortletId = await until(async () => (await app.queryComponent({className: 'GO.summary.Portlet'}, ['portlet.id', 'mounted']))
+				addedPortletId = await until(async () => (await app.queryComponent({className: 'GO.legacy.summary.Portlet'}, ['portlet.id', 'mounted']))
 					.find(c => c.properties.mounted && c.properties['portlet.id'] === 'portlet-tasks')?.id, 'the added Tasks portlet')
 			}
 			await page.locator('.go-tasks-portlet:visible .neo-grid-row', {hasText: title}).click();

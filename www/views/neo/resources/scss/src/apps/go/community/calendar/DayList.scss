@@ -1,7 +1,7 @@
 @use "../../../../../go/go";
 @use "cal" as *;
 
-// GO.calendar.DayList (schedule view, month agenda): GO.calendar.ScheduleTile cards on the phone list; the day
+// GO.community.calendar.DayList (schedule view, month agenda): GO.community.calendar.ScheduleTile cards on the phone list; the day
 // (weekday over the date, today on the primary colour) left on the first card of a day, the calendar colour as a
 // bar before the texts, month headers as plain text on the list background
 .go-cal-day-list {

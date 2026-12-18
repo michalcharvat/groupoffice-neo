@@ -14,7 +14,7 @@ import {centered}   from './RecordDialog.mjs';
  */
 class FolderDialog extends LegacyFormWindow {
     static config = {
-        className    : 'GO.email.account.FolderDialog',
+        className    : 'GO.legacy.email.account.FolderDialog',
         title        : t('Mail box'),
         wrapperStyle : centered(460, 300),
         generalHeader: {text: t('Mail box')},

@@ -21,7 +21,7 @@ import * as accountApi from './accountApi.mjs';
  */
 class RecordsPanel extends Container {
     static config = {
-        className: 'GO.email.account.RecordsPanel',
+        className: 'GO.legacy.email.account.RecordsPanel',
         cls      : ['go-email-records-panel'],
         layout   : {ntype: 'vbox', align: 'stretch'},
         /**

@@ -59,7 +59,7 @@ test('folders: refresh, open, new folder, rename, up, tree menu and favorites', 
 		await until(async () => await shown() === work.id, 'up: the work folder again');
 
 		// the tree's menu of the work folder: New folder, Add to favorites
-		const treeId = await component(app, {className: 'GO.files.view.TreePanel'}, {rootId: viewId}),
+		const treeId = await component(app, {className: 'GO.legacy.files.view.TreePanel'}, {rootId: viewId}),
 			  node   = page.locator(`#${treeId} .neo-list-item`, {hasText: work.name}).first();
 		await app.callMethod(treeId, 'reveal', [work.id]);
 		await expect(node).toBeVisible();
@@ -69,7 +69,7 @@ test('folders: refresh, open, new folder, rename, up, tree menu and favorites', 
 		await until(async () => (await names(legacy, work.id)).includes('From tree'), 'the tree menu folder on the server');
 		await listed(app, gridId, 'From tree');
 
-		const favId = await component(app, {className: 'GO.files.view.BookmarksGrid'}, {rootId: viewId}),
+		const favId = await component(app, {className: 'GO.legacy.files.view.BookmarksGrid'}, {rootId: viewId}),
 			  fav   = page.locator(`#${favId} .neo-list-item`, {hasText: work.name});
 		await node.click({button: 'right'});
 		await menuItem(page, 'Add to favorites').click();
@@ -231,8 +231,8 @@ test('folders: trash, restore, delete permanently and search', async ({browser, 
 		await legacy('files/folder/list', {folder_id: work.id, trash_keys: JSON.stringify(['f:' + t4, 'f:' + t5]), skip_fs_sync: 1});
 
 		// the tree's Trash: its own grid, toolbar Restore / Delete permanently, enabled by a selection
-		const treeId  = await component(app, {className: 'GO.files.view.TreePanel'}, {rootId: viewId}),
-			  trashId = await component(app, {className: 'GO.files.view.TrashGrid'}, {rootId: viewId}),
+		const treeId  = await component(app, {className: 'GO.legacy.files.view.TreePanel'}, {rootId: viewId}),
+			  trashId = await component(app, {className: 'GO.legacy.files.view.TrashGrid'}, {rootId: viewId}),
 			  restore = await ref('restoreButton'),
 			  forever = await ref('deleteForeverButton');
 		const overlay = page.locator(`#${await ref('centerToolbar')} .go-toolbar-overlay`);

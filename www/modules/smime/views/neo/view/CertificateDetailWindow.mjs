@@ -6,14 +6,14 @@ import {t}                   from '../api.mjs';
 import SmimeBar              from './SmimeBar.mjs';
 
 /**
- * @summary The details of a certificate (ExtJS GO.smime.CertificateDetailWindow): the verify verdict,
+ * @summary The details of a certificate (ExtJS `www/modules/smime/CertificateDetailWindow.js`): the verify verdict,
  * name, e-mail addresses, hash, serial number, version, issuer, validity and the OCSP status.
  *
  *     Neo.create(CertificateDetailWindow, {appName, windowId, certificate, result})
  */
 class CertificateDetailWindow extends Window {
     static config = {
-        className   : 'GO.smime.CertificateDetailWindow',
+        className   : 'GO.legacy.smime.CertificateDetailWindow',
         cls         : ['go-smime-certificate-window'],
         modal       : true,
         resizable   : true,

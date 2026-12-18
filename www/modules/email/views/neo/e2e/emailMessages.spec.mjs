@@ -26,8 +26,8 @@ async function openInbox({browser, neuralLink, page}, name, messages = []) {
 	const app     = await neuralLink.connectToApp('go'),
 		  viewId  = await openModule(app, 'email'),
 		  treeId  = await component(app, {reference: 'tree'}, {rootId: viewId}),
-		  gridId  = await component(app, {className: 'GO.email.view.MessagesGrid'}, {rootId: viewId}),
-		  panelId = await component(app, {className: 'GO.email.message.MessagePanel'}, {rootId: viewId}),
+		  gridId  = await component(app, {className: 'GO.legacy.email.view.MessagesGrid'}, {rootId: viewId}),
+		  panelId = await component(app, {className: 'GO.legacy.email.message.MessagePanel'}, {rootId: viewId}),
 		  tree    = page.locator('#' + treeId);
 
 	// the new account in the tree: a click opens it, its INBOX shows the messages
@@ -91,10 +91,10 @@ test('email: the INBOX lists the messages, a click shows one and marks it read',
 });
 
 /**
- * Picks a folder of the test account in the open GO.email.FolderPickerDialog: opens the account, clicks the folder, Ok
+ * Picks a folder of the test account in the open GO.legacy.email.FolderPickerDialog: opens the account, clicks the folder, Ok
  */
 async function pickFolder(page, app, prefix, folder) {
-	const dialogId = await component(app, {className: 'GO.email.FolderPickerDialog'}),
+	const dialogId = await component(app, {className: 'GO.legacy.email.FolderPickerDialog'}),
 		  dialog   = page.locator('#' + dialogId),
 		  label    = text => dialog.locator('.go-tree-label', {hasText: text});
 
@@ -102,7 +102,7 @@ async function pickFolder(page, app, prefix, folder) {
 	// the folder under the test account: the account's row is followed by its folders (other accounts stay closed)
 	await label(new RegExp('^' + RegExp.escape(folder) + '$')).first().click();
 	await dialog.getByRole('button', {name: 'Ok'}).click();
-	await until(async () => !(await app.queryComponent({className: 'GO.email.FolderPickerDialog'})).length, 'the folder picker closed')
+	await until(async () => !(await app.queryComponent({className: 'GO.legacy.email.FolderPickerDialog'})).length, 'the folder picker closed')
 }
 
 const subjects = user => (mailbox = 'INBOX') => serverMessages(user, mailbox).map(m => m.subject).sort();
@@ -183,7 +183,7 @@ test('email: Reply sends to the sender with "Re:", keeps a copy in Sent and mark
 	await expect(page.locator('#' + panelId).getByText('Can you answer this?')).toBeVisible();
 	await page.locator('#' + await component(app, {reference: 'replyButton'}, {rootId: panelId})).click();
 
-	const composerId = await component(app, {className: 'GO.email.composer.ComposerWindow'}),
+	const composerId = await component(app, {className: 'GO.legacy.email.composer.ComposerWindow'}),
 		  subjectId  = await component(app, {reference: 'subjectField'}, {rootId: composerId}),
 		  toId       = await component(app, {reference: 'toField'}, {rootId: composerId});
 
@@ -193,7 +193,7 @@ test('email: Reply sends to the sender with "Re:", keeps a copy in Sent and mark
 	await expect(page.locator('#' + composerId).getByText('Can you answer this?')).toBeVisible();
 
 	await page.locator('#' + await component(app, {reference: 'sendButton'}, {rootId: composerId})).click();
-	await until(async () => !(await app.queryComponent({className: 'GO.email.composer.ComposerWindow'})).length, 'the composer closed after sending', 30000);
+	await until(async () => !(await app.queryComponent({className: 'GO.legacy.email.composer.ComposerWindow'})).length, 'the composer closed after sending', 30000);
 
 	await until(async () => (await mailpit(page, 'asker-e2e@m05.test', `Re: ${prefix} question`)).length === 1, 'the reply in mailpit', 30000);
 	await until(() => subjects(account.email)('Sent').includes(`Re: ${prefix} question`), 'the copy in Sent');

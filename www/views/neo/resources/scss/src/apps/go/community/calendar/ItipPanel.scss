@@ -1,7 +1,7 @@
 @use "../../../../../go/go";
 @use "item";
 
-// GO.calendar.ItipPanel: invitation bar in the e-mail message view (GOUI handleITIP li.goui-toolbar)
+// GO.community.calendar.ItipPanel: invitation bar in the e-mail message view (GOUI handleITIP li.goui-toolbar)
 .neo-theme-go .go-cal-itip {
     background   : var(--bg-low);
     border-bottom: 1px solid var(--fg-line);

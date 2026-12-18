@@ -1,7 +1,7 @@
 @use "../../../../../../go/go";
 
-// GO.tasks.view.Main: west filters, task grid cells; the status chips, progress bar
-// and categories are shared with GO.tasks.TaskDetail (only shown inside this view)
+// GO.community.tasks.view.Main: west filters, task grid cells; the status chips, progress bar
+// and categories are shared with GO.community.tasks.TaskDetail (only shown inside this view)
 .neo-theme-go .go-tasks {
     .go-tasks-assigned {
         gap    : go.dp(4);

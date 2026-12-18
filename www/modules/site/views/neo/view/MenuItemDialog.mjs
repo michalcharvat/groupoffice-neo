@@ -29,7 +29,7 @@ const FIELDS = ['label', 'url', 'display_children', 'parent_id', 'content_id', '
  */
 class MenuItemDialog extends TabbedFormDialog {
     static config = {
-        className    : 'GO.site.view.MenuItemDialog',
+        className    : 'GO.legacy.site.view.MenuItemDialog',
         title        : t('Menu item'),
         generalHeader: {text: t('Menu item')},
         wrapperStyle : {height: 'auto', width: 'min(480px, 100vw)'},

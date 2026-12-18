@@ -28,7 +28,7 @@ const SPECIAL_ICONS = {inbox: 'inbox', sent: 'send', drafts: 'drafts', trash: 'd
  */
 class AccountTree extends TreePanel {
     static config = {
-        className  : 'GO.email.AccountTree',
+        className  : 'GO.legacy.email.AccountTree',
         baseCls    : ['go-tree', 'go-email-tree', 'neo-list'],
         defaultIcon: 'folder',
         nodeMenu   : true

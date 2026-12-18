@@ -15,7 +15,7 @@ const ADDRESS_BOOK = '../../../../../../go/modules/community/addressbook/views/n
  * GroupOffice, show the messages of the sender in the open folder, create a contact or add the
  * address to one, and open the contacts that have the address.
  *
- * @param {GO.email.message.MessagePanel} panel
+ * @param {GO.legacy.email.message.MessagePanel} panel
  * @param {Object} address {email, name, query} (query: "subject=…&body=…" of a mailto: link)
  * @param {String} target DOM id to align the menu to
  */
@@ -66,7 +66,7 @@ export async function showAddressMenu(panel, {email, name='', query=''}, target)
 
 /**
  * ExtJS: values from the mailto: query string; the composer opens in the shown account
- * @param {GO.email.message.MessagePanel} panel
+ * @param {GO.legacy.email.message.MessagePanel} panel
  * @param {String} email
  * @param {String} name
  * @param {String} query
@@ -83,7 +83,7 @@ function composeTo(panel, email, name, query) {
 
 /**
  * The header search of the window with the address (ExtJS go.util.search)
- * @param {GO.email.message.MessagePanel} panel
+ * @param {GO.legacy.email.message.MessagePanel} panel
  * @param {String} email
  */
 function globalSearch(panel, email) {
@@ -97,7 +97,7 @@ function globalSearch(panel, email) {
 }
 
 /**
- * @param {GO.email.message.MessagePanel} panel
+ * @param {GO.legacy.email.message.MessagePanel} panel
  * @param {Number} id
  */
 function openContact(panel, id) {
@@ -107,7 +107,7 @@ function openContact(panel, id) {
 
 /**
  * ExtJS: a new contact with the name split in first and last name
- * @param {GO.email.message.MessagePanel} panel
+ * @param {GO.legacy.email.message.MessagePanel} panel
  * @param {String} email
  * @param {String} name
  */
@@ -128,7 +128,7 @@ async function createContact(panel, email, name) {
 
 /**
  * ExtJS: pick a contact, its dialog opens with the address added
- * @param {GO.email.message.MessagePanel} panel
+ * @param {GO.legacy.email.message.MessagePanel} panel
  * @param {String} email
  */
 function addToContact(panel, email) {

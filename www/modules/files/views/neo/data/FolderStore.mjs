@@ -11,7 +11,7 @@ import JsonStore from '../../../../../views/neo/src/data/JsonStore.mjs';
  */
 class FolderStore extends JsonStore {
     static config = {
-        className  : 'GO.files.data.FolderStore',
+        className  : 'GO.legacy.files.data.FolderStore',
         url        : 'files/folder/list',
         keyProperty: 'type_id',
         pageSize   : 100,

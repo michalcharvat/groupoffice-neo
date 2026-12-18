@@ -41,8 +41,8 @@ async function noteFolderWithFiles(browser, page) {
  * In the open SelectFilesDialog: opens the folder, checks the files and presses Ok
  */
 async function pickFiles(app, page, folderId, files) {
-	const dialogId = await component(app, {className: 'GO.files.view.SelectFilesDialog'}),
-		  treeId   = await component(app, {className: 'GO.files.view.TreePanel'}, {rootId: dialogId}),
+	const dialogId = await component(app, {className: 'GO.legacy.files.view.SelectFilesDialog'}),
+		  treeId   = await component(app, {className: 'GO.legacy.files.view.TreePanel'}, {rootId: dialogId}),
 		  dialog   = page.locator('#' + dialogId);
 
 	await app.callMethod(treeId, 'loadPromise.then');

@@ -1,7 +1,7 @@
 @use "../../../../../go/go";
 @use "cal" as *;
 
-// GO.calendar.SplitView: a week row per calendar
+// GO.community.calendar.SplitView: a week row per calendar
 .go-cal.split {
     display       : flex;
     flex-direction: column;

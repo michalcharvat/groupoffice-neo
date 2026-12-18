@@ -30,7 +30,7 @@ class FilterDialog extends RecordDialog {
     static legacyController = 'filter'
 
     static config = {
-        className   : 'GO.email.account.FilterDialog',
+        className   : 'GO.legacy.email.account.FilterDialog',
         title       : t('Filter'),
         wrapperStyle: centered(460, 440),
         /**

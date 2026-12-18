@@ -1,6 +1,7 @@
 // Run from www/views/neo: ../../node_modules/.bin/mocha tests/moduleNamespaces.test.mjs
 // The class name rule of neo modules (docs/neo-code-style.md): a module in go/modules/<package>/<module> names its
-// classes GO.<package>.<module>.*, and no className is defined twice. Also runs the rename script
+// classes GO.<package>.<module>.*, a legacy one in www/modules/<module> GO.legacy.<module>.*, and no className is
+// defined twice. Also runs the rename script
 // (buildScripts/renameModuleNamespaces.mjs) on a fixture.
 import assert from 'node:assert/strict';
 import fs     from 'node:fs';
@@ -18,8 +19,9 @@ describe('neo module class names', function () {
 
     const {definitions} = scan(roots);
 
-    it('finds the community modules', function () {
-        assert.ok(definitions.some(d => d.className === 'GO.community.notes.view.Main' && d.module?.mod === 'notes'))
+    it('finds the community and legacy modules', function () {
+        assert.ok(definitions.some(d => d.className === 'GO.community.notes.view.Main' && d.module?.mod === 'notes'));
+        assert.ok(definitions.some(d => d.className === 'GO.legacy.email.view.Main' && d.module?.pkg === 'legacy'))
     });
 
     it('names every class of a packaged module GO.<package>.<module>.*', function () {
@@ -75,12 +77,12 @@ describe('renameModuleNamespaces.mjs', function () {
         write('go/modules/pkgx/tasksx/Module.php', module('pkgx', 'tasksx'));
         write('go/modules/pkgx/tasksx/views/neo/view/Main.mjs', "class M { static config = {className: 'GO.oldtasksx.view.Main'} }\n");
         write('go/modules/pkgx/tasksx/views/neo/model/models.mjs', "class R { static config = {className: 'GO.oldtasksx.model.' + name} }\n");
-        // a legacy module (no go\modules namespace) keeps its names
+        // a legacy module (www/modules, no go\modules namespace): package legacy
         write('modules/email/EmailModule.php', '<?php\nnamespace GO\\Email;\n');
         write('modules/email/views/neo/Composer.mjs', "class C { static config = {className: 'GO.email.Composer'} }\n");
         write('docs/notes.md', 'GO.oldtasksx.view.Main, GO.oldtasksx.view.MainPanel, GO.oldtasksx.model.Task, apps/go/oldtasksx/view/Main.scss\n');
         write('CHANGELOG-neo.md', '- GO.oldtasksx.view.Main\n');
-        write(`${scss}/oldtasksx/view/Main.scss`, '@use "../../../../../go/go";\n@use "part";\n');
+        write(`${scss}/oldtasksx/view/Main.scss`, '@use "../../../../../go/go";\n@use "part";\n// GO.oldtasksx.view.Main\n');
         write(`${scss}/oldtasksx/view/_part.scss`, '');
         write('go/views/neo/resources/scss/go/_go.scss', '');
     });
@@ -97,7 +99,7 @@ describe('renameModuleNamespaces.mjs', function () {
         assert.match(read('go/modules/pkgx/tasksx/views/neo/model/models.mjs'), /'GO\.pkgx\.tasksx\.model\.' \+ name/);
         assert.match(read('go/modules/pkgx/projx/views/neo/view/Main.mjs'), /'GO\.pkgx\.projx\.view\.Main'.*\n.*'GO\.pkgx\.tasksx\.view\.Main'/);
         assert.match(read('go/modules/pkgy/projx/views/neo/view/Main.mjs'), /'GO\.pkgy\.projx\.view\.Main'/);
-        assert.match(read('modules/email/views/neo/Composer.mjs'), /'GO\.email\.Composer'/);
+        assert.match(read('modules/email/views/neo/Composer.mjs'), /'GO\.legacy\.email\.Composer'/);
         assert.match(read('go/views/neo/src/Window.mjs'), /'GO\.Window'/);
         // exact names: MainPanel is another class; the namespace key renames the dynamic model names
         assert.equal(read('docs/notes.md'),
@@ -115,7 +117,7 @@ describe('renameModuleNamespaces.mjs', function () {
         run([dir], quiet);
 
         assert.equal(fs.existsSync(path.join(dir, `${scss}/oldtasksx`)), false);
-        assert.equal(read(`${scss}/pkgx/tasksx/view/Main.scss`), '@use "../../../../../../go/go";\n@use "part";\n');
+        assert.equal(read(`${scss}/pkgx/tasksx/view/Main.scss`), '@use "../../../../../../go/go";\n@use "part";\n// GO.pkgx.tasksx.view.Main\n');
         assert.ok(fs.existsSync(path.join(dir, `${scss}/pkgx/tasksx/view/_part.scss`)))
     });
 

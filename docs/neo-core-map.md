@@ -567,7 +567,7 @@ Paths are relative to `www/views/Extjs3/javascript/`.
 | `grids/ModulePermissionsGrid.js` | `GO.grid.ModulePermissionsGrid` | `GO.modules.GroupRights` (`src/modules/GroupRights.mjs`) | not needed | Legacy module permission grid, no user |
 | `grids/MultiSelectGrid.js` | `GO.grid.MultiSelectGrid` | `GO.form.multiselect.Field`, `GO.NavGrid` | not needed | Checkbox filter grid, only legacy link/export dialogs |
 | `grids/NotifyDrop.js` | `GO.grid.notifyDrop` | `src/component/dragDrop.mjs` | not needed | Grid drop helper, no user |
-| `grids/RadioColumn.js` | `GO.grid.RadioColumn` | — | not needed | Radio column (email, sync ExtJS); their neo ports solved it locally (SyncBooksField, GO.email.view.Main) |
+| `grids/RadioColumn.js` | `GO.grid.RadioColumn` | — | not needed | Radio column (email, sync ExtJS); their neo ports solved it locally (SyncBooksField, GO.legacy.email.view.Main) |
 | `grids/RemoteGridTotals.js` | `GO.grid.RemoteGridTotals` | — | not needed | Server-side totals row, no user (see GroupSummary row for the summary-row gap) |
 | `grids/RowAction.js` | `Ext.ux.grid.RowActions` | `GO.grid.GridPanel.rowMenuColumn()`, `GO.list.ActionTable` actions | done | Per-row action icons/kebab (core NavGrid, apikeys, email, oauth2client, smime, wopi ...) |
 | `grids/RowEditor.js` | `Ext.ux.grid.RowEditor` | — | not needed | Row editing plugin, no user (cell editing: see the GridPanel.js row) |

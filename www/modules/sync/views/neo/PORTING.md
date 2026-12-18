@@ -8,9 +8,9 @@ calendar and tasks panels, which 26 only shows with those legacy modules, gone i
 |---|---|---|
 | `SyncModule.php` + `scripts.txt`, `Settings.js` `go.Modules.register` (`userSettingsPanels`) | `Index.mjs` (`ModuleRegistry.register`, `userSettings`) | |
 | core `go.User.checkForNewDevices()` (ActiveSync 2FA: confirm a new device after login) | `Index.mjs` `onMainView` `checkForNewDevices()` | after login |
-| `Settings.js` `GO.sync.SettingsPanel` | `view/SettingsPanel.mjs` `GO.sync.view.SettingsPanel` | My account → Synchronization |
-| `Settings.js` e-mail account combo `GO.email.SelectAccount` | the e-mail module's `GO.email.form.SelectAccount` (`modules/email/views/neo/form/SelectAccount.mjs`) | SettingsPanel |
-| `Settings.js` note book and address book pickers (`go.form.multiselect.Field` with a "Default" `GO.grid.RadioColumn`, one per entity) | `view/SyncBooksField.mjs` `GO.sync.view.SyncBooksField` (core `GO.form.multiselect.Field` with a default star), configured per entity | SettingsPanel (note books, address books) |
+| `Settings.js` `GO.sync.SettingsPanel` | `view/SettingsPanel.mjs` `GO.legacy.sync.view.SettingsPanel` | My account → Synchronization |
+| `Settings.js` e-mail account combo `GO.email.SelectAccount` | the e-mail module's `GO.legacy.email.form.SelectAccount` (`modules/email/views/neo/form/SelectAccount.mjs`) | SettingsPanel |
+| `Settings.js` note book and address book pickers (`go.form.multiselect.Field` with a "Default" `GO.grid.RadioColumn`, one per entity) | `view/SyncBooksField.mjs` `GO.legacy.sync.view.SyncBooksField` (core `GO.form.multiselect.Field` with a default star), configured per entity | SettingsPanel (note books, address books) |
 
 ## Decisions
 

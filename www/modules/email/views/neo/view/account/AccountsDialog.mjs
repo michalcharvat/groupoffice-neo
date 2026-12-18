@@ -24,7 +24,7 @@ const SORT_FIELDS = ['email', 'username', 'host', 'smtp_host'];
  */
 class AccountsDialog extends Window {
     static config = {
-        className   : 'GO.email.account.AccountsDialog',
+        className   : 'GO.legacy.email.account.AccountsDialog',
         cls         : ['go-email-accounts-dialog'],
         modal       : true,
         resizable   : true,

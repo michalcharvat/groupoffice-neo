@@ -31,7 +31,7 @@ const SNOOZE = [[300, 5, 'Minutes'], [600, 10, 'Minutes'], [1200, 20, 'Minutes']
  */
 class ReminderDialog extends TabbedFormDialog {
     static config = {
-        className        : 'GO.reminders.view.ReminderDialog',
+        className        : 'GO.legacy.reminders.view.ReminderDialog',
         title            : t('Popup reminder'),
         generalHeader    : {text: coreT('Properties')},
         wrapperStyle     : {height: 'min(560px, 90vh)', width: 'min(700px, 100vw)'},

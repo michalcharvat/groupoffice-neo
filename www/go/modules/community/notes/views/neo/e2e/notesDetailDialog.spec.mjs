@@ -269,8 +269,8 @@ test('notes detail: Files button, link browser, custom fields card; phone back b
 		const filesButtonId = await component(app, {reference: 'filesButton'}, {rootId: detailId});
 		await until(async () => !(await app.getComponent(filesButtonId, ['disabled', 'hidden'])).disabled, 'the Files button enabled');
 		await page.locator('#' + filesButtonId).click();
-		const winId  = await component(app, {className: 'GO.files.view.FileBrowserWindow'}),
-			  mainId = await component(app, {className: 'GO.files.view.Main'}, {rootId: winId});
+		const winId  = await component(app, {className: 'GO.legacy.files.view.FileBrowserWindow'}),
+			  mainId = await component(app, {className: 'GO.legacy.files.view.Main'}, {rootId: winId});
 		await until(async () => (await getNote(page, noteId, ['filesFolderId'])).filesFolderId, 'the note folder made');
 		const {filesFolderId} = await getNote(page, noteId, ['filesFolderId']);
 		await until(async () => (await app.getComponent(mainId, ['folderId'])).folderId === String(filesFolderId), 'the note folder shown');

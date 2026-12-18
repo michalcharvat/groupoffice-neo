@@ -1,7 +1,7 @@
 @use "../../../../../go/go";
 @use "cal" as *;
 
-// GO.calendar.WeekView: day, days and week
+// GO.community.calendar.WeekView: day, days and week
 .go-cal.week {
     --hour-height : 5vh;
     display       : flex;

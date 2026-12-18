@@ -32,7 +32,7 @@ import ScrollToTopButton from './ScrollToTopButton.mjs';
  */
 /**
  * @summary The registered name of a class's module: GO.<package>.<module>.* (go/modules, by package and folder) or
- * GO.<module>.* (legacy www/modules).
+ * GO.legacy.<module>.* (www/modules).
  * @param {String} className
  * @returns {String}
  */
@@ -542,7 +542,7 @@ class Panel extends Container {
 
     /**
      * @summary The record of an id for load(): `entityName`/get with `properties`. Override for a record
-     * from elsewhere (a legacy controller, e.g. GO.zpushadmin.DeviceDetail).
+     * from elsewhere (a legacy controller, e.g. GO.legacy.zpushadmin.view.DeviceDetail).
      * @param {String} id
      * @returns {Promise<Object|null>} null: not found
      */
@@ -684,7 +684,7 @@ class Panel extends Container {
 
     /**
      * @summary Entity of the record for the links and the cards: `entityName`; null: the record has none (no links,
-     * the cards stay hidden). Override for a detail of several entities (GO.files.view.FileDetail: File or Folder).
+     * the cards stay hidden). Override for a detail of several entities (GO.legacy.files.view.FileDetail: File or Folder).
      * @param {Object} record
      * @returns {String|null}
      */

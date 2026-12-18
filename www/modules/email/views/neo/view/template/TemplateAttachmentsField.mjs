@@ -17,7 +17,7 @@ const key = a => a.blobId || a.tmp_file || '';
  */
 class TemplateAttachmentsField extends AttachmentsField {
     static config = {
-        className: 'GO.email.settings.TemplateAttachmentsField'
+        className: 'GO.legacy.email.settings.TemplateAttachmentsField'
     }
 
     get isDirty() {

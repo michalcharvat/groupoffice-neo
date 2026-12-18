@@ -7,15 +7,15 @@ Feature parity: `docs/neo-files-module.md`; the behaviours and the test of each:
 
 | 6.8 / 26 ExtJS | neo (`views/neo`) | Used by (neo) |
 |---|---|---|
-| `FileBrowser.js` (`GO.files.FileBrowser`, `GO.files.MainPanel`) | `view/Main.mjs` `GO.files.view.Main` (a `GO.modules.ModulePanel`) | route `#files` |
-| `TreePanel.js` (`GO.files.TreePanel`) | `view/TreePanel.mjs` `GO.files.view.TreePanel` (core `GO.tree.TreePanel` over `files/folder/tree`) | Main west, SelectFolderDialog (`hideTrash`) |
+| `FileBrowser.js` (`GO.files.FileBrowser`, `GO.files.MainPanel`) | `view/Main.mjs` `GO.legacy.files.view.Main` (a `GO.modules.ModulePanel`) | route `#files` |
+| `TreePanel.js` (`GO.files.TreePanel`) | `view/TreePanel.mjs` `GO.legacy.files.view.TreePanel` (core `GO.tree.TreePanel` over `files/folder/tree`) | Main west, SelectFolderDialog (`hideTrash`) |
 | `TreeFilePanel.js` (`GO.files.TreeFilePanel`: the tree with checkable files) | `view/TreePanel.mjs` with `showFiles: true` (`rootFolderId`) | SelectFilesDialog |
-| `FilesGrid.js` (`GO.files.FilesGrid`) | `view/FilesGrid.mjs` `GO.files.view.FilesGrid` (`GO.grid.GridPanel` over `data/FolderStore.mjs`) | Main center |
-| `views/Extjs3/TrashGrid.js` (`GO.files.TrashGrid`) | `view/TrashGrid.mjs` `GO.files.view.TrashGrid` | Main center (folder "trash") |
-| `BookmarksGrid.js` (`GO.files.BookmarksGrid`) | `view/BookmarksGrid.mjs` `GO.files.view.BookmarksGrid` (`GO.list.TextList`, `files/bookmark/*`) | Main west ("Favorites") |
-| `FilePanel.js`, `FolderPanel.js` (`GO.DisplayPanel`) | `view/FileDetail.mjs` `GO.files.view.FileDetail` (one `GO.detail.Panel` for both: `getEntityName()` File / Folder, custom field values from the display response; Edit = properties, ⋮ = Main's item menu) | Main east |
+| `FilesGrid.js` (`GO.files.FilesGrid`) | `view/FilesGrid.mjs` `GO.legacy.files.view.FilesGrid` (`GO.grid.GridPanel` over `data/FolderStore.mjs`) | Main center |
+| `views/Extjs3/TrashGrid.js` (`GO.files.TrashGrid`) | `view/TrashGrid.mjs` `GO.legacy.files.view.TrashGrid` | Main center (folder "trash") |
+| `BookmarksGrid.js` (`GO.files.BookmarksGrid`) | `view/BookmarksGrid.mjs` `GO.legacy.files.view.BookmarksGrid` (`GO.list.TextList`, `files/bookmark/*`) | Main west ("Favorites") |
+| `FilePanel.js`, `FolderPanel.js` (`GO.DisplayPanel`) | `view/FileDetail.mjs` `GO.legacy.files.view.FileDetail` (one `GO.detail.Panel` for both: `getEntityName()` File / Folder, custom field values from the display response; Edit = properties, ⋮ = Main's item menu) | Main east |
 | `FilePropertiesDialog.js` | `view/FilePropertiesDialog.mjs` | Main (also for the action of FileDetail) |
-| `VersionsGrid.js` (`GO.files.VersionsGrid`) | `view/VersionsGrid.mjs` `GO.files.view.VersionsGrid` | FilePropertiesDialog "Older versions" |
+| `VersionsGrid.js` (`GO.files.VersionsGrid`) | `view/VersionsGrid.mjs` `GO.legacy.files.view.VersionsGrid` | FilePropertiesDialog "Older versions" |
 | `FolderPropertiesDialog.js` | `view/FolderPropertiesDialog.mjs`, core `permissions/legacyAcl.mjs` (`saveAcl()`, ExtJS `GO.grid.PermissionsPanel`) | Main |
 | `ExpireDateDialog.js` (download link with expiry) | `view/DownloadLinkDialog.mjs` | Main "Email download link" |
 | `SelectFolderDialog.js`, `SaveAsDialog.js` | `view/SelectFolderDialog.mjs` (`fileName` = save as) | ModuleRegistry `selectFolder` (e-mail "Save to personal folder") |
@@ -28,7 +28,7 @@ Feature parity: `docs/neo-files-module.md`; the behaviours and the test of each:
 | stores of `FileBrowser.js` (`files/folder/list`, the trash `files/folder/trash`) | `data/FolderStore.mjs` (legacy `JsonStore`, paging, search; the trash through `loadFolder('trash')`) | FilesGrid, TrashGrid |
 | `GO.files.openFolder()` (GO.Window "File browser" with a `FileBrowser` after `setRootID()`) | `view/FileBrowserWindow.mjs`: `view/Main.mjs` with `rootFolderId` (tree rooted there, no favorites, "up" stops there, no route changes), one per browser window, reused with a new root | ModuleRegistry `openFolder`: core `GO.detail.FilesPanel`, site `ContentPanel` |
 | `Module` registration in `FileBrowser.js` | `Index.mjs` (`ModuleRegistry.register`) | |
-| `ThumbsPanel.js` (`GO.files.ThumbsPanel`, `ThumbsDragZone`, `ThumbsDropZone`), `FileBrowser.js` `thumbsToggle` | `view/ThumbsPanel.mjs` `GO.files.view.ThumbsPanel` (a `GO.list.TextList` over the grid's `FolderStore`, ctrl / shift multi select, folder tiles are drop targets); `Main` toolbar "Thumbnails" toggle, per folder `files/folderPreference/submit {folder_id, thumbs}`, the list's `thumbs` | Main center |
+| `ThumbsPanel.js` (`GO.files.ThumbsPanel`, `ThumbsDragZone`, `ThumbsDropZone`), `FileBrowser.js` `thumbsToggle` | `view/ThumbsPanel.mjs` `GO.legacy.files.view.ThumbsPanel` (a `GO.list.TextList` over the grid's `FolderStore`, ctrl / shift multi select, folder tiles are drop targets); `Main` toolbar "Thumbnails" toggle, per folder `files/folderPreference/submit {folder_id, thumbs}`, the list's `thumbs` | Main center |
 | `CompressDialog.js`, `FileBrowser.js` `onCompress()` / `onDecompress()` / `onDownloadSelected()` | core `GO.view.TextPrompt` ("Enter a name") + `GO.WaitDialog` in `view/Main.mjs` `archiveItems()`, `compress()`, `decompress()`, `downloadSelected()` (`files/folder/compress`, `decompress`, `compressAndDownload` → `core/downloadTempFile`) | Main row menu |
 | `TemplatesWindow.js` (`GO.files.TemplateWindow` and its template dialog), `FileBrowser.js` `buildNewMenu()` / `createFileFromTemplate()` | `view/TemplatesWindow.mjs` ("Manage templates", `files/template/store` with `permissionLevel` 30, delete with `delete_keys`), `view/TemplateDialog.mjs` (`GO.dialog.TabbedFormDialog`: name, file as multipart `attachments[]` through `client.legacy()` with a `FormData`, "Download template", Permissions on the template's `acl_id`); `Main.buildNewMenu()` / `newFileFromTemplate()` (`files/template/createFile`, then opens the file) | Main toolbar "New" menu |
 | `SelectFile.js`, `FileBrowser.js` `GO.files.createSelectFileBrowser()` (other modules pick one file) | `view/SelectFilesDialog.mjs` with `single: true`, through ModuleRegistry `selectFile` (`{appName, windowId, folderId?, title?}` → `{id, name, path, size, extension}` or null) | customcss "Select file" |

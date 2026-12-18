@@ -11,7 +11,7 @@ import {escapeHtml} from '../../../../../views/neo/src/Format.mjs';
  */
 class SmimeBar extends Container {
     static config = {
-        className: 'GO.smime.SmimeBar',
+        className: 'GO.legacy.smime.SmimeBar',
         cls      : ['go-smime-bar'],
         layout   : {ntype: 'hbox', align: 'center'},
         flex     : 'none',

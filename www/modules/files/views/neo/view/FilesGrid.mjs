@@ -40,16 +40,16 @@ export const fileTile = record => ({
  *
  *     {module: FilesGrid, reference: 'grid', flex: 1}
  *
- * @class GO.files.view.FilesGrid
+ * @class GO.legacy.files.view.FilesGrid
  * @extends GO.grid.GridPanel
  */
 class FilesGrid extends GridPanel {
     static config = {
         /**
-         * @member {String} className='GO.files.view.FilesGrid'
+         * @member {String} className='GO.legacy.files.view.FilesGrid'
          * @protected
          */
-        className: 'GO.files.view.FilesGrid',
+        className: 'GO.legacy.files.view.FilesGrid',
         stateId  : 'files-grid',
         columns  : [{
             dataField: 'name',

@@ -21,12 +21,12 @@ const t = translator('legacy', 'files');
  * properties, ⋮ shows the host's item menu (`menuItems`).
  *
  * Events: action {action, record, data} for Open, Download and Edit (action 'properties').
- * @class GO.files.view.FileDetail
+ * @class GO.legacy.files.view.FileDetail
  * @extends GO.detail.Panel
  */
 class FileDetail extends Panel {
     static config = {
-        className: 'GO.files.view.FileDetail',
+        className: 'GO.legacy.files.view.FileDetail',
         baseCls  : ['go-files-detail', 'go-detail-panel', 'neo-container'],
         cards    : ['customFields', 'comments', 'links', 'history']
     }

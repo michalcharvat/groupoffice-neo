@@ -5,7 +5,7 @@ import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import {t} from '../../../../../views/neo/src/Translate.mjs';
 
 /**
- * @summary One portlet on the start page (GO.summary.Portlet, an Ext.Panel in classic): neo's container/Panel with a
+ * @summary One portlet on the start page (`www/modules/summary/Portlet.js`, an Ext.Panel in classic): neo's container/Panel with a
  * top header and the view of its registry entry as the body.
  *
  * The header (the Panel's top toolbar) holds the portlet's title (no icon, as the classic portlet; the icon is for the add menu), collapse / settings / close buttons
@@ -27,12 +27,12 @@ import {t} from '../../../../../views/neo/src/Translate.mjs';
  *
  * A body that was a grid in GO 26 is a GO.grid.GridPanel with `autoHeight` and `emptyRow` (sized to its rows, the
  * body's max-height lets it scroll).
- * @class GO.summary.Portlet
+ * @class GO.legacy.summary.Portlet
  * @extends Neo.container.Panel
  */
 class Portlet extends Panel {
     static config = {
-        className: 'GO.summary.Portlet',
+        className: 'GO.legacy.summary.Portlet',
         baseCls  : ['go-portlet', 'neo-panel', 'neo-container'],
         /**
          * The body (neo Panel's body container): the view goes in here

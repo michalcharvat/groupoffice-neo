@@ -156,7 +156,7 @@ test('tasks portlet: visible lists, open and started tasks, a click opens, the c
 	const app    = await neuralLink.connectToApp('go'),
 		  viewId = await openModule(app, 'summary'),
 		  addId  = await component(app, {reference: 'addButton'}, {rootId: viewId}),
-		  portletOf = async () => (await app.queryComponent({className: 'GO.summary.Portlet'}, ['portlet.id']))
+		  portletOf = async () => (await app.queryComponent({className: 'GO.legacy.summary.Portlet'}, ['portlet.id']))
 			  .find(c => c.properties['portlet.id'] === 'portlet-tasks')?.id;
 
 	await until(async () => (await app.getComponent(addId, ['menu.length']))['menu.length'] > 0, 'the saved layout to load');

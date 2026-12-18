@@ -13,7 +13,7 @@ import {t}                   from '../../util.mjs';
  */
 class CloseDialog extends Window {
     static config = {
-        className   : 'GO.email.composer.CloseDialog',
+        className   : 'GO.legacy.email.composer.CloseDialog',
         cls         : ['go-confirm-dialog', 'go-email-composer-close-dialog'],
         modal       : true,
         headerConfig: headerTools('close'),
