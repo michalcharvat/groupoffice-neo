@@ -513,3 +513,20 @@ Checklist: `community/notes/views/neo/FEATURES.md` 72 of 79 rows ✓ (was 64), 6
 `notesFoundLater.spec`. The functions still uncovered in notes are error and no-op callbacks
 (`.catch(() => {})`, `console.error`, `showError` of a failed load) and the fallback book of the header "+" without a
 checked book (`Main.mjs:560`).
+
+### After C12: core chart, map, alerts, scheduler, board, util, model, tools (2026-12-18)
+
+Run on the card instance :8033: unit (2,508 passing) + only the scope's e2e specs (scope specs only):
+`notifications`, `scheduler`, `map` (new), `basicChart`, `systemSettingsCore`, `coreGroups`, `listToolbarUsers` and
+the amd `crew/planning`, `amdmaps`, `diary` specs (31 tests, all passed). Fewer specs than the baseline's full suite,
+so the e2e column is a lower bound. Measured before the review fixes (the "Dismiss all" spec no longer clicks
+"Yes"; its path stays covered by the unit test). util has 6 files now (activeItem and withMask were added on 2026-12-17, after the baseline).
+
+| scope | files | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|
+| baseline (all specs) | 25 | 2101 | 53.4 | 66.4 | 78.4 | 70.3 |
+| after (scope specs) | 27 | 2201 | 76.9 | 72.8 | 92.5 | 90.0 |
+
+Per folder after (either % of lines / functions): alerts 86.7 / 83.2 (was 60.3 / 47.9), board 94.7 / 81.1 (was
+45.2 / 10.8), chart 97.3 / 95.2, map 88.2 / 92.1, scheduler 97.2 / 97.2, util 98.0 / 95.2, model 100 / –, tools
+100 / 100. Checklist (behaviour → test): `docs/neo-test-coverage-c12.md`.
