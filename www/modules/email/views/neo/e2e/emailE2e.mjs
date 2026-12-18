@@ -30,13 +30,31 @@ export function ensureDovecot() {
 		// not there
 	}
 
-	if (running !== 'true') {
+	if (running === 'false') {
+		execFileSync('docker', ['start', HOST], {stdio: 'ignore'})
+	} else if (running !== 'true') {
 		const platform = process.arch === 'arm64' ? 'linux/arm64' : 'linux/amd64';
 
 		execFileSync('docker', ['build', '-q', '--platform', platform, '-t', HOST, fileURLToPath(new URL('dovecot', import.meta.url))]);
-		execFileSync('docker', ['rm', '-f', HOST], {stdio: 'ignore'});
-		execFileSync('docker', ['run', '-d', '--platform', platform, '--name', HOST, '--network', 'go-infra', HOST]);
-		execFileSync('sleep', ['2'])
+
+		try {
+			execFileSync('docker', ['run', '-d', '--platform', platform, '--name', HOST, '--network', 'go-infra', HOST], {stdio: 'ignore'})
+		} catch (e) {
+			// another run started it meanwhile (the name is taken): use that one
+		}
+	}
+
+	// wait for the IMAP greeting
+	for (let i = 0; ; i++) {
+		try {
+			execFileSync('docker', ['exec', 'go-cards', 'php', '-r', `fsockopen('${HOST}', 143, $n, $e, 2) or exit(1);`], {stdio: 'ignore'});
+			break
+		} catch (e) {
+			if (i > 20) {
+				throw new Error(`${HOST} does not answer on IMAP`)
+			}
+			execFileSync('sleep', ['1'])
+		}
 	}
 
 	dovecot = true
@@ -104,7 +122,7 @@ export async function createAccount(browser, page, prefix) {
  * @param {Number} id
  */
 export async function deleteAccount(browser, page, id) {
-	id && await legacy(browser, page, 'email/account/delete', {id}).catch(() => {})
+	id && await legacy(browser, page, 'email/account/delete', {id})
 }
 
 const IMAP_PHP = `<?php
@@ -125,10 +143,10 @@ $cmd = function ($line, $literal = null) use ($s, &$n) {
 			if (!str_starts_with($l, "$tag OK")) {
 				exit(json_encode(['error' => trim($line . ': ' . $l)]));
 			}
-			break;
+			return $out;
 		}
 	}
-	return $out;
+	exit(json_encode(['error' => trim($line . ': no answer')]));
 };
 fgets($s);
 $cmd('LOGIN "' . $job['user'] . '" "x"');
@@ -173,6 +191,13 @@ echo json_encode(['results' => $results]);
  * @returns {Array} one result per operation
  */
 export function imap(user, ops) {
+	// the PHP side puts these into quoted IMAP strings and the flag list as they are
+	const unsafe = /["\\\r\n]/;
+
+	if ([user, ...ops.map(op => op.mailbox || '')].some(v => unsafe.test(v)) || ops.some(op => op.flags && !/^(\\?[A-Za-z$]+ ?)*$/.test(op.flags))) {
+		throw new Error('IMAP: a login, mailbox or flag the helper does not quote')
+	}
+
 	ensureDovecot();
 
 	const out  = execFileSync('docker', ['exec', '-i', '-e', 'IMAP_JOB=' + JSON.stringify({user, ops}), 'go-cards', 'php'], {input: IMAP_PHP}).toString(),

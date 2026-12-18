@@ -99,7 +99,8 @@ async function pickFolder(page, app, prefix, folder) {
 		  label    = text => dialog.locator('.go-tree-label', {hasText: text});
 
 	await label(prefix).click();
-	await label(folder).first().click();
+	// the folder under the test account: the account's row is followed by its folders (other accounts stay closed)
+	await label(new RegExp('^' + RegExp.escape(folder) + '$')).first().click();
 	await dialog.getByRole('button', {name: 'Ok'}).click();
 	await until(async () => !(await app.queryComponent({className: 'GO.email.FolderPickerDialog'})).length, 'the folder picker closed')
 }
@@ -115,7 +116,16 @@ test('email: the message menus mark, flag, filter, move and delete, on the serve
 
 	const ref     = async reference => page.locator('#' + await component(app, {reference}, {rootId: viewId})),
 		  onServer = subjects(account.email),
-		  flags   = subject => serverMessages(account.email).find(m => m.subject === `${prefix} ${subject}`)?.flags || [];
+		  flags   = subject => {
+			  const message = serverMessages(account.email).find(m => m.subject === `${prefix} ${subject}`);
+
+			  // a missing message (or a failed IMAP call) must not pass as "no flag"
+			  if (!message) {
+				  throw new Error(`${subject} is not in the INBOX on the server`)
+			  }
+
+			  return message.flags
+		  };
 
 	// the shown message's "more" menu: unread and flag
 	await clickRow(page, app, gridId, (await row(app, gridId, `${prefix} a`)).id);
