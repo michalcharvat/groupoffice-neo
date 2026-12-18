@@ -55,12 +55,15 @@ test('mobile list demo: avatar, 3 lines, swipe both sides, tap on an open row, s
 
 	await page.getByRole('button', {name: 'Avatar'}).tap();
 	await expect(tile.locator('.go-list-tile-leading')).toHaveCount(0);
+	// a second tap on the same spot within ~300 ms is a double tap to Chrome (zoomable viewport): no click
+	await page.waitForTimeout(400);
 	await page.getByRole('button', {name: 'Avatar'}).tap();
 	await expect(tile.locator('.go-list-tile-leading')).toBeVisible();
 
 	const height = (await tile.boundingBox()).height;
 	await page.getByRole('button', {name: '3 lines'}).tap();
 	await expect.poll(async () => (await tile.boundingBox()).height).toBeGreaterThan(height);
+	await page.waitForTimeout(400);
 	await page.getByRole('button', {name: '3 lines'}).tap();
 	await expect.poll(async () => (await tile.boundingBox()).height).toBe(height);
 

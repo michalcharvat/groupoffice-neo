@@ -324,6 +324,7 @@ One row per card, its scope next to the baseline above. "Run" says what the afte
 |---|---|---|---|---|---|---|
 | C01 | core/(src root), 35 files | 87.1 / 87.0 | 91.2 / 91.7 | 83.3 / 65.9 | 2026-12-17, go-cards :8038: unit (2,107 passing, the 3 known `moduleBulkDelete` failures) + e2e of the neo, community and legacy specs (207 tests, 182 passed; amd and sf specs not run) | `docs/neo-test-coverage-c01.md` |
 | C06 | core view, component, dialog, tab, plugin, 33 files | 72.1 / 62.0 | 91.5 / 85.4 | 70.1 / 66.9 | 2026-12-17, go-cards :8038: unit (2,357 passing) + 20 scope spec files (42 tests, 38 passed; scope specs only) | `docs/neo-test-coverage-c06.md` |
+| C09 | core filter, list, tree, 20 files | 89.2 / 84.1 | 94.4 / 89.6 | 75.4 / 75.0 | 2026-12-18, go-cards :8036: unit (2,405 passing) + 17 scope spec files (53 tests, 49 passed; 4 failed: phoneListModules, addressbookContacts, addressbookTree, notesPhone, see the C09 doc) | `docs/neo-test-coverage-c09.md` |
 
 ### After C06: core view, component, dialog, tab, plugin (2026-12-17)
 
