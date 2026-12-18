@@ -367,7 +367,7 @@ describe('GO.grid.GridPanel collapsible groups', () => {
         const hidden = 5000,
               data   = [{id: 0, group: 'A'}, ...Array.from({length: hidden}, (_, i) => ({id: i + 1, group: 'A'})), ...Array.from({length: 8}, (_, i) => ({id: 'b' + i, group: 'B'}))],
               grid   = {
-                  collapsibleGroups: true, rowHeight: 35, dp: 0.875,
+                  collapsibleGroups: true, hookRows: true, rowHeight: 35, dp: 0.875,
                   hiddenRows: new Set(Array.from({length: hidden}, (_, i) => String(i + 1))),
                   groupRow  : proto.groupRow, groupBody: proto.groupBody,
                   trackRow  : proto.trackRow,
@@ -404,6 +404,7 @@ describe('GO.grid.GridPanel collapsible groups', () => {
               };
 
         proto.hookBodies.call(grid);
+        proto.hookAvailableRows.call(grid);
         view.updateAvailableRows();
         assert.equal(view.availableRows, Math.ceil(300 / Math.min(band, 35)) + 1);
 
@@ -468,6 +469,7 @@ describe('GO.grid.GridPanel collapsible groups', () => {
 
         Object.assign(grid.view, {updateBodies() {}, refreshRowGeometry() {}});
         proto.hookBodies.call(grid);
+        proto.hookAvailableRows.call(grid);
         grid.updateGroups();
 
         const before = grid.height;
@@ -531,7 +533,7 @@ describe('GO.grid.GridPanel collapsible groups', () => {
               body   = Neo.create(Body, {appName: 'test', windowId: 1, gridContainer: {store, view, getPlugin: () => null, rowHeight: 35}}),
               column = {dataField: 'id', hideMode: 'removeDom'},
               grid   = {
-                  collapsibleGroups: true, rowHeight: 35, dp: 0.875, view,
+                  collapsibleGroups: true, hookRows: true, rowHeight: 35, dp: 0.875, view,
                   // keyed like updateGroups(): neo's row key (internal id)
                   hiddenRows: new Set(data.slice(1, hidden + 1).map(record => String(body.getRecordId(store.get(record.id))))),
                   groupRow: proto.groupRow, groupBody: proto.groupBody, trackRow: proto.trackRow, placeRows: proto.placeRows, minShownRowHeight: proto.minShownRowHeight
@@ -557,6 +559,7 @@ describe('GO.grid.GridPanel collapsible groups', () => {
         body.gridContainer.columns = {get: field => field === 'id' ? column : null};
         view.bodies.push(body);
         proto.hookBodies.call(grid);
+        proto.hookAvailableRows.call(grid);
         view.availableHeight = 300;
         view.updateAvailableRows();
 
@@ -631,7 +634,7 @@ describe('GO.grid.GridPanel collapsible groups', () => {
               view     = viewStub(geometry),
               body     = Neo.create(Body, {appName: 'test', windowId: 1, gridContainer: {store, view, getPlugin: () => null, rowHeight: 35}}),
               grid     = {
-                  collapsibleGroups: true, rowHeight: 35, dp: 0.875, view,
+                  collapsibleGroups: true, hookRows: true, rowHeight: 35, dp: 0.875, view,
                   hiddenRows: new Set(data.slice(1, hidden + 1).map(record => String(body.getRecordId(store.get(record.id))))),
                   groupRow: proto.groupRow, groupBody: proto.groupBody, trackRow: proto.trackRow, placeRows: proto.placeRows, minShownRowHeight: proto.minShownRowHeight
               },
@@ -652,6 +655,7 @@ describe('GO.grid.GridPanel collapsible groups', () => {
         body.gridContainer.columns = {get: field => field === 'id' ? {dataField: 'id', hideMode: 'removeDom'} : null};
         view.bodies.push(body);
         proto.hookBodies.call(grid);
+        proto.hookAvailableRows.call(grid);
         view.availableHeight = 300;
         view.updateAvailableRows();
         assert.equal(view.availableRows, 31);   // ceil(300 / 10) + 1
