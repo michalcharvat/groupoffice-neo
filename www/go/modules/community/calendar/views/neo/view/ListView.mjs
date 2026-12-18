@@ -2,6 +2,7 @@ import client from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
 import {addDays, addMonths, dayNumber, startOfDay, ymd} from '../util/date.mjs';
 import {groupByDay, scheduleRows} from '../util/schedule.mjs';
+import CalendarAdapter from '../CalendarAdapter.mjs';
 import CalendarView from './CalendarView.mjs';
 import DayList from './DayList.mjs';
 
@@ -95,18 +96,23 @@ class ListView extends DayList {
 
         const me = this;
 
-        // events, tasks, contacts changed elsewhere (or by us): the loaded months again
-        me.removeStateListener = client.on('stateChange', ({changed}) => {
+        // events, tasks, contacts changed elsewhere (push) or by us (own set: its push can come seconds later): the
+        // loaded months again
+        const onChanged = changed => {
             const types = Object.values(me.adapter?.providers || {}).filter(p => p.enabled && p.watch).map(p => p.watch);
 
             me.mounted && me.first && types.some(type => changed.includes(type)) && me.reload()
-        })
+        };
+
+        me.removeStateListener  = client.on('stateChange', ({changed}) => onChanged(changed));
+        me.removeChangeListener = client.on('change', event => CalendarAdapter.changedAnything(event) && onChanged([event.entity]))
     }
 
     destroy(...args) {
         // answers still on their way and queued reloads must not touch the destroyed list
         this.#generation++;
         this.removeStateListener?.();
+        this.removeChangeListener?.();
         super.destroy(...args)
     }
 

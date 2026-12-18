@@ -1,3 +1,4 @@
+- Calendar: in the new web client the calendar shows your own change at once (a deleted or changed occurrence, a deleted series, a pasted copy); it could take up to half a minute to appear
 - Core: in the new web client a list only one row high (a small detail card or a narrow window) empties when a search or filter finds nothing; it kept showing the previous row
 - ActiveSync: in the new web client the device stays shown in the detail after you save it in the device dialog; the detail emptied because the list lost its selection when it reloaded
 - Core: in the new web client a saved filter or input field you add, edit or delete shows in the Filters panel at once, also when live updates are slow or off
