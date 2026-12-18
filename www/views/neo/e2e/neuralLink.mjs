@@ -500,6 +500,34 @@ export async function apiSession(baseURL, {username, password}) {
 }
 
 /**
+ * Installs (or enables) a module the spec needs, over an administrator's API session, before the user logs in: a
+ * card database is a clone in which optional modules (the authenticators, apikeys, multi_instance …) may be missing.
+ * @param {String} baseURL the `baseURL` fixture
+ * @param {String} pkg e.g. `community`
+ * @param {String} name e.g. `ldapauthenticator`
+ * @returns {Promise<{id: String, wasEnabled: Boolean|null}>} the module id and whether it was enabled before (null:
+ * not installed), to put a disabled one back
+ */
+export async function ensureModule(baseURL, pkg, name) {
+	const api = await apiSession(baseURL, credentials('admin_'));
+
+	try {
+		const [, [, {list: [module]}]] = await api.call([['Module/query', {filter: {package: pkg, name}}, 'q'],
+			['Module/get', {'#ids': {resultOf: 'q', name: 'Module/query', path: '/ids'}, properties: ['id', 'enabled']}, 'g']]);
+
+		if (!module) {
+			const [[, {list: [installed]}]] = await api.call([['Module/install', {package: pkg, name}, 'i']]);
+			return {id: installed.id, wasEnabled: null}
+		}
+
+		module.enabled || await api.call([['Module/set', {update: {[module.id]: {enabled: true}}}, 's']]);
+		return {id: module.id, wasEnabled: !!module.enabled}
+	} finally {
+		await api.dispose()
+	}
+}
+
+/**
  * Deletes what a test made: the entities whose `property` starts with `prefix` (make it unique, e.g. with
  * `Date.now()`). The dev database is shared, so only exact prefix matches go, never everything the search finds.
  * The query filters by `{text: prefix}`; give `filter` for an entity without a text filter (`{}`: all of them; a
