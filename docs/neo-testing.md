@@ -87,6 +87,10 @@ or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for vis
   again waits past it (`e2e/mobileList.spec.mjs`).
 - Configured column widths are dp: assert `Math.round(width * dp)` (dp = root font size / 10; neoadmin runs Compact,
   dp 0.864), not the raw number (`e2e/gridHideHeaders.spec.mjs`, `e2e/gridColumnWidths.spec.mjs`).
+- A grid's DOM text is no proof of its rows: neo hides unused pool rows (`display: none`) with the text of the
+  record they showed last, and the empty text is CSS (`data-empty-text`). `toContainText()` on a grid sees the
+  hidden rows and never the empty text. Count `.<row cls>:visible` and assert the `data-empty-text` attribute;
+  a row locator takes `:visible` too (`e2e/templates.spec.mjs`, `tests/gridEmptyAfterRows.test.mjs`).
 - Grid state reaches the server 2 s after a change (`State.mjs` SERVER_DELAY), and on load the server copy wins: a
   spec that reloads to check kept state calls `flushServerState()` in the App worker first
   (`e2e/gridFreezeColumns.spec.mjs`).
