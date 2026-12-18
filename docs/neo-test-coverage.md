@@ -573,3 +573,34 @@ category and view dialogs, the check box menu).
 Found: deleting one occurrence of a series without exceptions failed on the server (fixed, `CalendarItem.removeOccurrence()`);
 the views do not always redraw after the user's own change (board card `20261218-000639-calendar-view-not-redrawn-after-own-seri`);
 four GOUI behaviours missing in neo (board card `20261218-000639-calendar-neo-gaps-saved-filter-descripti`).
+
+## After: M06 files (2026-12-18)
+
+Measured on go-cards :8030 with the unit tests (2,602 passing) and the scope specs only
+(`modules/files/views/neo/e2e/`, `community/wopi/views/neo/e2e/`, `community/pdfeditor/views/neo/e2e/`,
+`community/syncfusion/views/neo/e2e/`: 22 tests, all passed). The baseline is the full suite, so other specs that open
+files count in it and not in the after numbers.
+
+| module | files | files run | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|---|
+| legacy/files, baseline | | | 3216 | | | 58.8 | 37.8 |
+| legacy/files, after M06 | 24 | 24 | 3231 | 26.3 | 90.3 | 90.7 | 77.8 |
+| community/syncfusion, baseline | | | 641 | | | 19.0 | 5.1 |
+| community/syncfusion, after M06 | 4 | 4 | 641 | 25.0 | 86.7 | 87.2 | 77.2 |
+| community/wopi, baseline | | | 109 | | | 45.0 | 11.1 |
+| community/wopi, after M06 | 3 | 3 | 109 | 30.3 | 98.2 | 98.2 | 100.0 |
+| community/pdfeditor, baseline | | | 29 | | | 48.3 | 0.0 |
+| community/pdfeditor, after M06 | 1 | 1 | 29 | 0.0 | 100.0 | 100.0 | 100.0 |
+
+Target reached for the code in every module (>= 70 % lines, >= 60 % functions), not for every checklist row:
+`FEATURES.md` of files has 82 behaviours (48 ✓, 20 ◐, 14 ✗), syncfusion 22 (12 ✓, 3 ◐, 7 ✗), wopi 8 (4 ✓, 2 ◐, 2 ✗),
+pdfeditor 3 (3 ✓); each file lists its ✗ rows. New: e2e `filesFolders.spec`, `filesItems.spec`, `filesDialogs.spec`,
+`filesPortlets.spec` (shared `filesHelpers.mjs`), `wopi.spec`, `pdfeditor.spec`, `syncfusion.spec`; unit
+`filesLogic.test.mjs`. `syncfusion.spec` replaces the conversion services with a stub service on the test host (the card
+container reaches it as `host.docker.internal`) and the CDN's ej2 with a fake `ej`, so the editor window, its save and its close question
+run without Docker services or a license. A WOPI service can't be saved on a test instance (the server reads the
+client's discovery XML and refuses internal addresses), so only the refusal is tested.
+
+Found: opening another folder left the files search bar open; in the Trash it covered Restore and Delete permanently
+(fixed, `Main.openFolder()`); Up, clicked while a folder still loaded, went two levels up (fixed in the same
+method). The PDF editor is granted to no group on a fresh install, so only admins get its handler.
