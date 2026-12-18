@@ -1,4 +1,4 @@
-import {cleanUp, component, expect, jmap, login, openModule, test, until} from 'go-neo-e2e';
+import {cleanUp, component, drawn, expect, jmap, login, openModule, test, until} from 'go-neo-e2e';
 
 // The calendar on a phone (docs/neo-calendar-phone.md): one spec for the whole phone card chain, each card adds its
 // part. Real touch input (hasTouch, CDP Input.dispatchTouchEvent): Main's period swipe listens to touch events.
@@ -30,102 +30,119 @@ async function swipe(page, locator, dx) {
 }
 
 test('calendar on a phone: swipe changes the period, the title jumps to a date, + adds on the selected day', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page);
 
-	const app    = await neuralLink.connectToApp('go'),
-		  viewId = await openModule(app, 'calendar/month/2026-12-10');
+	const prefix = `e2e swipe ${Date.now()}`,
+		  [, [, {list: calendars}]] = await jmap(page, [
+			  ['Calendar/query', {filter: {isSubscribed: true, davaccountId: null}}, 'q'],
+			  ['Calendar/get', {'#ids': {resultOf: 'q', name: 'Calendar/query', path: '/ids'}, properties: ['id', 'myRights', 'isVisible']}, 'g']
+		  ]),
+		  calendarId = String(calendars.find(c => c.myRights?.mayWriteAll && c.isVisible)?.id || '');
 
-	await app.callMethod(viewId, 'initialLoad.then');
+	test.skip(!calendarId, 'the test user needs a shown calendar to write in');
 
-	const title = page.locator('.go-cal-period-title'),
-		  cards = page.locator('.go-cal-cards');
+	try {
+		// an event in each month: its dot says the month has its events in (a still loading provider redraws it)
+		const event = start => ({calendarId, title: prefix, start, duration: 'PT1H', timeZone: null, showWithoutTime: false}),
+			  [[, {created}]] = await jmap(page, [['CalendarEvent/set', {create: {d: event('2026-12-10T10:00:00'), j: event('2027-01-14T10:00:00')}}, 's']]);
 
-	// the view redraws its days once the events are in, and a touch on a redrawn node loses its moves: wait until
-	// the view stays the same (the requests come from neo's worker, page.waitForResponse() does not see them)
-	const drawn = () => until(async () => {
-		// unchanged over 300 ms
-		const html = await cards.innerHTML();
+		expect(created?.d?.id && created?.j?.id, 'the fixture events').toBeTruthy();
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar/month/2026-12-10');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+
+		const title = page.locator('.go-cal-period-title'),
+			  cards = page.locator('.go-cal-cards');
+
+		// the view redraws its days once the events are in, and a touch on a redrawn node loses its moves (the requests
+		// come from neo's worker, page.waitForResponse() does not see them)
+		const grid = page.locator('.go-cal.month');
+		await expect(grid.locator('li[data-date="2026-12-10"] .go-cal-dots > i')).not.toHaveCount(0, {timeout: 15_000});
+		await drawn(page, cards, 'the month view drawn');
+
+		await expect(title).toHaveText(/December\s*2026/);
+
+		// swipe left: next month, sliding in; right: back
+		// on the grid: the month agenda below it swipes its rows
+		await swipe(page, grid, -200);
+		await expect(cards).toHaveClass(/go-cal-slide-next/);
+		await expect(title).toHaveText(/January\s*2027/);
+		// the new month redraws once its events are in: swipe on the final days
+		await expect(grid.locator('li[data-date="2027-01-14"] .go-cal-dots > i')).not.toHaveCount(0, {timeout: 15_000});
+		await drawn(page, cards, 'January drawn');
+		await swipe(page, grid, 200);
+		await expect(cards).toHaveClass(/go-cal-slide-prev/);
+		await expect(title).toHaveText(/December\s*2026/);
+
+		// a vertical move is no swipe
+		const box = await cards.boundingBox(),
+			  cdp = await page.context().newCDPSession(page),
+			  x   = box.x + box.width / 2,
+			  touch = (type, y) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y, id: 1}]});
+
+		await touch('touchStart', box.y + 300);
+		for (let step = 1; step <= 10; step++) {
+			await touch('touchMove', box.y + 300 - 20 * step);
+		}
+		await touch('touchEnd', box.y + 100);
+		await cdp.detach();
 		await page.waitForTimeout(300);
-		return html === await cards.innerHTML() && /go-cal|data-date/.test(html)
-	}, 'the month view drawn');
-	await drawn();
+		await expect(title).toHaveText(/December\s*2026/);
 
-	await expect(title).toHaveText(/December\s*2026/);
+		// the title opens a date picker: a day goes there in the same view
+		await title.tap();
+		const menu = page.locator('.go-cal-date-menu');
+		await expect(menu).toBeVisible();
+		// the touch at the cell's place (Locator.tap() waits on the selector's animation)
+		const cell = await menu.getByRole('gridcell', {name: /December 24, 2026/}).boundingBox();
+		await page.touchscreen.tap(cell.x + cell.width / 2, cell.y + cell.height / 2);
+		await expect(menu).toBeHidden();
+		await until(async () => (await app.getComponent(viewId, ['timeSpan'])).timeSpan === 'month', 'the month view kept');
+		await until(async () => {
+			const {date} = await app.getComponent(viewId, ['date']);
+			return String(date).startsWith('2026-12-24') || new Date(date).getDate() === 24
+		}, 'the picked day as the selected date');
 
-	// swipe left: next month, sliding in; right: back
-	// on the grid: the month agenda below it swipes its rows
-	const grid = page.locator('.go-cal.month');
-	await swipe(page, grid, -200);
-	await expect(cards).toHaveClass(/go-cal-slide-next/);
-	await expect(title).toHaveText(/January\s*2027/);
-	// the new month redraws once its events are in: swipe on the final days
-	await drawn();
-	await swipe(page, grid, 200);
-	await expect(cards).toHaveClass(/go-cal-slide-prev/);
-	await expect(title).toHaveText(/December\s*2026/);
+		// the toolbar's "New event" is hidden, the floating + is not; it adds on the selected day
+		// browsing to another month keeps the picker open; a day there goes there
+		await title.tap();
+		await expect(menu).toBeVisible();
+		await menu.locator('.neo-next-button').click();
+		await expect(menu.getByRole('gridcell', {name: /January 15, 2027/})).toBeVisible();
+		await expect(menu).toBeVisible();
+		// the selector slides the new month in
+		await page.waitForTimeout(600);
+		const next = await menu.getByRole('gridcell', {name: /January 15, 2027/}).boundingBox();
+		await page.touchscreen.tap(next.x + next.width / 2, next.y + next.height / 2);
+		await expect(menu).toBeHidden();
+		await expect(title).toHaveText(/January\s*2027/);
+		// back to the day the + adds on
+		await openModule(app, 'calendar/month/2026-12-24');
+		await expect(title).toHaveText(/December\s*2026/);
 
-	// a vertical move is no swipe
-	const box = await cards.boundingBox(),
-		  cdp = await page.context().newCDPSession(page),
-		  x   = box.x + box.width / 2,
-		  touch = (type, y) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y, id: 1}]});
+		await expect(page.locator('.go-cal-toolbar .go-cal-not-phone').first()).toBeHidden();
+		const fab = page.getByRole('button', {name: 'New event'});
+		await expect(fab).toBeVisible();
+		await fab.tap();
 
-	await touch('touchStart', box.y + 300);
-	for (let step = 1; step <= 10; step++) {
-		await touch('touchMove', box.y + 300 - 20 * step);
+		const dialogId = await component(app, {className: 'GO.calendar.EventDialog'});
+		await until(async () => {
+			const {'item.data.start': start} = await app.getComponent(dialogId, ['item.data.start']);
+			return String(start).startsWith('2026-12-24')
+		}, 'the new event on the picked day');
+		await app.callMethod(dialogId, 'close')
+	} finally {
+		await cleanUp(page, 'CalendarEvent', 'title', prefix)
 	}
-	await touch('touchEnd', box.y + 100);
-	await cdp.detach();
-	await page.waitForTimeout(300);
-	await expect(title).toHaveText(/December\s*2026/);
-
-	// the title opens a date picker: a day goes there in the same view
-	await title.tap();
-	const menu = page.locator('.go-cal-date-menu');
-	await expect(menu).toBeVisible();
-	// the touch at the cell's place (Locator.tap() waits on the selector's animation)
-	const cell = await menu.getByRole('gridcell', {name: /December 24, 2026/}).boundingBox();
-	await page.touchscreen.tap(cell.x + cell.width / 2, cell.y + cell.height / 2);
-	await expect(menu).toBeHidden();
-	await until(async () => (await app.getComponent(viewId, ['timeSpan'])).timeSpan === 'month', 'the month view kept');
-	await until(async () => {
-		const {date} = await app.getComponent(viewId, ['date']);
-		return String(date).startsWith('2026-12-24') || new Date(date).getDate() === 24
-	}, 'the picked day as the selected date');
-
-	// the toolbar's "New event" is hidden, the floating + is not; it adds on the selected day
-	// browsing to another month keeps the picker open; a day there goes there
-	await title.tap();
-	await expect(menu).toBeVisible();
-	await menu.locator('.neo-next-button').click();
-	await expect(menu.getByRole('gridcell', {name: /January 15, 2027/})).toBeVisible();
-	await expect(menu).toBeVisible();
-	// the selector slides the new month in
-	await page.waitForTimeout(600);
-	const next = await menu.getByRole('gridcell', {name: /January 15, 2027/}).boundingBox();
-	await page.touchscreen.tap(next.x + next.width / 2, next.y + next.height / 2);
-	await expect(menu).toBeHidden();
-	await expect(title).toHaveText(/January\s*2027/);
-	// back to the day the + adds on
-	await openModule(app, 'calendar/month/2026-12-24');
-	await expect(title).toHaveText(/December\s*2026/);
-
-	await expect(page.locator('.go-cal-toolbar .go-cal-not-phone').first()).toBeHidden();
-	const fab = page.getByRole('button', {name: 'New event'});
-	await expect(fab).toBeVisible();
-	await fab.tap();
-
-	const dialogId = await component(app, {className: 'GO.calendar.EventDialog'});
-	await until(async () => {
-		const {'item.data.start': start} = await app.getComponent(dialogId, ['item.data.start']);
-		return String(start).startsWith('2026-12-24')
-	}, 'the new event on the picked day');
-	await app.callMethod(dialogId, 'close')
 });
 
 // The schedule view (list): an endless agenda grouped by day, opening at the asked day; rows tap to the detail,
 // swipe to Edit / Delete; months load while scrolling both ways; a change elsewhere shows without a reload
 test('calendar on a phone: the schedule list groups by day, scrolls endlessly, taps and swipes rows', async ({neuralLink, page}) => {
+	test.setTimeout(90_000);
 	await login(page);
 
 	const prefix = `e2e schedule ${Date.now()}`,
@@ -167,6 +184,13 @@ test('calendar on a phone: the schedule list groups by day, scrolls endlessly, t
 		// endless: up into earlier months, then down into later ones (Buffered mounts only the rows near the view)
 		const header = month => list.locator('.go-cal-row-month', {hasText: month});
 
+		// goto() done, and for 500 ms after it the list undoes a scroll as a late one from before its jump (ListView PIN_MS); a
+		// scroll up in that time left the DOM at the top and the list blank, and at the top no scroll event fires
+		const listId = await list.getAttribute('id');
+		await until(async () => {
+			const {pinned, positioning} = await app.getComponent(listId, ['pinned', 'positioning']);
+			return !positioning && (!pinned || Date.now() > pinned.until)
+		}, 'the list at the day');
 		await until(async () => {
 			await list.evaluate(el => el.scrollBy(0, -2000));
 			return await header('September 2026').count() > 0
@@ -196,7 +220,8 @@ test('calendar on a phone: the schedule list groups by day, scrolls endlessly, t
 
 		// a change elsewhere (push) shows without a reload
 		await jmap(page, [['CalendarEvent/set', {create: {n: {calendarId, title: prefix + ' new', start: '2026-12-18T14:00:00', duration: 'PT1H', timeZone: null, showWithoutTime: false}}}, 's']]);
-		await expect(row(prefix + ' new')).toBeVisible()
+		// the push and the reload of the loaded months: under load the push alone took over 15 s
+		await expect(row(prefix + ' new')).toBeVisible({timeout: 30_000})
 	} finally {
 		await cleanUp(page, 'CalendarEvent', 'title', prefix)
 	}
@@ -301,10 +326,16 @@ async function touchDrag(page, from, to, hold = 400) {
 	const cdp   = await page.context().newCDPSession(page),
 		  touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y, id: 1}]});
 
-	await touch('touchStart', from.x, from.y);
-	await page.waitForTimeout(hold);
+	if (hold) {
+		await touch('touchStart', from.x, from.y);
+		await page.waitForTimeout(hold)
+	} else {
+		// a scroll: the first move goes out with the touch, not a round trip later (under load that took longer than
+		// the sensor's 200 ms touchDelay, and the scroll became a long press that dragged the item)
+		await Promise.all([touch('touchStart', from.x, from.y), touch('touchMove', from.x + (to.x - from.x) / 10, from.y + (to.y - from.y) / 10)])
+	}
 
-	for (let step = 1; step <= 10; step++) {
+	for (let step = hold ? 1 : 2; step <= 10; step++) {
 		await touch('touchMove', from.x + (to.x - from.x) * step / 10, from.y + (to.y - from.y) * step / 10);
 		await page.waitForTimeout(30)
 	}
@@ -353,13 +384,7 @@ test('calendar on a phone: a long press moves an item, its grips resize it', asy
 
 		await expect(single).toBeVisible();
 		// a touch on a node the view redraws loses its moves: wait until the view stays the same
-		let last = '';
-		await until(async () => {
-			const html = await week.innerHTML(), same = html === last;
-			last = html;
-			await page.waitForTimeout(300);
-			return same
-		}, 'the week view drawn');
+		await drawn(page, week, 'the week view drawn');
 
 		const hour = (await page.locator('.go-cal.week dl dd').first().boundingBox()).height / 24,
 			  day  = (await page.locator('.go-cal.week dl dd').first().boundingBox()).width;
