@@ -126,6 +126,16 @@ describe('GO.grid.GridPanel list wiring', () => {
             assert.deepEqual([grid.allColumns[0].resized, grid.allColumns[0].width, grid.saved], [true, 100, 1])
         });
 
+        it('a check column keeps its config width px: equal is no drag, its dp number in px is one', () => {
+            const grid = {dp: .864, allColumns: [{dataField: 'done', type: 'check', width: 120}], touchedColumns: new Set(), saved: 0,
+                saveColumnStateSoon() {this.saved++}};
+
+            proto.onColumnResize.call(grid, {dataField: 'done'}, 120);
+            assert.deepEqual([grid.allColumns[0].resized, grid.saved], [undefined, 0]);
+            proto.onColumnResize.call(grid, {dataField: 'done'}, 104);
+            assert.deepEqual([grid.allColumns[0].resized, grid.allColumns[0].width, grid.saved], [true, 104, 1])
+        });
+
         it('an all-locked grid keeps its last visible column', async () => {
             const grid = {
                 allColumns    : [{dataField: 'a', hideable: true, hidden: false, locked: 'start'}],

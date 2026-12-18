@@ -2110,9 +2110,12 @@ class GridPanel extends GridContainer {
         frozen.length && frozen.length === shown.filter(column => !column.locked).length && frozen.pop();
 
         const visible = shown.map(({hidden, hideable, resized, stateKey, goCustomField, menuText, ...column}, i) => {
-                  const sized = {...(column.module || GridPanel.columnTypes[column.type])?.columnDefaults?.(column), ...column};
-                  'width' in sized && !resized && (sized.width = px(sized.width));
-                  'minWidth' in sized && (sized.minWidth = px(sized.minWidth));
+                  const sized = {...(column.module || GridPanel.columnTypes[column.type])?.columnDefaults?.(column), ...column},
+                        // a check column holds a 20px box (CheckColumn.scss): its width stays px, or a narrow last one
+                        // puts the ⋮ over its header box
+                        fixed = GridPanel.isCheckColumn(column);
+                  'width' in sized && !resized && !fixed && (sized.width = px(sized.width));
+                  'minWidth' in sized && !fixed && (sized.minWidth = px(sized.minWidth));
 
                   // as GOUI freezeUpTo(): a frozen column gets a fixed width
                   if (frozen.includes(shown[i])) {
@@ -2126,7 +2129,7 @@ class GridPanel extends GridContainer {
               flexing = column => column.flex && column.flex !== 'none',
               // a column of icons (row ⋮, check box, GO.grid.CheckColumn) keeps its width, a
               // column the user resized keeps the width the user gave it
-              center  = visible.filter((column, i) => !column.locked && column.text && !shown[i].resized && column.type !== 'check' && column.module !== CheckColumn);
+              center  = visible.filter((column, i) => !column.locked && column.text && !shown[i].resized && !GridPanel.isCheckColumn(column));
 
         if (forceFit) {
             // weights by width, also for a configured flex column (flex 1 next to width 100 would be 1:100)
@@ -2139,6 +2142,15 @@ class GridPanel extends GridContainer {
         }
 
         return visible
+    }
+
+    /**
+     * @summary A GO.grid.CheckColumn: its width stays px (a 20px box), not dp.
+     * @param {Object} column column config
+     * @returns {Boolean}
+     */
+    static isCheckColumn(column) {
+        return column.type === 'check' || column.module === CheckColumn
     }
 
     /**
@@ -2816,8 +2828,8 @@ class GridPanel extends GridContainer {
 
         width = parseInt(width, 10);
 
-        // a configured width is dp, the button's px (visibleColumns())
-        if (!column || !width || (column.resized ? column.width : Math.round(column.width * (me.dp || 1))) === width) {
+        // a configured width is dp, except a check column's, the button's px (visibleColumns())
+        if (!column || !width || (column.resized || GridPanel.isCheckColumn(column) ? column.width : Math.round(column.width * (me.dp || 1))) === width) {
             return
         }
 

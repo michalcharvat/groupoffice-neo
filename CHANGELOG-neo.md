@@ -1,3 +1,4 @@
+- Core: in the new web client the "Select all" check box in a list header works again when its column is the last one (in the Paper and Compact themes the column-menu icon covered it, so a click opened the column menu); check box columns keep their width in every theme
 - Core: in the new web client a setting stored as "None" or "Automatic" shows that choice instead of an empty field (encryption of the system e-mail and of SMTP accounts, default login domain, PDF font), as in the classic client
 - Core: in the new web client the SMTP account dialog opens again (adding or editing an SMTP account of a module, for example the mail queue, did nothing), as in the classic client
 - Address book: in the new web client "Remove from group" (in the contact menu, or Delete while a group is shown) takes the contacts out of the shown group's list at once, as in the classic client
