@@ -104,8 +104,7 @@ or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for vis
   dev module's translation export walks the source tree and hits it while the System settings cards load;
   `e2e/settingsDetails.spec.mjs` retries the export once and prints why.
 - Known open failures (board cards): `e2e/coreGapsInvoices.spec.mjs` header check box (card 20261217-224453),
-  `comments.spec.mjs` edit/delete flake (card 20261217-224503). `email.spec.mjs` skips its SelectAccount part
-  while amd/sync takes the legacy sync module's registry name (card 20261217-203549; the runner prints the reason).
+  `comments.spec.mjs` edit/delete flake (card 20261217-224503).
 
 ## Legacy module specs: what the instance needs (2026-12-18, card M09)
 
