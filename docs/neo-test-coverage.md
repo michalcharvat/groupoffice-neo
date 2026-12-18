@@ -152,6 +152,37 @@ The "files run" column counts files of which at least one line ran.
 | 50 | core/tools | 0 | 1 | 1 | 32 | 40.6 | 100.0 | 100.0 | 100.0 |
 | 51 | core/plugin | 0 | 1 | 1 | 27 | 44.4 | 51.9 | 70.4 | 50.0 |
 
+### After the coverage cards
+
+Each card reruns `npm run coverage` (unit + every e2e spec) on its own instance and adds its scope here; baseline
+from the table above.
+
+| card | scope | files | code lines | unit % | e2e % | either % | functions either % | run |
+|---|---|---|---|---|---|---|---|---|
+| C02 | core/form, baseline | 65 | 8834 | 72.4 | 67.3 | 83.8 | 77.6 | 2026-12-17, :8038 |
+| C02 | core/form, after | 67 | 9221 | 81.1 | 76.5 | 90.8 | 86.2 | 2026-12-17, :8030, 592 e2e tests: 467 passed, 64 failed (none of the card's; comments attach selector fixed), 54 skipped, 7 not run; details `docs/neo-test-coverage-c02.md` |
+
+### After C07: core shell (2026-12-17)
+
+Unit + the 14 shell specs on the card instance :8034 (loginFlows, mainViewTabs, systemSettingsModules, globalSearchKeys,
+mainLayoutShortcutsOffline, gouiShellDetails, moduleDeepLinks, moduleRights, moduleRootRoutePhone, moduleTabsScroll,
+moduleGuards, phoneNavSettings, transportErrors, settingsDetails; the e2e queue allowed no full run). The folder
+baseline is from a full run of the same day (unit + every e2e spec). 31 e2e tests: 29 passed, moduleRights failed
+(its `jmap()` waits behind System settings' legacy calls on go-cards), moduleTabsScroll failed once and passed alone.
+`core/main` is mostly wrappers of third-party editors and libraries (HtmlEditor, EditorJs, Leaflet, SignaturePad,
+MarkdownEditor) that module specs drive, which this run did not include: the scope stays below the target. Checklist:
+docs/neo-test-coverage-c07.md.
+
+| folder | code lines | either % | functions either % | baseline either / functions % |
+|---|---|---|---|---|
+| core/login | 142 | 81.7 | 70.0 | 19.7 / 5.0 |
+| core/(apps) | 2267 | 80.9 | 78.6 | 66.6 / 58.0 |
+| core/modules | 900 | 79.8 | 73.3 | 72.2 / 59.5 |
+| core/search | 222 | 93.2 | 66.7 | 91.0 / 56.7 |
+| core/navigation | 168 | 97.0 | 92.1 | 97.0 / 92.1 |
+| core/main | 6469 | 55.4 | 53.0 | 62.4 / 59.4 (full run) |
+| scope | 10168 | 65.1 (unit 37.7, e2e 48.4) | 62.0 | 65.8 / 60.7 (the plan's baseline: 9844 lines, older sources; the folder rows above are from a later full run) |
+
 ### After C03: core data layer (2026-12-17)
 
 Unit + the core, community and legacy e2e specs on the card instance (no amd/sf specs; `phoneListModules.spec.mjs`
@@ -307,6 +338,36 @@ follow-up in JmapStore), hence more code lines. Checklist: docs/neo-test-coverag
 | sf/cnbrates | 1 | 1 | 10 | 0.0 | 100.0 | 100.0 | – |
 | sf/rtm | 2 | 2 | 60 | 0.0 | 100.0 | 100.0 | 100.0 |
 
+### After the coverage cards
+
+One row per card, its scope next to the baseline above. "Run" says what the after numbers measured.
+
+| card | scope | baseline either % lines / functions | after either % lines / functions | unit % / e2e % after | run | checklist |
+|---|---|---|---|---|---|---|
+| C01 | core/(src root), 35 files | 87.1 / 87.0 | 91.2 / 91.7 | 83.3 / 65.9 | 2026-12-17, go-cards :8038: unit (2,107 passing, the 3 known `moduleBulkDelete` failures) + e2e of the neo, community and legacy specs (207 tests, 182 passed; amd and sf specs not run) | `docs/neo-test-coverage-c01.md` |
+| C06 | core view, component, dialog, tab, plugin, 33 files | 72.1 / 62.0 | 91.5 / 85.4 | 70.1 / 66.9 | 2026-12-17, go-cards :8038: unit (2,357 passing) + 20 scope spec files (42 tests, 38 passed; scope specs only) | `docs/neo-test-coverage-c06.md` |
+| C10 | core import, export, pdf, pdftemplate, emailtemplate, 14 files | 43.7 / 31.0 | 96.8 / 94.4 | 78.9 / 89.3 | 2026-12-18, go-cards :8033: unit (2,463 passing) + 6 scope spec files (17 tests, all passed; scope specs only) | `docs/neo-test-coverage-c10.md` |
+
+### After C06: core view, component, dialog, tab, plugin (2026-12-17)
+
+Scope specs only (coordinator, 2026-12-17: no full-suite runs): the unit tests (2,357 passing) and 20 spec files on go-cards
+:8038: the new `aboutDialog`, `oauthConsentExpired`, `splitterState`, `appLauncherKeys`, `recipientPickerSelect` and
+the scope's carriers (`appPasswordProtocol`, `windowTools`, `window`, `settingsCardsPhone`, `confirmDialogKeys`,
+`datePickerLists`, `realComponentControls`, `basicChart`, `coreGapsInvoices`, `mainLayoutShortcutsOffline`,
+`moduleComponents3`, notes `notesDetailDialog`, addressbook `recipientPicker`, summary, files): 42 tests, 38 passed;
+`coreGapsInvoices`, `mainLayoutShortcutsOffline` and one files test fail as in the baseline (triage card
+20261217-181529), `recipientPickerSelect` failed in that run and passes after a fix. Checklist:
+docs/neo-test-coverage-c06.md.
+
+| folder | code lines | unit % | e2e % | either % | functions either % | baseline either / functions % |
+|---|---|---|---|---|---|---|
+| core/view | 1569 | 56.5 | 66.1 | 88.6 | 80.5 | 64.3 / 53.3 |
+| core/component | 1294 | 89.5 | 63.1 | 93.7 | 88.5 | 82.7 / 70.3 |
+| core/dialog | 207 | 62.8 | 82.6 | 95.2 | 100.0 | 55.6 / 55.6 |
+| core/tab | 62 | 48.4 | 100.0 | 100.0 | 90.9 | 100.0 / 90.9 |
+| core/plugin | 27 | 44.4 | 100.0 | 100.0 | 100.0 | 70.4 / 50.0 |
+| scope (33 files) | 3159 | 70.1 | 66.9 | 91.5 | 85.4 | 72.1 / 62.0 |
+
 ## Target
 
 Proposed from the baseline: the core is at 74 % of code lines and 64 % of functions, the community modules at 60 / 41 %,
@@ -367,3 +428,89 @@ e2e card, the S cards for `20261217-135323-neo-e2e-sf-specs-fail-to-load-cannot-
 | S04 | AI | `20261217-135336-sf-neo-coverage-s04-ai` |
 | S05 | business integrations | `20261217-135336-sf-neo-coverage-s05-business-integration` |
 | S06 | admin and infrastructure (27 small sf modules) | `20261217-135342-sf-neo-coverage-s06-admin-and-infrastruc` |
+
+## After: C05 core settings
+
+Scope numbers of a finished card next to its baseline (code lines, then functions; unit / e2e / either). Scope specs
+only: the e2e part is measured with the card's own specs plus the specs that touch its scope, not every spec.
+
+| card | files | lines before → after | unit | e2e | either | functions either | checklist |
+|---|---|---|---|---|---|---|---|
+| C05 core settings (systemsettings, usersettings, smtp, cron, defaultpermissions, license, oauth) | 38 | 3310 → 3393 | 36.9 → 54.6 % | 62.1 → 86.8 % | 69.9 → **91.5 %** | 56.6 → **86.6 %** | `docs/neo-test-coverage-c05.md` |
+
+C05 (2026-12-17, card instance :8032): unit run of `tests/` plus e2e `systemSettingsCore systemSettingsLists
+myAccountSettings smtpAccounts actionTableGrid appPasswordProtocol coreGroups harness jmapStoreOwnChange loadMasks
+moduleRights phoneNavSettings pickersAndFields realComponentControls rowMenuHover settingsCardsPhone settingsDetails
+tabBarOverflow`. Least covered after: `defaultpermissions/ShareWindow.mjs` (52 %, the "Add to all" / "Reset all"
+Yes paths change the ACL of every existing item), `systemsettings/LookupDialog.mjs` (55 %, only used by module
+lookup cards).
+
+## After: M02 addressbook (2026-12-17)
+
+Measured with the module's specs only (as the coordinator asked, no full-suite run): `npm run coverage -- --
+--project=modules community/addressbook/views/neo/e2e` on go-cards :8036, plus every mocha unit test; 20 e2e tests
+passed. The drag and drop / Send e-mail test (`addressbookContacts.spec`) was added after this run and passed on its
+own (21 tests in all).
+
+| scope | files | files run | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|---|
+| community/addressbook, baseline | 28 | 27 | 3280 | 28.8 | 56.5 | 62.2 | 43.1 |
+| community/addressbook, after (module specs only) | 28 | 28 | 3283 | 31.3 | 81.8 | **86.9** | **78.9** |
+
+Checklist: `community/addressbook/views/neo/FEATURES.md` (73 behaviours). New specs `addressbookTree`, `addressbookContacts`,
+`addressbookDialogDetail`, `addressbookMore`, `addressbookSettings` (helpers in `e2e/helpers.mjs`), unit
+`tests/addressbookUtil.test.mjs`. Still low: `view/importOptions.mjs` (the CSV column mapping data, used only by a
+CSV/Excel import: core C10), `customFieldsAdmin.mjs` (field set filter through the field set dialog, FEATURES.md row 68).
+
+Gotchas found: the test user `neotest` has no `mayChangeAddressbooks`, so specs make their address books through an
+administrator's API session shared with it (`sharedBooks()`); a worktree needs `npm run build-themes` before any e2e
+run (else the app hangs at "Loading..." and every spec times out); the start page portlets load at login, so data for a
+portlet is made before a reload.
+
+### After C04: core grid, button, toolbar, menu (2026-12-17)
+
+Run on the card instance :8039: unit + the `neo` and `modules` e2e projects (core and community specs, not amd/sf;
+175 of 193 tests passed, the 18 failures are the known failing specs of card 20261217-181529 plus
+`notesGridBooks` "the readable books …" and the ⋮ toggle of the new header test under coverage timing, see the
+checklist). The scope grew since the baseline (27 files, 3885 code lines: the merged gap cards).
+
+| scope | files | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|
+| baseline (all specs) | 26 | 3571 | 80.9 | 80.1 | 91.4 | 89.6 |
+| after (core + community specs) | 27 | 3885 | 83.7 | 79.6 | 95.0 | 92.7 |
+
+Per folder after: button 100.0 / 100.0, grid 95.3 / 93.0, menu 92.1 / 90.1 (was 80.0 / 71.9), toolbar 94.7 / 92.1
+(either % of lines / functions). Checklist (behaviour → test): `docs/neo-test-coverage-c04.md`.
+
+### After C08: core detail, links, comments, preview (2026-12-18)
+
+Run on the card instance :8035: unit (2,353 passing) + only the scope's e2e specs (coordinator, 2026-12-17: no full
+suite while the e2e queue is the bottleneck): `addLinkButtonPermission`, `linkBrowserPreview`, `linkCards`,
+`formGouiDetails`, `gouiShellDetails`, `splitButton`, `windowTools`, `detailLinks`, `detailReadMore`, and the
+comments, history, notes, addressbook, tasks, email and files specs (94 tests: 86 passed, 8 failed: `detailLinks`
+"⋮ Open" (Delete timing under coverage, since waited for), comments "add, edit and delete (user)", and known failing
+notes / tasks / email / files specs). Fewer specs than the baseline's full suite, so the e2e column is a lower bound.
+
+| scope | files | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|
+| baseline (all specs) | 37 | 3722 | 60.6 | 71.1 | 82.0 | 64.8 |
+| after (scope specs) | 37 | 3914 | 65.8 | 82.0 | 91.2 | 77.5 |
+
+Per folder after: detail 90.9 / 76.8, links 90.4 / 77.4 (was 72.3 / 54.5), comments 91.9 / 73.7, preview 95.2 / 82.7
+(either % of lines / functions). Checklist (behaviour → test) and the two fixes: `docs/neo-test-coverage-c08.md`.
+
+## After: M01 notes (2026-12-17)
+
+Measured on a fresh go-cards instance with the unit tests and the module specs (`--project=modules`, every module's
+`views/neo/e2e`; not the core specs, so less than the baseline's full suite: core specs such as moduleDeepLinks.spec
+also open notes).
+
+| module | files | files run | code lines | unit % | e2e % | either % | functions either % |
+|---|---|---|---|---|---|---|---|
+| community/notes, baseline | 13 | 12 | 1213 | 26.4 | 90.5 | 90.5 | 80.3 |
+| community/notes, after M01 | 13 | 13 | 1216 | 26.3 | 95.1 | 95.2 | 88.6 |
+
+Checklist: `community/notes/views/neo/FEATURES.md` 72 of 79 rows ✓ (was 64), 6 ◐, 1 ✗ (row 79, core); new spec
+`notesFoundLater.spec`. The functions still uncovered in notes are error and no-op callbacks
+(`.catch(() => {})`, `console.error`, `showError` of a failed load) and the fallback book of the header "+" without a
+checked book (`Main.mjs:560`).

@@ -153,11 +153,11 @@ test('comments: files attached with "Attach file" and the toolbar button are sav
 	await page.locator(`#${editorId} [contenteditable="true"]`).click();
 	await page.keyboard.type('with files');
 
-	// the card's "Attach file" (bottom left) and the editor toolbar's attach button (opens the field's file input)
+	// the card's "Attach file" (bottom left) and the editor toolbar's attach button (opens the field's input)
 	await card.locator('.go-upload-button input[type=file]').setInputFiles({name: 'card.txt', mimeType: 'text/plain', buffer: Buffer.from('card ' + name)});
 	await expect(chips).toHaveCount(1);
 
-	const [chooser] = await Promise.all([page.waitForEvent('filechooser'), card.locator(`#${editorId} [data-cmd="attach"]`).click()]);
+	const [chooser] = await Promise.all([page.waitForEvent('filechooser'), card.locator(`#${editorId} .go-htmleditor-toolbar [data-cmd="attach"]`).click()]);
 
 	await chooser.setFiles({name: 'toolbar.txt', mimeType: 'text/plain', buffer: Buffer.from('toolbar ' + name)});
 	await expect(chips).toHaveCount(2);

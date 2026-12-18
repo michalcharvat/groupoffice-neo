@@ -9,13 +9,13 @@ and a test for each. Line numbers as of that date.
 
 | | rows | share |
 |---|---|---|
-| neo code present | 77 | 97 % (gaps: rows 73, 78) |
-| e2e asserts it through the UI (✓) | 62 | **78 %** |
-| e2e touches it: part asserted, or the test calls a method instead of the control (◐) | 9 | 11 % |
-| no e2e (✗) | 8 | 10 % |
+| neo code present | 79 | 100 % |
+| e2e asserts it through the UI (✓) | 72 | **91 %** |
+| e2e touches it: part asserted, or the test calls a method instead of the control (◐) | 6 | 8 % |
+| no e2e (✗) | 1 | 1 % |
 
-So "surely ported" (proven by a test end to end) is 78 %, 90 % counting the partial rows (44 % and 67 % before the
-dialog, detail, settings and entry point tests of 2026-12-17). A first pass said 30 %;
+So "surely ported" (proven by a test end to end) is 91 %, 99 % counting the partial rows (81 % / 92 % before coverage
+card M01, 44 % and 67 % before the dialog, detail, settings and entry point tests of 2026-12-17). A first pass said 30 %;
 the Codex review showed that 13 of those tests call `submit()`, `onDelete()` and the like instead of the control,
 or assert only part of the row, which the legend counts as ◐. The note book and grid rows 8-31 and row 66
 (`notesGridBooks.spec`, the specs now click the search, select all, ⋮ and delete controls), the encryption rows
@@ -41,7 +41,7 @@ with its finding (N = neo bug, U = 26 bug, D = decided difference, I = intended 
 
 | # | Behaviour | neo | e2e | 26 = neo |
 |---|---|---|---|---|
-| 1 | Capability gate, module opens | N`Index.mjs:11` | ◐ notes.spec:12 (opens; no test without the capability) | = s01 |
+| 1 | Capability gate, module opens | N`Index.mjs:11` | ◐ notes.spec:8 (opens; without the module: not tested, see "Next") | = s01 |
 | 2 | Route `notes/note/<id>`, also a note outside the grid's page | N`Index.mjs:17`, C`modules/ModulePanel.mjs:165`, `:231` | ✓ moduleDeepLinks.spec:17 | = s02 |
 | 3 | Header "+" → Note (quick add) | N`Index.mjs:15`, N`view/Main.mjs:524` | ✓ notesEntryPoints.spec:33 (header "+" → Note, Save, the note in its detail and route) | ≠ U6 s36 |
 | 4 | Header search result opens the note | N`Index.mjs:17`, C`search/SearchField.mjs:245` | ✓ notesEntryPoints.spec:33 (header search, typed text, click on the result: route and detail) | |
@@ -62,26 +62,26 @@ with its finding (N = neo bug, U = 26 bug, D = decided difference, I = intended 
 | 14 | Add a book (+ → NoteBookDialog, save) | N`view/Main.mjs:104`, `:432` | ✓ notesGridBooks.spec:148 | = N1 s09 |
 | 15 | Edit a book (⋮ Edit, manage); share panel read-only without manage | N`view/Main.mjs:415`, N`view/NoteBookDialog.mjs:43`, C`form/Dialog.mjs:407` | ✓ notesGridBooks.spec:148 (⋮ Edit opens the book, saved), notesGridBooks.spec:195 (disabled without manage); share panel: notes.spec:171 (read-only book by method: ⋮ Edit is disabled for it) | = s10; = N1 s11 |
 | 16 | Delete a book (⋮ Delete: manage and `mayChangeNoteBooks`, confirm) | N`view/Main.mjs:424`, `:444` | ✓ notesGridBooks.spec:148 (⋮ Delete, confirm, gone on the server), notesGridBooks.spec:195 (disabled without manage or `mayChangeNoteBooks`) | = s10; = N1 s12 |
-| 17 | Drag notes onto a book moves them (write on the book; 6.8 only, GOUI dropped it) | N`view/Main.mjs:636`, N`view/NoteBookGrid.mjs:31` | ◐ notesGridBooks.spec:427 (mouse drag of one note and of a selection; no drop on a book without write not asserted: the test user writes in every book) | |
-| 18 | Saved filters (9 filter types), ANDed with books and search | N`view/Main.mjs:31`, `:113`, `:468` | ◐ notesGridBooks.spec:464 (a checked filter ANDed with book and search, each one narrowing; the filter made by JMAP, one of the 9 types) | |
+| 17 | Drag notes onto a book moves them (write on the book; 6.8 only, GOUI dropped it) | N`view/Main.mjs:636`, N`view/NoteBookGrid.mjs:31` | ✓ notesGridBooks.spec:427 (mouse drag of one note and of a selection), notesFoundLater.spec:105 (a drop on a book the user only reads moves nothing, the same drag onto a writable book moves the note) | |
+| 18 | Saved filters (9 filter types), ANDed with books and search | N`view/Main.mjs:31`, `:113`, `:468` | ◐ notesGridBooks.spec:464 (a checked filter ANDed with book and search, each one narrowing; the filter made by JMAP, one of the 9 types; the filter types themselves: core card C09) | |
 
 ## Notes grid (center)
 
 | # | Behaviour | neo | e2e | 26 = neo |
 |---|---|---|---|---|
-| 19 | Columns: hidden ID / created, creator and modifier names, custom fields; sorted by name | N`view/NoteGrid.mjs` | ◐ notesGridBooks.spec:293 (name order as the header arrow; the column menu has ID, created, creator, modifier and every Note custom field, the creator column shows the name; notesGridBooks.spec:514 a new custom field gets its column; hidden by default not asserted: the user's state decides) | |
+| 19 | Columns: hidden ID / created, creator and modifier names, custom fields; sorted by name | N`view/NoteGrid.mjs` | ✓ notesGridBooks.spec:293 (name order as the header arrow; the column menu has ID, created, creator, modifier and every Note custom field, the creator column shows the name; notesGridBooks.spec:514 a new custom field gets its column; notesFoundLater.spec:173 without a saved state only Name and Modified at of the built-in columns show, sorted by name ascending) | |
 | 20 | More notes load on scroll | N`view/NoteGrid.mjs` | ✓ notesGridBooks.spec:494 (40, the mouse wheel loads the other 5) | |
 | 21 | Toolbar search, also `name:value` | N`view/Main.mjs:476` | ✓ notesGridBooks.spec:293 (text and `name:"…"`); notes.spec, moduleDeepLinks.spec search by the toolbar too | ≠ U1 s14 |
 | 22 | Table title with the count | N`view/Main.mjs:142` | ✓ notesGridBooks.spec:241, :494 ("1 note", "3 notes", "45 notes") | = s05 |
-| 23 | Add: enabled with a book the user may create in; the dialog starts in the checked book | N`view/Main.mjs:362`, `:507`, `:533` | ✓ notesGridBooks.spec:419 (starts in the checked book, not the first writable); notes.spec:125 (disabled without a checked book), :270 (enabled for a writable checked book; disabled for a read-only one only when the test user sees one) | ≠ N2, U2 s15; ≠ U2 s16 |
+| 23 | Add: enabled with a book the user may create in; the dialog starts in the checked book | N`view/Main.mjs:362`, `:507`, `:533` | ✓ notesGridBooks.spec:293 (starts in the checked book, not the first writable); notes.spec:125 (disabled without a checked book), :286 (enabled for a writable checked book; disabled for a read-only one only when the test user sees one) | ≠ N2, U2 s15; ≠ U2 s16 |
 | 24 | A new note is selected and shown after save | N`view/Main.mjs:566`, C`modules/ModulePanel.mjs:291` | ✓ notesGridBooks.spec:293 (the saved note in the detail and selected, no search by the test) | ≠ U2 s16 |
 | 25 | Row → detail and route | N`view/Main.mjs:488` | ✓ notesGridBooks.spec:293 (click: detail and `notes/note/<id>`) | = s17 |
-| 26 | Double click edits (write, not legacy encrypted) | N`view/Main.mjs:272` | ◐ notesGridBooks.spec:293 (opens the dialog; the refusals without write or for legacy encrypted notes not asserted) | = s18 |
+| 26 | Double click edits (write, not legacy encrypted) | N`view/Main.mjs:272` | ✓ notesGridBooks.spec:293 (opens the dialog), notesFoundLater.spec:105 (no dialog by double click or Enter on a note of a read-only book), notesEncryption.spec:180 (none for a legacy encrypted note) | = s18 |
 | 27 | Delete key deletes the selection | N`view/Main.mjs:258` | ✓ notesGridBooks.spec:293 (one note, then two selected: Yes, gone on the server, the third stays) | = N1 s19 |
 | 28 | Multi-select toolbar: delete | N`view/Main.mjs:172`, `:575` | ✓ notes.spec:66 (two rows selected with the mouse, the toolbar's delete button) | = N1 s20 |
-| 29 | Multi-select toolbar: batch edit (6.8) | N`view/Main.mjs:165` | ✓ notesGridBooks.spec:514 (custom text field on two of three notes) | |
-| 30 | ⋮ Import CSV / XLSX / JSON | N`view/Main.mjs:624`, `:700` | ◐ notesGridBooks.spec:569 (JSON only; no push for background imports, see above) | ≠ I s21 |
-| 31 | ⋮ Export XLSX / CSV / HTML / JSON of the shown query | N`view/Main.mjs:703` | ◐ notesGridBooks.spec:569 (JSON of the shown book downloaded; XLSX / CSV / HTML with the column dialog not) | ≠ I s21; ≈ s22 |
+| 29 | Multi-select toolbar: batch edit (6.8) | N`view/Main.mjs:165` | ✓ notesGridBooks.spec:514 (custom text field on two of three notes; with push stopped the grid's records hold the values) | |
+| 30 | ⋮ Import CSV / XLSX / JSON | N`view/Main.mjs:624`, `:700` | ◐ notesGridBooks.spec:573 (JSON only; no push for background imports, see above; CSV / XLSX mapping: core card C10) | ≠ I s21 |
+| 31 | ⋮ Export XLSX / CSV / HTML / JSON of the shown query | N`view/Main.mjs:703` | ◐ notesGridBooks.spec:573 (JSON of the shown book downloaded; XLSX / CSV / HTML with the column dialog: core card C10) | ≠ I s21; ≈ s22 |
 
 ## Detail (east)
 
@@ -146,23 +146,23 @@ decides on save). Not changed here.
 | # | Behaviour | neo | e2e | 26 = neo |
 |---|---|---|---|---|
 | 67 | Tiles: name, start of the content, book line with 2+ books checked | N`view/Main.mjs:181`, `:211` | ✓ notesPhone.spec:39 | = part s39 |
-| 68 | Swipe left: delete | N`view/Main.mjs:192` | ✓ notesPhone.spec:130 | |
-| 69 | Swipe right: edit, dimmed without write | N`view/Main.mjs:185` | ✓ notesPhone.spec:198 | |
-| 70 | Pull down refreshes (missed push) | C`list/PhoneList.mjs:200`, `:267` | ✓ notesPhone.spec:144 | |
+| 68 | Swipe left: delete | N`view/Main.mjs:192` | ✓ notesPhone.spec:39 | |
+| 69 | Swipe right: edit, dimmed without write | N`view/Main.mjs:185` | ✓ notesPhone.spec:200 | |
+| 70 | Pull down refreshes (missed push) | C`list/PhoneList.mjs:200`, `:267` | ✓ notesPhone.spec:146 | |
 
 ## Found later (6.8 / GOUI behaviours checked after the first pass)
 
 | # | Behaviour | neo code | e2e | 26 = neo |
 |---|---|---|---|---|
-| 71 | Public route `#note/<id>` (6.8), an alias of `notes/note/<id>` | C`../apps/go/view/MainView.mjs:1288` | ✗ | |
+| 71 | Public route `#note/<id>` (6.8), an alias of `notes/note/<id>` | C`../apps/go/view/MainView.mjs` `routeUnknownHash()` | ✓ notesFoundLater.spec:204 (`#note/<id>` becomes `#notes/note/<id>`, the note in the detail) | |
 | 72 | Enter edits the selected note (6.8 `onNoteGridKeyPress`), same rules as double click | N`view/Main.mjs:277` | ✓ notes.spec:286 | |
 | 73 | Ctrl+Enter in the editor saves the note (6.8 `ctrlenter`) | C`form/HtmlEditor.mjs` `onHtmlCtrlEnter()` saves its `GO.form.Dialog` | ✓ notes.spec:347 (typed text saved, the dialog closes) | |
-| 74 | Emoji button in the HTML editor (6.8; GOUI has none) | N`view/NoteDialog.mjs:191` | ✗ | |
-| 75 | Modified column visible; sorted by name (GOUI; 6.8: newest first) | N`view/NoteGrid.mjs:66`, `:106` | ✗ | |
-| 76 | Batch edit hidden without Note custom field sets | C`grid/BatchEditButton.mjs:70` | ✗ | |
-| 77 | Phone: deleting the shown note goes back to the list | C`modules/ModulePanel.mjs:479` | ✗ | |
+| 74 | Emoji button in the HTML editor (6.8; GOUI has none) | N`view/NoteDialog.mjs:191` | ✓ notesFoundLater.spec:224 (Emoji button, a pick from the menu, saved in the content) | |
+| 75 | Modified column visible; sorted by name (GOUI; 6.8: newest first) | N`view/NoteGrid.mjs:66`, `:106` | ✓ notesFoundLater.spec:173 (no saved state: of the built-in columns only Name and Modified at, Name ascending) | |
+| 76 | Batch edit hidden without Note custom field sets | C`grid/BatchEditButton.mjs:70` | ✓ notesFoundLater.spec:260 (Note field sets taken from the user: two rows selected, no batch edit) | |
+| 77 | Phone: deleting the shown note goes back to the list | C`modules/ModulePanel.mjs` `leaveDeletedRecords()` | ✓ notesFoundLater.spec:309 (detail ⋮ Delete, Yes: the list again, `#notes`) | |
 | 78 | The editor has the focus after a type switch (GOUI) | N`view/NoteDialog.mjs:458`, C`form/HtmlEditor.mjs` focus() once mounted | ✓ notes.spec:347 (Markdown, then HTML again) | |
-| 79 | Image upload: progress panel when slow, a message per failed file (GOUI: mask while uploading) | C`form/HtmlEditor.mjs:768`, C`jmap/Uploader.mjs:101` | ✗ | |
+| 79 | Image upload: progress panel when slow, a message per failed file (GOUI: mask while uploading) | C`form/HtmlEditor.mjs:768`, C`jmap/Uploader.mjs:101` | ✗ core: the upload runs in the shared worker, where Playwright can't slow or fail it; for the core cards C02 / C03 | |
 
 ## Differences found (decided 2026-12-17)
 
@@ -199,6 +199,10 @@ Found by the dialog, detail, settings and entry point tests (2026-12-17), not ch
 
 ## Next
 
-The remaining ✗ rows (71, 73-79) have no e2e yet. Making this list
+Coverage card M01 (2026-12-17, `notesFoundLater.spec`) added rows 17, 19, 26, 71, 74-77 and the grid values after
+a batch edit without a push (row 29). Left: row 1 without the capability (a spec that takes the module from the groups leaves the test user without
+notes for minutes after the rights are back, server side, so the specs after it fail); row 79 (upload progress and failures, core cards C02 / C03); the ◐ rows 18, 30, 31 (the
+filter types and the CSV / XLSX import and export dialogs, core cards C09 / C10), 50 (prefilled HTML comes from
+savemailas, a gap of the e-mail module) and 54 (module close: a modal dialog covers the tab menu). Making this list
 semi-automatic in `neo-structure-extract.mjs` (handlers, JMAP calls, routes, rights per module) waits for the
 extractor fixes card.
