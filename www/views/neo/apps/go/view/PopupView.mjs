@@ -3,6 +3,7 @@ import {listenRouteLinks} from '../../../src/history.mjs';
 import {adopt}      from '../../../src/Popup.mjs';
 import activityWatcher from '../../../src/alerts/ActivityWatcher.mjs';
 import {t} from '../../../src/Translate.mjs';
+import {watchPhoneBodyCls} from '../../../src/util/device.mjs';
 
 /**
  * Viewport of a popup window opened by src/Popup.mjs openPopup(). The opener's
@@ -39,6 +40,7 @@ class PopupView extends BaseViewport {
         // typing in a popped out dialog is activity too (go.ActivityWatcher.registerDocument())
         activityWatcher.register(me.windowId);
         listenRouteLinks(me.windowId).catch(e => console.warn('route links', e));
+        me.stopWatchPhone = watchPhoneBodyCls(me);
 
         // reloaded popup: the component went back to the opener with the old window
         me.entry || me.add({
@@ -58,6 +60,7 @@ class PopupView extends BaseViewport {
         this.entry = null;
         entry?.onClose(this);
         activityWatcher.unregister(this.windowId);
+        this.stopWatchPhone?.();
 
         super.destroy(...args)
     }
