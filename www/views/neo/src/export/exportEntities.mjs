@@ -1,6 +1,7 @@
 import {alertBlobId, dismissAlert, runBackgroundJob} from '../data/backgroundJob.mjs';
 import {download} from '../download.mjs';
 import client from '../jmap/Client.mjs';
+import {blobUrl} from '../Format.mjs';
 import {notify, notifyError} from '../Notify.mjs';
 import {t} from '../Translate.mjs';
 
@@ -116,7 +117,7 @@ export async function exportEntities(owner, {entity, extension, ids = null, quer
             throw new Error(String(alert.data?.body || alert.data?.title || t('Error')).replace(/<[^>]*>/g, ' '))
         }
 
-        await download(owner.windowId, client.baseUrl + 'api/download.php?blob=' + encodeURIComponent(blobId));
+        await download(owner.windowId, blobUrl(blobId));
         dismissAlert(alert);
 
         return true

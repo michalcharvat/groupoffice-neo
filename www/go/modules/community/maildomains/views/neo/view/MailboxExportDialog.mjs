@@ -2,7 +2,7 @@ import Toolbar      from '../../../../../../../views/neo/node_modules/neo.mjs/sr
 import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
 import BoolCheckBox from '../../../../../../../views/neo/src/form/BoolCheckBox.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
-import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
+import {blobUrl, escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs';
 import {t}          from './util.mjs';
 
@@ -103,7 +103,7 @@ class MailboxExportDialog extends Window {
                 return
             }
 
-            const url = client.apiUrl + 'download.php?blob=' + encodeURIComponent(blob.id);
+            const url = blobUrl(blob.id);
             me.showResult(`<i class="go-icon">download</i> <a href="${escapeHtml(url)}" download="${escapeHtml(blob.name)}">${escapeHtml(blob.name)}</a>`)
         } catch (e) {
             me.isDestroyed || me.showResult(`<span class="go-md-error">${escapeHtml(e.message || String(e))}</span>`)

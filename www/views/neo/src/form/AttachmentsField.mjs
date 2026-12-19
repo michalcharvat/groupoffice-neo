@@ -1,5 +1,5 @@
 import Field  from '../../node_modules/neo.mjs/src/form/field/Base.mjs';
-import client from '../jmap/Client.mjs';
+import {blobUrl} from '../Format.mjs';
 import {canSelectFiles, selectFileBlobs} from './fileBlobs.mjs';
 import uploader from '../jmap/Uploader.mjs';
 import {clickedEditor, editorButtons, openBlobWith} from '../blobEditors.mjs';
@@ -210,7 +210,7 @@ class AttachmentsField extends Field {
             cn : [
                 {tag: 'span', cls: ['go-icon'], text: 'description'},
                 {tag: 'a', cls: ['go-attachmentsfield-name'], target: '_blank', rel: 'noopener',
-                    href: client.apiUrl + 'download.php?blob=' + encodeURIComponent(a.blobId) + '&inline=1', text: a.name || a.blobId},
+                    href: blobUrl(a.blobId, {inline: true}), text: a.name || a.blobId},
                 ...me.hasDescription && a.description ? [{tag: 'span', cls: ['go-attachmentsfield-description'], text: a.description}] : [],
                 ...editorButtons(a.name, index),
                 ...me.hasDescription ? [{tag: 'button', type: 'button', cls: ['go-attachmentsfield-edit'], title: t('Edit'),

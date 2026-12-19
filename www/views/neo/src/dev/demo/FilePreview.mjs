@@ -4,6 +4,7 @@ import UploadButton from '../../component/UploadButton.mjs';
 import Preview      from '../../preview/FilePreview.mjs';
 import FilePreviewWindow from '../../preview/FilePreviewWindow.mjs';
 import client       from '../../jmap/Client.mjs';
+import {blobUrl} from '../../Format.mjs';
 import Page, {code, p} from './Page.mjs';
 
 // files the neo client serves anyway, one per kind
@@ -38,7 +39,7 @@ class FilePreviewDemo extends Page {
             {
                 module: Container,
                 layout: {ntype: 'hbox', align: 'center', wrap: 'wrap'},
-                style : {gap: '8px'},
+                cls   : ['go-gap-sm'],
                 items : [...SAMPLES.map(({text, file}) => ({
                     module : Button,
                     ui     : 'secondary',
@@ -75,7 +76,7 @@ class FilePreviewDemo extends Page {
             },
             code(`{module: FilePreview, reference: 'preview', flex: 1}
 
-preview.setFile({src: client.apiUrl + 'download.php?blob=' + blobId, name: 'Report.pdf'}); // or extension, type
+preview.setFile({src: blobUrl(blobId), name: 'Report.pdf'}); // or extension, type
 preview.setFile({src, extension: 'md', htmlUrl});   // Markdown the host renders and trusts, in a frame
 preview.setFile(null);
 
@@ -102,7 +103,7 @@ const html = await docxToHtml(downloadUrl, windowId);`)
             const blob = blobs[0];
 
             blob && me.getReference('preview').setFile({
-                src : client.apiUrl + 'download.php?blob=' + encodeURIComponent(blob.id),
+                src : blobUrl(blob.id),
                 name: blob.name,
                 type: blob.type
             })

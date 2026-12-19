@@ -7,10 +7,11 @@ import LocalCombo    from '../../../../../../../views/neo/src/form/LocalCombo.mj
 import {fieldset}    from '../../../../../../../views/neo/src/form/fieldset.mjs';
 import {download}    from '../../../../../../../views/neo/src/download.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
+import {blobUrl} from '../../../../../../../views/neo/src/Format.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {getState, setState} from '../../../../../../../views/neo/src/State.mjs';
 import Window        from '../../../../../../../views/neo/src/Window.mjs';
-import {downloadUrl, t} from '../util.mjs';
+import {t} from '../util.mjs';
 
 const STATE_ID = 'addressbook-labels';
 
@@ -76,10 +77,10 @@ class LabelsDialog extends Window {
         me.items = [{
             module   : FormContainer,
             reference: 'form',
-            cls      : ['go-scroll'],
+            cls      : ['go-scroll', 'go-gap-lg'],
             flex     : 1,
             layout   : {ntype: 'hbox', align: 'start'},
-            style    : {gap: '16px', overflowY: 'auto', padding: '0 16px'},
+            style    : {overflowY: 'auto', padding: '0 16px'},
             items    : [{
                 ntype : 'container',
                 flex  : 1,
@@ -157,7 +158,7 @@ class LabelsDialog extends Window {
                   response = await client.call('Contact/labels', {...values, ids});
 
             // window.open() after the awaits would be blocked: download the PDF (attachment)
-            await download(me.windowId, downloadUrl(response.blobId))
+            await download(me.windowId, blobUrl(response.blobId))
         } catch (e) {
             notifyError(me, e)
         } finally {

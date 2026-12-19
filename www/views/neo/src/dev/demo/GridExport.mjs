@@ -24,7 +24,8 @@ class GridExportDemo extends Container {
     static config = {
         className: 'GO.dev.demo.GridExport',
         layout   : {ntype: 'vbox', align: 'stretch'},
-        style    : {padding: '16px', gap: '12px'}
+        cls      : ['go-gap-md'],
+        style    : {padding: '16px'}
     }
 
     /**

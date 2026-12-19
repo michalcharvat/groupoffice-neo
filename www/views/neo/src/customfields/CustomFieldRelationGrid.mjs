@@ -134,7 +134,8 @@ class CustomFieldRelationGrid extends Card {
 
         me.hidden   = true;
         grid.hidden = true;
-        grid.store.clear()
+        // not loaded: a push does not query the item shown before (an empty store reloads also while hidden)
+        grid.store.emptyScope()
     }
 
     /**

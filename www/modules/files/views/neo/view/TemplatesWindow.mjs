@@ -7,7 +7,8 @@ import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import {translator} from '../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import Window, {headerTools} from '../../../../../views/neo/src/Window.mjs';
-import {decodeEntities, fileIcon} from '../util.mjs';
+import {fileIcon} from '../util.mjs';
+import {iconNameHtml} from './FilesGrid.mjs';
 import TemplateDialog from './TemplateDialog.mjs';
 
 const t = translator('legacy', 'files');
@@ -83,7 +84,7 @@ class TemplatesWindow extends Window {
                 text     : t('Name'),
                 width    : 200,
                 // the store answers HTML encoded names
-                renderer : ({record}) => `<i class="go-icon go-files-icon">${fileIcon(record)}</i><span class="go-files-name">${escapeHtml(decodeEntities(record.name))}</span>`
+                renderer : ({record}) => iconNameHtml(fileIcon(record), record.name)
             }, {
                 dataField: 'type',
                 text     : t('Type'),

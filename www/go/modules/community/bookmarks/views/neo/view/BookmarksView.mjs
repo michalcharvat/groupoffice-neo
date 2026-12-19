@@ -1,5 +1,6 @@
 import Component from '../../../../../../../views/neo/node_modules/neo.mjs/src/component/Base.mjs';
-import {logoUrl, safeUrl, t} from '../util.mjs';
+import {blobUrl} from '../../../../../../../views/neo/src/Format.mjs';
+import {safeUrl, t} from '../util.mjs';
 
 /**
  * The bookmarks grouped by category (GOUI BookmarksGridView / BookmarksColumnView):
@@ -96,7 +97,7 @@ class BookmarksView extends Component {
      */
     createItem(bookmark) {
         const url      = safeUrl(bookmark.content),
-              logo     = logoUrl(bookmark.logo),
+              logo     = blobUrl(bookmark.logo),
               external = !!bookmark.openExtern;
 
         return {

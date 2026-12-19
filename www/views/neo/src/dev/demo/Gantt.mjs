@@ -102,12 +102,14 @@ class GanttDemo extends Container {
     static config = {
         className: 'GO.dev.demo.Gantt',
         layout   : {ntype: 'vbox', align: 'stretch'},
-        style    : {padding: '16px', gap: '8px'},
+        cls      : ['go-gap-sm'],
+        style    : {padding: '16px'},
         items    : [{
             ntype : 'container',
             flex  : 'none',
             layout: {ntype: 'hbox', align: 'center'},
-            style : {gap: '8px', flexWrap: 'wrap'},
+            cls   : ['go-gap-sm'],
+            style : {flexWrap: 'wrap'},
             items : [{
                 module : Button,
                 ui     : 'secondary',

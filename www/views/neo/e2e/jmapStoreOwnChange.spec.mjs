@@ -135,3 +135,58 @@ test('JmapStore: an own create and destroy show in the list while the push is do
 	await set({destroy: [id]});
 	await until(async () => !(await ids()).includes(String(id)), 'the destroyed note gone from the list', fast)
 });
+
+// An empty store does not postpone a push while its component is hidden: a component hidden until the store has rows
+// (a detail card such as amd links' visit history or suppliers' documents) would never show, so the reload that shows
+// it would never come. The store of a hidden (never mounted) component in the app, a note from another session.
+test('JmapStore: an empty store of a hidden component gets the row another session adds', async ({neuralLink, page, browser, baseURL}) => {
+	test.setTimeout(90000);
+	await login(page);
+
+	const [[, {created: {b: {id: bookId}}}]] = await jmap(page, [['NoteBook/set', {create: {b: {name}}}, 'b']]);
+
+	await neuralLink.connectToApp('go');
+
+	const inWorker = async (fn, arg) => {
+		const worker = await attachPageSharedAppWorker({browser, page});
+
+		try {
+			return await worker.evaluate(fn, arg)
+		} finally {
+			await worker.close()
+		}
+	};
+
+	let other;
+
+	try {
+		// a hidden component holds an empty store of the book's notes (self.e2eEmptyStore, removed below)
+		expect(await inWorker(async bookId => {
+			const {default: JmapStore} = await import(new URL('../../../../src/data/JmapStore.mjs', self.location.href).href),
+				  component = Neo.create(Neo.component.Base, {hidden: true}),
+				  store     = Neo.create(JmapStore, {entity: 'Note', properties: ['id', 'name'], model: {fields: [{name: 'id', type: 'String'}, {name: 'name'}]}});
+
+			self.e2eEmptyStore = {component, store};
+			component.store = store;
+			await store.setFilter({noteBookId: bookId});
+
+			return {count: store.getCount(), hidden: store.isHidden()}
+		}, bookId)).toEqual({count: 0, hidden: true});
+
+		other = await apiSession(baseURL, credentials());
+		await other.call([['Note/set', {create: {n: {name, noteBookId: bookId, content: ''}}}, 's']]);
+		// push latency on a card is up to 6 s, at times more
+		await until(async () => await inWorker(() => self.e2eEmptyStore.store.getCount()) === 1, 'the pushed note in the hidden store', 30000);
+		expect(await inWorker(() => self.e2eEmptyStore.store.dirty)).toBeFalsy()
+	} finally {
+		try {
+			await inWorker(() => {
+				self.e2eEmptyStore?.component.destroy();
+				self.e2eEmptyStore?.store.destroy();
+				delete self.e2eEmptyStore
+			})
+		} finally {
+			await other?.dispose()
+		}
+	}
+});

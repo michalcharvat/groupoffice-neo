@@ -10,6 +10,21 @@
     --neo-dialog-footer-button-border-radius: #{go.dp(12)};
 }
 
+// A dialog that fills the screen keeps clear of the phone's safe area (go.safe()): the header clears the status bar,
+// the sides the rounded corners, and the button bar at the bottom reaches under the home indicator while its buttons
+// stay above it (1.6rem: .go-dialog-buttons, shared/_common.scss). Without that bar the dialog pads its own bottom.
+@mixin safe-area-dialog {
+    padding: go.safe(top) go.safe(right) 0 go.safe(left);
+
+    > .go-dialog-body > .go-dialog-buttons:last-child {
+        padding-bottom: calc(1.6rem + #{go.safe(bottom)});
+    }
+
+    &:not(:has(> .go-dialog-body > .go-dialog-buttons:last-child)) {
+        padding-bottom: go.safe(bottom);
+    }
+}
+
 // classic modal mask: the page stays sharp (neo blurs it by 1px)
 :root .neo-theme-go .neo-dialog-modal-mask {
     backdrop-filter: none;
@@ -77,7 +92,7 @@
     }
 
     // GOUI Window on a phone: maximized (browser.isMobile()), neo's drag position is inline
-    @media (max-width: 576px) {
+    @include go.phone {
         .neo-dialog:not(.go-dialog-popup) {
             // full screen: nothing to see through, and the blur is slow on phones
             -webkit-backdrop-filter: none;
@@ -91,6 +106,27 @@
             top          : 0 !important;
             transform    : none !important;
             width        : 100% !important;
+
+            @include safe-area-dialog;
+
+            // full screen already: nothing to maximize or pop out, only close
+            .neo-header-toolbar :is(.go-tool-popout, .go-tool-maximize) {
+                display: none;
+            }
+        }
+    }
+
+    // also full screen: a dialog in its own window (popout) and a maximized one
+    .neo-dialog.go-dialog-popup,
+    .neo-dialog.neo-maximized {
+        @include safe-area-dialog;
+    }
+
+    // a phone on its side: a dialog may be as wide as the screen (System settings), its sides clear the notch
+    @media (max-height: 576px) {
+        .neo-dialog {
+            padding-left : go.safe(left);
+            padding-right: go.safe(right);
         }
     }
 }

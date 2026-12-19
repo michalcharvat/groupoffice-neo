@@ -41,7 +41,8 @@ class DemoThreeColumns extends ModulePanel {
         return {
             ntype : 'container',
             layout: {ntype: 'vbox', align: 'start'},
-            style : {border: '1px dashed blue', gap: '8px', padding: '8px'},
+            cls   : ['go-gap-sm'],
+            style : {border: '1px dashed blue', padding: '8px'},
             items : [
                 {module: Button, text: t('Open detail'), handler: 'up.onOpenDetail'},
                 {module: Button, text: t('Close detail'), handler: 'up.onCloseDetail'}
@@ -56,7 +57,8 @@ class DemoThreeColumns extends ModulePanel {
         return {
             ntype : 'container',
             layout: {ntype: 'vbox', align: 'start'},
-            style : {border: '1px dashed green', gap: '8px', padding: '8px'},
+            cls   : ['go-gap-sm'],
+            style : {border: '1px dashed green', padding: '8px'},
             items : [{module: Component, text: t('East')}, {module: Button, text: t('Close detail'), handler: 'up.onCloseDetail'}]
         }
     }
@@ -100,7 +102,7 @@ class Layout extends Page {
             {
                 ntype : 'container',
                 layout: {ntype: 'hbox', align: 'stretch'},
-                style : {gap: '8px'},
+                cls   : ['go-gap-sm'],
                 items : [box(t('Left'), 'red', {width: 100}), box(t('Center'), 'blue', {flex: 1}), box(t('Right'), 'green', {width: 100})]
             },
             h3('vbox'),
@@ -108,7 +110,7 @@ class Layout extends Page {
                 ntype : 'container',
                 layout: {ntype: 'vbox', align: 'stretch'},
                 height: 300,
-                style : {gap: '8px'},
+                cls   : ['go-gap-sm'],
                 items : [box(t('Top'), 'red', {height: 72}), box(t('Center'), 'blue', {flex: 1}), box(t('Bottom'), 'green', {height: 72})]
             },
             h3(t('Surface color')),

@@ -4,6 +4,7 @@ import HtmlEditor     from '../form/HtmlEditor.mjs';
 import {fieldset}    from '../form/fieldset.mjs';
 import LanguageCombo from '../form/LanguageCombo.mjs';
 import client        from '../jmap/Client.mjs';
+import {blobUrl} from '../Format.mjs';
 import {notifyError} from '../Notify.mjs';
 import {t}           from '../Translate.mjs';
 import SettingsPanel from './Panel.mjs';
@@ -98,7 +99,7 @@ class GeneralPanel extends SettingsPanel {
         try {
             const {blobId} = await client.call('community/dev/Language/export', {language: await me.getSetting('language')});
 
-            await download(me.windowId, client.apiUrl + 'download.php?blob=' + encodeURIComponent(blobId))
+            await download(me.windowId, blobUrl(blobId))
         } catch (e) {
             notifyError(me, e)
         } finally {

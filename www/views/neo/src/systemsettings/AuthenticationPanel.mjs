@@ -43,13 +43,8 @@ class AuthenticationPanel extends SettingsPanel {
                 hint(t('Force external apps like WebDAV and ActiveSync to authenticate with app passwords, these can be created in the user settings.'))
             ]),
             fieldset(t('Allowed groups'), [
-                {
-                    ntype: 'component',
-                    cls  : ['go-systemsettings-text'],
-                    flex : 'none',
-                    text : t("Define which groups are allowed to login from which IP addresses. You can use '*' to match any charachters and '?'" +
-                        " to match any single character. eg. '192.168.1?.*'. Be careful, You can lock yourself out!")
-                },
+                hint(t("Define which groups are allowed to login from which IP addresses. You can use '*' to match any charachters and '?'" +
+                    " to match any single character. eg. '192.168.1?.*'. Be careful, You can lock yourself out!")),
                 {module: AuthAllowGroupGrid, reference: 'allowGroups', flex: 'none'}
             ]),
             fieldset(t('Synchronization'), [

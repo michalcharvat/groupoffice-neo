@@ -28,9 +28,8 @@ export const SUBCONDITIONS = 'subconditions';
 class FieldSet extends Container {
     static config = {
         className: 'GO.filter.FieldSet',
-        cls      : ['go-filter-fieldset'],
+        cls      : ['go-filter-fieldset', 'go-gap-md'],
         layout   : {ntype: 'vbox', align: 'stretch'},
-        style    : {gap: '12px'},
         /**
          * Filter definitions, custom fields included (see filterTypes.mjs)
          * @member {Object[]} filters=[]
@@ -75,7 +74,7 @@ class FieldSet extends Container {
             ntype    : 'container',
             reference: 'rows',
             layout   : {ntype: 'vbox', align: 'stretch'},
-            style    : {gap: '8px'},
+            cls      : ['go-gap-sm'],
             flex     : 'none',
             items    : []
         }, {
@@ -219,9 +218,8 @@ class FieldSet extends Container {
         me.getReference('rows').add({
             module   : Container,
             reference: 'condition-' + id,
-            cls      : ['go-filter-condition'],
+            cls      : ['go-filter-condition', 'go-gap-sm'],
             layout   : {ntype: 'hbox', align: 'center'},
-            style    : {gap: '8px'},
             items    : [{
                 module       : ComboBox,
                 labelText    : t('Field'),

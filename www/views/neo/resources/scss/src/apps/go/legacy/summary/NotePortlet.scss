@@ -1,0 +1,9 @@
+// GO.legacy.summary.NotePortlet: a fixed-height note pad (classic NotePortlet height)
+.neo-theme-go .go-note-portlet {
+    height : 24rem;
+    padding: .8rem;
+
+    textarea {
+        min-height: 20rem;
+    }
+}

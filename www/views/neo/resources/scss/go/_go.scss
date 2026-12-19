@@ -7,3 +7,26 @@
 @function sp($size) {
     @return calc(dp($size) * var(--font-scale));
 }
+
+// The phone's safe area (rounded corners, notch, home indicator) on one side: top, right, bottom or left. Needs
+// viewport-fit=cover (go\core\webclient\Neo page). --go-safe-<side> overrides it (e2e/safeAreaInsets.spec.mjs: Chromium has none).
+@function safe($side) {
+    @return var(--go-safe-#{$side}, env(safe-area-inset-#{$side}, 0px));
+}
+
+// The phone breakpoint, equal to PHONE_WIDTH of src/util/device.mjs (tests/phoneBreakpoint.test.mjs). Core SCSS writes
+// `@include go.phone { … }` / `@include go.not-phone { … }`, never its own width; modules (plain CSS) use body.go-phone.
+$phone-width: 576px;
+
+@mixin phone {
+    @media (max-width: $phone-width) {
+        @content;
+    }
+}
+
+// range syntax, not min-width: 577px: a fractional width (576.5px, zoom) still falls on one side
+@mixin not-phone {
+    @media (width > $phone-width) {
+        @content;
+    }
+}

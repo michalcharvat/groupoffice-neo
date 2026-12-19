@@ -37,7 +37,7 @@ class Data extends Page {
             {
                 ntype : 'container',
                 layout: {ntype: 'hbox', align: 'start'},
-                style : {gap: '16px'},
+                cls   : ['go-gap-lg'],
                 items : [{
                     module   : GridPanel,
                     reference: 'grid',
@@ -68,7 +68,7 @@ class Data extends Page {
                     properties: ['id', 'name'],
                     disabled  : true,
                     layout    : {ntype: 'vbox', align: 'stretch'},
-                    style     : {gap: '12px'},
+                    cls       : ['go-gap-md'],
                     items     : [{
                         module       : TextField,
                         name         : 'name',

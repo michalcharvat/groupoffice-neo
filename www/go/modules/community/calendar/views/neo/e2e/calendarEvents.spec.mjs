@@ -222,10 +222,10 @@ test('calendar: copy an event and paste it on another day, Download ICS and Info
 	// Download ICS: the event's ICS in a new window
 	await item.click({button: 'right'});
 	const [request] = await Promise.all([
-		page.context().waitForEvent('request', r => r.url().includes('community/calendar/ics/')),
+		page.context().waitForEvent('request', r => decodeURIComponent(r.url()).includes('community/calendar/ics/')),
 		menu(page, 'Download ICS')
 	]);
-	expect(request.url()).toContain('community/calendar/ics/' + id);
+	expect(decodeURIComponent(request.url())).toContain('community/calendar/ics/' + id);
 	page.context().pages().filter(p => p !== page).forEach(p => p.close().catch(() => {}));
 
 	// Copy, then the day's menu pastes it at the same time on Friday: the editor opens there, Save makes a second event

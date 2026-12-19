@@ -1,5 +1,5 @@
 import client from '../../../../../../views/neo/src/jmap/Client.mjs';
-import {avatarHtml, escapeHtml, formatUserDateTime, sanitizeHtml} from '../../../../../../views/neo/src/Format.mjs';
+import {avatarHtml, blobUrl, escapeHtml, formatUserDateTime, sanitizeHtml} from '../../../../../../views/neo/src/Format.mjs';
 import {linkType, resolveRoute} from '../../../../../../views/neo/src/links/linkTypes.mjs';
 import {fmt, t as coreT} from '../../../../../../views/neo/src/Translate.mjs';
 import {unescapeHtml, t} from '../../util.mjs';
@@ -141,7 +141,7 @@ function avatar(data, addresses, prefix) {
 
     if (contact?.id) {
         const inner = contact.photoBlobId
-            ? `<img src="${escapeHtml(client.baseUrl + 'api/download.php?blob=' + encodeURIComponent(contact.photoBlobId))}" alt="">`
+            ? `<img src="${escapeHtml(blobUrl(contact.photoBlobId))}" alt="">`
             : contact.isOrganization ? '<i class="go-icon">business</i>' : avatarHtml(contact.name || name);
 
         return `<a class="go-email-avatar go-email-contact" tabindex="0" title="${escapeHtml(contact.name || name)}">${inner}</a>`

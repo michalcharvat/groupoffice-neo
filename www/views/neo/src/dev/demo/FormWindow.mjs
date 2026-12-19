@@ -77,7 +77,8 @@ class FormWindowDemo extends Container {
     static config = {
         className: 'GO.dev.demo.FormWindow',
         layout   : {ntype: 'vbox', align: 'start'},
-        style    : {padding: '16px', gap: '12px'}
+        cls      : ['go-gap-md'],
+        style    : {padding: '16px'}
     }
 
     /**

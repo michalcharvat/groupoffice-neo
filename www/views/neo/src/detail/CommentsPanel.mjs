@@ -7,7 +7,7 @@ import {LEVEL_DELETE} from '../Acl.mjs';
 import relations  from '../Relations.mjs';
 import client     from '../jmap/Client.mjs';
 import {lookupPrincipal} from '../links/links.mjs';
-import {avatarHtml, escapeHtml, formatUserDateTime, sanitizeHtml, smartDateTime} from '../Format.mjs';
+import {avatarHtml, blobUrl, escapeHtml, formatUserDateTime, sanitizeHtml, smartDateTime} from '../Format.mjs';
 import Card       from './Card.mjs';
 import {enableImageZoom} from '../view/ImageWindow.mjs';
 import {blobImages} from '../Markdown.mjs';
@@ -279,7 +279,7 @@ class CommentsPanel extends Card {
      */
     static attachmentsHtml(attachments) {
         return attachments?.length ? `<div class="go-comment-attachments">${attachments.map(a => {
-            const url  = client.apiUrl + 'download.php?blob=' + encodeURIComponent(a.blobId),
+            const url  = blobUrl(a.blobId),
                   name = escapeHtml(a.name || a.blobId);
 
             // audio and video play in a window of this page (onMediaClick(), GOUI viewFile()), not a tab of their own
@@ -309,7 +309,7 @@ class CommentsPanel extends Card {
     onMediaClick(data) {
         const {blobId, name} = data.path?.find(node => node.data?.blobId !== undefined)?.data || {};
 
-        blobId && viewFile(this, client.apiUrl + 'download.php?blob=' + encodeURIComponent(blobId) + '&inline=1', name)
+        blobId && viewFile(this, blobUrl(blobId, {inline: true}), name)
     }
 
     /**

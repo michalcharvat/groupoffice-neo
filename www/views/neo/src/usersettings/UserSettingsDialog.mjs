@@ -162,7 +162,12 @@ class UserSettingsDialog extends Dialog {
             return
         }
 
-        panels.forEach(({panel, config, title, icon, iconCls}) => me.addCard({module: panel, ...config, header: {module: HeaderButton, text: title, icon, iconCls}}))
+        // the modules' cards (A-Z, loadSettingsPanels()) under a separator line
+        panels.forEach(({panel, config, title, icon, iconCls}, index) => me.addCard({
+            module: panel,
+            ...config,
+            header: {module: HeaderButton, text: title, icon, iconCls, cls: index ? [] : ['go-settings-group-start']}
+        }))
     }
 
     async submit() {

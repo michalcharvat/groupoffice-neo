@@ -1,0 +1,7 @@
+// GO.legacy.files.view.TemplateDialog: the chosen file's name next to the upload button
+.neo-theme-go .go-files-template-dialog .go-files-template-file {
+    margin-left  : 1.2rem;
+    overflow     : hidden;
+    text-overflow: ellipsis;
+    white-space  : nowrap;
+}

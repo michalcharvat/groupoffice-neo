@@ -50,8 +50,9 @@ import {setDataAndFireLoad} from './setData.mjs';
  * whose state the store already holds (that of its own change, or of a reload after it) reloads nothing.
  *
  * Hidden: a push while none of the store's components is visible (GO tabs and cards unmount the inactive ones) marks
- * the store dirty; it reloads once when one becomes visible. `reloadWhenHidden` reloads right away, for a store that
- * more than its components depend on (a count on a button).
+ * the store dirty; it reloads once when one becomes visible. An empty store reloads right away: its components may be
+ * hidden because it is empty. `reloadWhenHidden` reloads right away, for a store that more than its components depend
+ * on (a count on a button).
  */
 class JmapStore extends Store {
     static config = {
@@ -247,7 +248,10 @@ class JmapStore extends Store {
             const own = types.length === 1 && types[0] === me.entity;
 
             if (me.isLoaded) {
-                if (!me.reloadWhenHidden && me.isHidden()) {
+                // a store without rows reloads anyway: a component hidden until the store has rows (a card or grid
+                // hidden while empty) would never show, so the reload that shows it would never come; allItems: the
+                // rows a local filter hides count
+                if (!me.reloadWhenHidden && (me.allItems || me).getCount() > 0 && me.isHidden()) {
                     me.postponeReload(!own);
                     return
                 }
@@ -1039,6 +1043,9 @@ class JmapStore extends Store {
         me.isLoading  = false;
         me.totalCount = 0;
         me.entityCount = 0;
+        // a push queued or postponed for the scope before must not load it again
+        me.updatePending = false;
+        me.cancelPostponedReload();
         me.dropChanges();
         setDataAndFireLoad(me, []);
         // after the data: neo's afterSetData() sets isLoaded

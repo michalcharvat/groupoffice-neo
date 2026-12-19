@@ -13,6 +13,7 @@ import ModuleRegistry  from '../ModuleRegistry.mjs';
 import {escapeHtml} from '../Format.mjs';
 import {principalAvatarHtml} from '../form/PrincipalList.mjs';
 import {notifyError}   from '../Notify.mjs';
+import {watchPhone}    from '../util/device.mjs';
 import {fmt, t, translator} from '../Translate.mjs';
 import ConfirmDialog   from './ConfirmDialog.mjs';
 import Window          from '../Window.mjs';
@@ -92,6 +93,7 @@ const addressListSource = (listType, title) => ({
     filter    : {listType},
     properties: ['id', 'name'],
     isList    : true,
+    tile      : r => ({leading: 'list', title: r.name}),
     available : () => client.hasCapability('go:business:newsletters'),
     /**
      * @param {String[]} addressListIds
@@ -123,6 +125,7 @@ const SOURCES = {
         filter     : {entity: 'User'},
         properties : ['id', 'name', 'email', 'description', 'avatarId'],
         emailColumn: {dataField: 'email', renderer: ({value}) => escapeHtml(value || '')},
+        tile       : r => ({leading: {name: r.name, blobId: r.avatarId}, title: r.name, subtitle: r.email}),
         // a user's Principal description is the username
         extraColumns: [{dataField: 'description', text: t('Username'), width: 130, renderer: ({value}) => escapeHtml(value || '')}],
         toRecipient: userToRecipient
@@ -136,6 +139,7 @@ const SOURCES = {
         // the addressbook module may be off for this user
         available  : () => ModuleRegistry.getAvailable().some(m => m.name === 'addressbook'),
         emailColumn: {dataField: 'emailAddresses', sortable: false, renderer: ({value}) => escapeHtml((value || [])[0]?.email || '')},
+        tile       : r => ({leading: {name: r.name, square: r.isOrganization}, title: r.name, subtitle: r.emailAddresses?.[0]?.email}),
         toRecipient: contactToRecipient
     },
     ContactList: addressListSource('Contact', () => tNewsletters('Contact lists')),
@@ -155,6 +159,9 @@ const SOURCES = {
  * `singleSelect` picks one person (no "Add all results", a double click adds the row); `searchText` starts
  * every tab searched for it (ExtJS go.util.SelectDialog, email UnknownRecipientsDialog). The grids show
  * their total below the rows.
+ *
+ * On a phone it fills the screen, each grid is a phone list: a tap ticks a person (singleSelect: picks it), the ticks of
+ * every tab add together; the side panels show instead of the list behind "Filter", the active filter is a chip.
  *
  * Recipient: {entity: 'User'|'Contact', id, name, email, avatarId}
  */
@@ -202,7 +209,10 @@ class RecipientPicker extends Window {
             flex               : 1,
             removeInactiveCards: false,
             items              : sources.map(key => me.createTab(key)),
-            listeners          : {activeIndexChange: () => me.getReference('addAll').hidden = me.singleSelect || !!SOURCES[me.activeSource]?.isList}
+            listeners          : {activeIndexChange: () => {
+                me.getReference('addAll').hidden = me.singleSelect || !!SOURCES[me.activeSource]?.isList;
+                me.toggleFiltering(false)
+            }}
         }, {
             module: Toolbar,
             cls   : ['go-dialog-buttons'],
@@ -214,12 +224,177 @@ class RecipientPicker extends Window {
                 text     : t('Add all results'),
                 handler  : () => me.addAll()
             }, {
-                module : Button,
-                ui     : 'primary',
-                text   : t('Add selected'),
-                handler: () => me.addSelected()
+                module   : Button,
+                reference: 'addSelected',
+                ui       : 'primary',
+                text     : t('Add selected'),
+                handler  : () => me.addSelected()
             }]
-        }]
+        }];
+
+        me.stopWatchPhone = watchPhone(me, phone => me.setPhone(phone))
+    }
+
+    destroy(...args) {
+        this.stopWatchPhone?.();
+        super.destroy(...args)
+    }
+
+    /**
+     * Phone: the picked records per key of SOURCES (id => record); they outlive searches, filters and tab
+     * switches, "Add selected" adds them all. A desktop picks with the grid's selection.
+     * @member {Object} picked={}
+     */
+    picked = {}
+
+    /**
+     * @summary Phone layout: full screen, one list per tab, the side panel behind "Filter".
+     * @param {Boolean} phone
+     */
+    setPhone(phone) {
+        let me = this;
+
+        // shortcut: picks and the desktop grid selection are separate; a window crossing 576px while the dialog is
+        // open keeps each side's own choice. Carry them over if users resize mid-pick.
+        me.isPhone = phone;
+        me.toggleCls('go-recipient-picker-phone', phone);
+        phone || me.toggleFiltering(false);
+        me.updateAddSelected()
+    }
+
+    /**
+     * @summary The phone tile of a record: a tick instead of the avatar once picked.
+     * @param {String} key of SOURCES
+     * @param {Object} record
+     * @returns {Object} GO.list.ListTile slots
+     */
+    phoneTile(key, record) {
+        const tile = SOURCES[key].tile(record);
+
+        return this.picked[key]?.has(String(record.id)) ? {...tile, leading: 'check_circle'} : tile
+    }
+
+    /**
+     * @summary A tap on a phone tile: picks the person (singleSelect) or ticks / unticks it.
+     * @param {String} key of SOURCES
+     * @param {Object} record
+     */
+    onPhoneTap(key, record) {
+        let me = this;
+
+        if (me.singleSelect) {
+            me.finish([SOURCES[key].toRecipient(record)]);
+            return
+        }
+
+        const picked = me.picked[key] ??= new Map(),
+              id     = String(record.id);
+
+        picked.has(id) ? picked.delete(id) : picked.set(id, record);
+        me.syncPicked(key);
+        me.updateAddSelected()
+    }
+
+    /**
+     * @summary The grid's selection and the tiles' ticks follow the picked records the list shows.
+     * @param {String} key of SOURCES
+     */
+    syncPicked(key) {
+        const grid   = this.getReference('grid-' + key),
+              picked = this.picked[key];
+
+        if (!grid || !this.isPhone) {
+            return
+        }
+
+        // a reload brings changed records (a new e-mail address): the pick keeps the current one
+        grid.store.items.forEach(record => picked?.has(String(record.id)) && picked.set(String(record.id), record));
+        // the ticks mark the picks: no row highlight (the tap selected the row, and marking several scrolls to the first)
+        grid.getSelectedRecords().length && grid.selectTraitRecords([]);
+        grid.getPhoneList()?.refreshTiles()
+    }
+
+    /**
+     * Phone: "Add selected (n)" counts the picked records of every tab
+     */
+    updateAddSelected() {
+        const count = Object.values(this.picked).reduce((sum, map) => sum + map.size, 0);
+
+        this.getReference('addSelected').text = this.isPhone && count ? `${t('Add selected')} (${count})` : t('Add selected')
+    }
+
+    /**
+     * @summary Phone: shows the side panel (groups, address books, filters) instead of the list, or the list again.
+     * @param {Boolean} [filtering] toggles without
+     */
+    toggleFiltering(filtering = !this.cls.includes('go-recipient-picker-filtering')) {
+        let me = this;
+
+        me.toggleCls('go-recipient-picker-filtering', filtering);
+        ['User', 'Contact'].forEach(key => {
+            const button = me.getReference('filter-' + key);
+
+            button && button.set({icon: filtering ? 'check' : 'filter_list', text: filtering ? t('Done') : t('Filter')})
+        })
+    }
+
+    /**
+     * @summary The chip of the tab's active filter: the group, address book, kind and saved filter names.
+     * @param {String} key 'User' or 'Contact'
+     */
+    updateChip(key) {
+        let me   = this,
+            chip = me.getReference('chip-' + key),
+            names;
+
+        if (!chip) {
+            return
+        }
+
+        if (key === 'User') {
+            const groups = me.getReference('groups');
+
+            names = (groups.value || []).map(id => groups.grid?.store.get(id)?.name || id)
+        } else {
+            const filter = me.getReference('grid-Contact').store.jmapFilter || {},
+                  books  = me.getReference('addressBookTree').getAddressBookNodes(),
+                  saved  = me.down({module: FilterPanel})?.getReference('list');
+
+            names = [
+                ...(filter.addressBookId || []).map(id => books.find(node => String(node.data.id) === String(id))?.data.name || id),
+                filter.groupId && me.groupName,
+                filter.isOrganization === true && tAddressBook('Organization'),
+                filter.isOrganization === false && tAddressBook('Contact'),
+                ...(saved?.getCheckedIds() || []).map(id => saved.store.get(id)?.name)
+            ].filter(Boolean);
+            // input fields of the saved filters narrow without a checked name
+            filter.savedFilter && !saved?.getCheckedIds().length && names.push(t('Filter'))
+        }
+
+        chip.set({hidden: !names.length, text: names.join(', '), ariaLabel: t('Clear') + ': ' + names.join(', ')})
+    }
+
+    /**
+     * @summary The chip's tap: the tab shows everyone again.
+     * @param {String} key 'User' or 'Contact'
+     */
+    clearFilter(key) {
+        let me = this;
+
+        if (key === 'User') {
+            me.getReference('groups').value = [];
+            return
+        }
+
+        const filterPanel = me.down({module: FilterPanel});
+
+        me.addressBookUserChoice = true;
+        me.getReference('addressBookTree').setCheckedAddressBooks([]);
+        me.getReference('contactType').selectionModel.deselectAll();
+        filterPanel?.getReference('list').setCheckedIds([]);
+        // clears the input fields too
+        filterPanel?.setScope(filterPanel.scope);
+        me.setContactFilter({addressBookId: undefined, groupId: undefined, isOrganization: undefined, savedFilter: undefined})
     }
 
     /**
@@ -237,6 +412,7 @@ class RecipientPicker extends Window {
                 rowLines   : source.isList ? 1 : 2, // avatar column
                 multiSelect: !me.singleSelect,
                 totalDisplay: true,
+                phoneList  : {lines: 2, tile: record => me.phoneTile(key, record)},
                 store      : {
                     module    : JmapStore,
                     entity    : source.entity,
@@ -278,19 +454,43 @@ class RecipientPicker extends Window {
                 module   : SearchButton,
                 reference: 'search-' + key,
                 listeners: {search: ({text}) => me.getReference('grid-' + key).store.setFilter({text: text || undefined}).catch(() => {})}
-            };
+            },
+            // phone: the side panel (groups, address books and filters) shows instead of the list on a tap
+            filter = {
+                module   : Button,
+                reference: 'filter-' + key,
+                cls      : ['go-recipient-picker-filter'],
+                icon     : 'filter_list',
+                text     : t('Filter'),
+                handler  : () => me.toggleFiltering()
+            },
+            // phone: the active filter; a tap clears it
+            chip   = {
+                module   : Button,
+                reference: 'chip-' + key,
+                cls      : ['go-recipient-picker-chip'],
+                ui       : 'secondary',
+                flex     : 'none',
+                hidden   : true,
+                icon     : 'close',
+                handler  : () => me.clearFilter(key)
+            },
+            main   = items => ({
+                ntype : 'container',
+                cls   : ['go-recipient-picker-main'],
+                flex  : 1,
+                layout: {ntype: 'vbox', align: 'stretch'},
+                items
+            });
 
         const body = key === 'Contact' ? {
             ntype : 'container',
+            cls   : ['go-recipient-picker-body'],
             layout: {ntype: 'hbox', align: 'stretch'},
-            items : [me.createContactSide(), {
-                ntype : 'container',
-                flex  : 1,
-                layout: {ntype: 'vbox', align: 'stretch'},
-                items : [{module: Toolbar, flex: 'none', items: [title, '->', search]}, grid]
-            }]
+            items : [me.createContactSide(), main([{module: Toolbar, flex: 'none', items: [title, '->', filter, search]}, chip, grid])]
         } : key === 'User' ? {
             ntype : 'container',
+            cls   : ['go-recipient-picker-body'],
             layout: {ntype: 'hbox', align: 'stretch'},
             items : [{
                 module    : MultiselectField,
@@ -300,18 +500,12 @@ class RecipientPicker extends Window {
                 jmapFilter: {hideUsers: true},
                 title     : t('Groups'),
                 flex      : 'none',
-                listeners : {change: ({value}) => me.getReference('grid-User').store.setFilter({groupId: value?.length ? value : undefined}).catch(() => {})}
-            }, {
-                ntype : 'container',
-                flex  : 1,
-                layout: {ntype: 'vbox', align: 'stretch'},
-                items : [{module: Toolbar, flex: 'none', items: [title, '->', search]}, grid]
-            }]
-        } : {
-            ntype : 'container',
-            layout: {ntype: 'vbox', align: 'stretch'},
-            items : [{module: Toolbar, flex: 'none', items: [title, '->', search]}, grid]
-        };
+                listeners : {change: ({value}) => {
+                    me.getReference('grid-User').store.setFilter({groupId: value?.length ? value : undefined}).catch(() => {});
+                    me.updateChip('User')
+                }}
+            }, main([{module: Toolbar, flex: 'none', items: [title, '->', filter, search]}, chip, grid])]
+        } : main([{module: Toolbar, flex: 'none', items: [title, '->', search]}, grid]);
 
         return {
             module: Container,
@@ -383,7 +577,8 @@ class RecipientPicker extends Window {
      * @param {Object} filter conditions of the contacts grid, undefined removes one
      */
     setContactFilter(filter) {
-        this.getReference('grid-Contact')?.store.setFilter(filter).catch(() => {})
+        this.getReference('grid-Contact')?.store.setFilter(filter).catch(() => {});
+        this.updateChip('Contact')
     }
 
     /**
@@ -414,6 +609,7 @@ class RecipientPicker extends Window {
         const isBook = node.entity === 'AddressBook',
               bookId = String(isBook ? node.data.id : node.data.addressBookId);
 
+        this.groupName = isBook ? null : node.data.name;
         this.getReference('addressBookTree').setCheckedAddressBooks([bookId]);
         this.setAddressBookFilter([bookId], isBook ? undefined : String(node.data.id))
     }
@@ -467,7 +663,10 @@ class RecipientPicker extends Window {
                 grid.store.on('loadError', ({error}) => notifyError(me, error));
                 grid.store.load().catch(() => {});
                 // classic list panels add the lists on double click, a single select picker the person
-                (SOURCES[key].isList || me.singleSelect) && grid.on('rowDoubleClick', () => me.addSelected())
+                (SOURCES[key].isList || me.singleSelect) && grid.on('rowDoubleClick', () => me.addSelected());
+                grid.on('phoneTap', ({record}) => me.onPhoneTap(key, record));
+                // a search or filter brings new rows: they show their ticks
+                grid.store.on('load', () => me.syncPicked(key))
             }
 
             me.searchText && me.getReference('search-' + key)?.showSearch(me.searchText)
@@ -505,6 +704,10 @@ class RecipientPicker extends Window {
             key    = me.activeSource,
             source = SOURCES[key];
 
+        if (me.isPhone) {
+            return me.addPicked()
+        }
+
         if (!source) {
             return
         }
@@ -524,6 +727,28 @@ class RecipientPicker extends Window {
             const recipients = await source.members(records.map(r => r.id));
 
             me.isDestroyed || me.finish(recipients)
+        } catch (e) {
+            notifyError(me, e)
+        }
+    }
+
+    /**
+     * @summary Phone: the picked people of every tab and the members of the picked lists fire `select`.
+     * @returns {Promise<void>}
+     */
+    async addPicked() {
+        let me         = this,
+            recipients = [];
+
+        try {
+            for (const [key, map] of Object.entries(me.picked)) {
+                const source  = SOURCES[key],
+                      records = [...map.values()];
+
+                records.length && recipients.push(...source.isList ? await source.members(records.map(r => r.id)) : records.map(source.toRecipient))
+            }
+
+            recipients.length && !me.isDestroyed && me.finish(recipients)
         } catch (e) {
             notifyError(me, e)
         }

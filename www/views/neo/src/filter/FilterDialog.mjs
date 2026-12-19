@@ -80,10 +80,10 @@ class FilterDialog extends Window {
                 items              : [{
                     module   : Container,
                     reference: 'generalTab',
-                    cls      : ['go-form-card'],
+                    cls      : ['go-form-card', 'go-gap-md'],
                     header   : {text: t('General')},
                     layout   : {ntype: 'vbox', align: 'stretch'},
-                    style    : {padding: '16px', gap: '12px', overflow: 'auto'},
+                    style    : {padding: '16px', overflow: 'auto'},
                     items    : me.createGeneralItems()
                 }, {
                     module: Container,

@@ -1,11 +1,14 @@
 @use "../../../../go/go";
 
+// the login form's side padding: the fields and the bbar line up on it
+$padding-x: go.dp(18);
+
 // the fields, error and buttons of a login step: GO.view.LoginView and the 2FA steps
 // (GO.login.AuthenticatorPanel subclasses) render the same markup
 .neo-theme-go {
     .go-login-fields {
         gap    : go.dp(16);
-        padding: go.dp(16) go.dp(18) go.dp(8);
+        padding: go.dp(16) $padding-x go.dp(8);
 
         > * {
             margin: 0;
@@ -36,14 +39,13 @@
 
     // bbar: "Forgot login credentials?" ... Next
     .go-login-buttons {
-        // neo's toolbar/Base.css cuts toolbar button padding to 5px under 600px: keep GO's dp(18) on phones
-        --neo-button-padding: var(--neo-toolbar-button-padding);
         gap                 : go.dp(8);
-        padding             : go.dp(8) go.dp(12) go.dp(16);
+        // the main button's right edge on the fields' right edge, the left button flush with the window
+        padding             : go.dp(8) $padding-x go.dp(16) 0;
 
-        // the step's main action (Next, Send, Save, Verify) never shrinks to its text
-        > .neo-button-primary {
-            --neo-button-min-width: #{go.dp(96)};
+        // the left link ("Forgot login credentials?", Cancel): its text starts at the fields' left edge
+        > .neo-button:first-child {
+            padding-inline-start: calc(#{$padding-x} - var(--neo-button-border-width));
         }
     }
 }
