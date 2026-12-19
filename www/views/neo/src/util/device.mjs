@@ -32,7 +32,8 @@ export async function isPhone(windowId) {
 
 /**
  * @summary Follows whether the window of a component is as narrow as a phone (at most PHONE_WIDTH CSS px): calls
- * `fn(phone)` once the component is mounted in a viewport and again whenever that changes with the viewport's size.
+ * `fn(phone)` once the component is mounted in a viewport (in a dialog: the viewport of its window) and again whenever
+ * that changes with the viewport's size.
  * Through the viewport's resize, not Neo.plugin.Responsive (that one attaches its mounted listener twice).
  *
  *     this.stopWatchPhone = watchPhone(this, phone => this.toggleCls('my-phone', phone))
@@ -51,7 +52,9 @@ export function watchPhone(component, fn) {
           },
           onResize = ({rect}) => rect?.width && report(rect.width),
           bind     = async mounted => {
-              const found = mounted && component.up({ntype: 'viewport'});
+              // a dialog's component has no viewport above it: the viewport of its window
+              const found = mounted && (component.up({ntype: 'viewport'}) ||
+                  Neo.manager.Component.find({ntype: 'viewport', windowId: component.windowId})[0]);
 
               if (!found || found === viewport) return;
 

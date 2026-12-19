@@ -110,6 +110,12 @@ class EntityDialog extends Window {
                     {action: 'edit', icon: 'edit', tooltip: t('Edit'), disabled: r => r.permissionLevel < LEVEL_WRITE},
                     {action: 'delete', icon: 'delete', tooltip: t('Delete'), disabled: r => r.permissionLevel < LEVEL_DELETE}
                 ],
+                // a phone: a field set, or a field with its database name and type; a tap edits, a swipe has the actions
+                phoneList: {tile: record => record.isFieldSet
+                    ? {leading: 'folder', title: record.name, subtitle: record.typeLabel}
+                    : {leading: 'text_fields', title: record.name, subtitle: [record.databaseName, record.typeLabel].filter(Boolean).join(' · ')},
+                    // Edit is the tap; five buttons don't fit one side of a small phone
+                    actions: ['delete'], leading: ['addField', 'up', 'down']},
                 listeners: {
                     action        : data => me.onAction(data),
                     rowDoubleClick: ({record}) => record.permissionLevel >= LEVEL_WRITE && me.edit(record)

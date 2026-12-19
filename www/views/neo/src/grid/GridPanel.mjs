@@ -145,7 +145,9 @@ import {copyOnClick} from '../clipboard.mjs';
  *     columns: [..., Grid.rowMenuColumn()]
  *
  * From code: openDialog({entityId} | {values}), deleteRecords(records) (fires `deleted` {entity, ids, next}), and
- * deleteSelectedMenuItem() for the ⋮ menu of the owner's toolbar.
+ * deleteSelectedMenuItem() for the ⋮ menu of the owner's toolbar. In the phone list a tap opens the dialog as a
+ * double click does (not on a grid with `navigateOnRowClick`, whose tap navigates); the row menu is a swipe action
+ * that calls showRowMenu(record, getPhoneList().getTileId(record)).
  *
  * Phone list: a grid with `navigateOnRowClick` (an EntityList grid) and not `autoHeight`, or with `phoneList`, shows a GO.list.PhoneList of GO.list.ListTile rows instead of its header and
  * rows while its window is at most PHONE_WIDTH (576px, util/device.mjs) wide: the same store, the selection (a tap
@@ -605,11 +607,15 @@ class GridPanel extends GridContainer {
     /**
      * @summary Height of a grid that shows `count` rows without scrolling. neo's body shows
      * ceil(bodyHeight / rowHeight) - 1 rows and nothing below one row, so the body gets 1px
-     * more than the rows. 0 rows: just the header.
+     * more than the rows. 0 rows: just the header. A phone list shows `count` tiles instead (no header).
      * @param {Number} count rows
      * @returns {Number} px
      */
     heightForRows(count) {
+        if (this.isPhone && this.phoneListView) {
+            return count * this.phoneListView.itemHeight + 1
+        }
+
         return GridPanel.chromeHeight(this.hideHeaders) + (this.footerToolbar && !this.footerToolbar.hidden ? this.footerHeight : 0) + count * this.rowHeight + 1
     }
 
@@ -3259,6 +3265,8 @@ class GridPanel extends GridContainer {
 
         me.isPhone = phone;
         me.toggleCls('go-grid-phone', phone);
+        // a grid sized to its rows: tiles are taller than rows
+        me.fittedRows !== null && me.fitToRows(me.fittedRows);
         me.syncPhoneSelection()
     }
 
@@ -3295,6 +3303,8 @@ class GridPanel extends GridContainer {
             me.openDialog({entityId: record.id}));
         me.on('enterKey', ({records}) => records.length === 1 && me.canEdit(records[0]) && me.openDialog({entityId: records[0].id}));
         me.on('deleteKey', ({records}) => me.deleteRecords(records));
+        // the phone list has no double click: a tap edits, unless it navigates
+        me.on('phoneTap', ({record}) => !me.navigateOnRowClick && record && me.canEdit(record) && me.openDialog({entityId: record.id}));
 
         me.addCls('go-entity-grid');
         Neo.main.DomEvents.registerPreventDefaultTargets({name: 'contextmenu', cls: ['go-entity-grid'], windowId: me.windowId});

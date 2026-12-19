@@ -3555,6 +3555,21 @@ grid.getPhoneList()?.set({lines: 3});              // repaints; refreshTiles() w
   list does not claim, the parent does and the events reach the same plugin. With SwipeActions first the pull is
   a native scroll (`pan-y`) and never reaches the plugin; without the parent a scrolled list does not swipe
   (`mobileList.spec.mjs` checks it).
+- System settings lists (2026-12-19): a grid in a dialog has no viewport above it, so `watchPhone()` takes the
+  viewport of the component's window (`ntype: 'viewport'`, same `windowId`); before that no grid in a dialog ever
+  switched. Entity grids (`entityActions`) without `navigateOnRowClick` open their dialog on `phoneTap` (the desktop
+  double click); the row menu goes on a swipe action calling `showRowMenu(record, getPhoneList().getTileId(record))`.
+  A grid sized by `fitToRows()` fits its tiles (`heightForRows()` uses the list's `itemHeight`, `setPhone()` refits).
+  `GO.list.ActionTable` opts in with `phoneList` (`true`: title and subtitle from the first two text columns;
+  `{tile, actions, lines}`: the tile gets the caller's record); its actions become trailing swipe actions firing
+  `action` with the tile as `target` (hidden ones disabled), a tap fires `rowDoubleClick`. `EntityListPanel` has
+  `phoneList: true` by default, so every module card built on it (API keys, OAuth, comments labels, DAV, IMAP/LDAP
+  authenticators, OIDC, WOPI, system tasks with its own tile) shows tiles. Own tiles: Users (avatar, name, user name,
+  last login or "Disabled"; swipe More = the row menu), Groups (members; swipe Delete), custom fields (entities;
+  field sets and fields with database name · type, all row actions as swipes), Default permissions; Auth allow groups
+  uses the column tile. Left as tables (check-box editors, matrices, sort lists): group module rights
+  (`GroupRights`, `GroupModuleGrid`), `SharePanel`, custom field export, module sort, ACL overview. Spec
+  `e2e/settingsGridsPhone.spec.mjs`, test `tests/actionTablePhoneList.test.mjs`.
 
 ## Touch scrollbars (2026-12-16)
 

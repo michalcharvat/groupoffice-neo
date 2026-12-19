@@ -1,3 +1,4 @@
+- Core: in the new web client System settings shows the users, groups, custom fields, default permissions, system tasks and the other record lists of the settings cards as a phone list on a phone (name, details on a second line, tap to open, swipe for the row actions) instead of a cramped table; lists inside dialogs did not switch to the phone list at all
 - Core: in the new web client the login window's Next, Send and Save buttons are as wide as elsewhere (on phones they had shrunk to their text), and on a phone the login window is centred on the screen instead of sitting at the top
 - Email: in the new web client a message from an unknown sender shows the default avatar again; its image failed to load
 - Core: in the new web client every list and tree shows an item you just added, changed or deleted at once, also when the connection for live updates is down; it could keep a deleted item or miss a new one for a minute or more

@@ -409,7 +409,7 @@ describe('GO.list.ActionTable on a GridPanel', () => {
                   ...config
               };
 
-        ['getRecord', 'plainRecord', 'loadRows', 'toRows', 'onStoreLoad', 'showSort', 'onAfterEdit', 'onHeaderSort', 'onDeleteKey', 'onRowDoubleClick']
+        ['getRecord', 'plainRecord', 'loadRows', 'toRows', 'onStoreLoad', 'showSort', 'onAfterEdit', 'onHeaderSort', 'onDeleteKey', 'onRowDoubleClick', 'phoneConfig', 'columnsTile']
             .forEach(name => table[name] = ActionTable.prototype[name]);
         table.grid = {
             store      : {hasMore: () => false, items: [], set data(rows) {this.items = this.rows = rows}, getKey: row => row.goRowKey, on() {}, un() {}, fire() {}, clear() {this.items = []}, add(rows) {this.items = this.rows = rows}, rows: []},
