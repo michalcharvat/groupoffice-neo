@@ -12,7 +12,7 @@ import {notifyError}  from '../../../../../../../views/neo/src/Notify.mjs';
 import {getState, setState} from '../../../../../../../views/neo/src/State.mjs';
 import {fmt}          from '../../../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog  from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
-import {moduleRights, t} from '../util.mjs';
+import {t} from '../util.mjs';
 import BookmarkFrame  from './BookmarkFrame.mjs';
 import BookmarksView  from './BookmarksView.mjs';
 
@@ -178,7 +178,7 @@ class Main extends Container {
             categories = [...me.categoryStore.items];
 
         me.getReference('addButton').disabled = !categories.some(c => c.permissionLevel >= LEVEL_WRITE);
-        me.getReference('categoriesButton').hidden = !moduleRights().mayManage && !categories.some(c => c.permissionLevel > LEVEL_WRITE);
+        me.getReference('categoriesButton').hidden = !ModuleRegistry.mayManage('community', 'bookmarks') && !categories.some(c => c.permissionLevel > LEVEL_WRITE);
 
         me.refreshView()
     }

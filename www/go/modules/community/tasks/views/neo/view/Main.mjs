@@ -34,7 +34,7 @@ import TaskDetail    from './TaskDetail.mjs';
 import TaskDialog    from './TaskDialog.mjs';
 import TaskListDialog from './TaskListDialog.mjs';
 import TaskListList  from './TaskListList.mjs';
-import {userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
+import {toYmd, userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
 import {boardColumns, columnsOf, compareTasks, dropPatch, GROUP_BY, groupByOptions, recentlyClosedFilter} from '../boardGroups.mjs';
 
 const t = translator('community', 'tasks');
@@ -953,10 +953,7 @@ class Main extends ModulePanel {
 
         // "Set today for start and due date when creating new tasks"
         if (settings.defaultDate) {
-            const today = userNow(),
-                  ymd   = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-
-            values.start = values.due = ymd
+            values.start = values.due = toYmd(userNow())
         }
 
         const dialog = me.createDialog(TaskDialog, id ? {entityId: id} : {values});

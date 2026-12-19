@@ -1,3 +1,4 @@
+- Core: in the new web client modules decide with one rule who may manage them (administrators always, other users with the module's manage right), and the lists of contacts, mail domains and instances show their dates and check marks the same way as other lists
 - Core: on phones the new web client's Save, Cancel and other toolbar buttons (e.g. in System settings and My account) have their normal padding again instead of shrinking to their text, and the login window's buttons line up with its fields
 - Core: in the new web client the rows of a phone list (e-mail, notes, contacts) can be swiped on iPhone and iPad also when the list is scrolled to the top; there the swipe actions did not open, e.g. on the first message
 - Core: in the new web client System settings and My account list the core cards first and the modules' cards below a separator line, sorted A-Z by their name in your language; the modules' cards came in no particular order

@@ -1659,7 +1659,7 @@ class Main extends ModulePanel {
             handler: () => me.newFileFromTemplate(template)
         })));
 
-        ModuleRegistry.isAvailable('legacy', 'files', 'mayManage') && items.push({separator: true}, {
+        ModuleRegistry.mayManage('legacy', 'files') && items.push({separator: true}, {
             text   : t('Manage templates'),
             icon   : 'filter_none',
             handler: () => me.openTemplates()

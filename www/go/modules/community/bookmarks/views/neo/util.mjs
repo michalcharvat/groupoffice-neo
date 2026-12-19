@@ -26,12 +26,3 @@ export function safeUrl(url) {
         return null
     }
 }
-
-/**
- * The module rights of the logged-in user, e.g. {mayRead: true, mayManage: false}
- * @returns {Object}
- */
-export function moduleRights() {
-    const capability = client.session?.capabilities?.['go:community:bookmarks'];
-    return capability && typeof capability === 'object' ? capability : {}
-}

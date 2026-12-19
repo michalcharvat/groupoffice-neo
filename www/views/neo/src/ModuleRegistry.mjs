@@ -1,4 +1,5 @@
 import client     from './jmap/Client.mjs';
+import {LEVEL_MANAGE, LEVEL_READ} from './Acl.mjs';
 import {language} from './Translate.mjs';
 
 /**
@@ -247,6 +248,40 @@ class ModuleRegistry {
      */
     isAvailable(pkg, name, right = 'mayRead') {
         return !!this.userRights(pkg, name)?.[right]
+    }
+
+    /**
+     * @summary Whether the user manages the module: an administrator, or the module's "mayManage" right
+     * @description The one rule for module management in neo modules (settings, lookups, archive, add top-level
+     * items). Administrators always manage, like classic go.Modules.isAvailable(…, manage) and the server's
+     * Module::adminRights(), also for a module without a mayManage right of its own; a module the session has no
+     * capability for (not installed or not available) is managed by nobody. The server checks it again.
+     * @param {String} pkg e.g. 'amd', 'legacy' for modules without a package
+     * @param {String} name
+     * @returns {Boolean}
+     */
+    mayManage(pkg, name) {
+        const rights = this.userRights(pkg, name);
+
+        return !!rights && (client.isAdmin || !!rights.mayManage)
+    }
+
+    /**
+     * @summary The user's level on the module for neo views: 0 without access, LEVEL_MANAGE (50) for a manager
+     * (see mayManage()), else LEVEL_READ (10)
+     * @description A UI rule like classic go.Modules.get().permissionLevel, not the server's
+     * Module::internalGetPermissionLevel(): that gives an admin 10 for a module without a mayManage right (address
+     * book) and 45 for projects2 mayFinance. The server checks every action itself.
+     * @param {String} pkg
+     * @param {String} name
+     * @returns {Number}
+     */
+    permissionLevel(pkg, name) {
+        if (this.mayManage(pkg, name)) {
+            return LEVEL_MANAGE
+        }
+
+        return this.isAvailable(pkg, name) ? LEVEL_READ : 0
     }
 
     /**

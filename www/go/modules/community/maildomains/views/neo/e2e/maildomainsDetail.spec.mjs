@@ -189,6 +189,16 @@ test('maildomains: an alias is added with mailboxes and typed addresses, edited,
 	expect([...saved.recipients].sort()).toEqual(['box@' + name, 'outside@example.org']);
 	await expect(row(page, gridId, 'info@' + name)).toBeVisible();
 
+	// Created at / Modified at: core GO.grid.DateColumn (smartDate): the smart date without the time, the full
+	// date-time (with the time) as title
+	const dates = row(page, gridId, 'info@' + name).locator('span[title]');
+
+	await expect(dates).toHaveCount(2);
+	for (const date of await dates.all()) {
+		await expect(date).toHaveAttribute('title', /\d{1,2}:\d{2}/);
+		await expect(date).not.toHaveText(/\d{1,2}:\d{2}/)
+	}
+
 	// edit (double click): the address without the domain, read only
 	await row(page, gridId, 'info@' + name).dblclick();
 	dialogId = await component(app, {className: 'GO.community.maildomains.view.AliasDialog'});

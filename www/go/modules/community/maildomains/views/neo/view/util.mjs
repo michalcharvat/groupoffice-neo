@@ -1,5 +1,5 @@
 import client from '../../../../../../../views/neo/src/jmap/Client.mjs';
-import {escapeHtml, fileSize, formatUserDateTime, smartDateTime} from '../../../../../../../views/neo/src/Format.mjs';
+import {escapeHtml, fileSize} from '../../../../../../../views/neo/src/Format.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 
 export const t = translator('community', 'maildomains');
@@ -41,8 +41,6 @@ export const yesNoRenderer = ({value}) => value ? t('Yes') : t('No');
 export const quotaRenderer = ({value}) => value ? escapeHtml(fileSize(value)) : t('Unlimited');
 
 export const usageRenderer = ({value}) => value > 0 ? escapeHtml(fileSize(value)) : '0 B';
-
-export const dateRenderer = ({value}) => value ? `<span title="${escapeHtml(formatUserDateTime(value))}">${escapeHtml(smartDateTime(value, false))}</span>` : '';
 
 /** Principal id → name, for the owner / created by / modified by columns */
 const principalNames = new Map();
@@ -102,10 +100,10 @@ export async function renderPrincipalNames(grid, fields) {
 export const auditColumns = hidden => [{
     dataField: 'createdAt',
     text     : t('Created at'),
-    cellAlign: 'right',
+    type     : 'datecolumn',
+    smartDate: true,
     width    : 120,
-    hidden,
-    renderer : dateRenderer
+    hidden
 }, {
     dataField: 'createdBy',
     stateKey : 'creator',
@@ -117,10 +115,10 @@ export const auditColumns = hidden => [{
 }, {
     dataField: 'modifiedAt',
     text     : t('Modified at'),
-    cellAlign: 'right',
+    type     : 'datecolumn',
+    smartDate: true,
     width    : 120,
-    hidden,
-    renderer : dateRenderer
+    hidden
 }, {
     dataField: 'modifiedBy',
     stateKey : 'modifier',

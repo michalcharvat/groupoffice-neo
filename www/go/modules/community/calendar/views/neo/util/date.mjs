@@ -7,10 +7,10 @@
  */
 import {formatDate} from '../../../../../../../views/neo/src/Format.mjs';
 import {t}          from '../../../../../../../views/neo/src/Translate.mjs';
-import {parseDuration, tzOffset} from '../../../../../../../views/neo/src/DateUtil.mjs';
+import {addDays, parseDuration, toYmd as ymd, tzOffset, weekOfYear} from '../../../../../../../views/neo/src/DateUtil.mjs';
 
 // moved to neo core, re-exported for the calendar's views
-export {addDuration, diffDays, diffDuration, parseDate, parseDuration} from '../../../../../../../views/neo/src/DateUtil.mjs';
+export {addDays, addDuration, addMonths, diffDays, diffDuration, parseDate, parseDuration, toYmd as ymd, weekOfYear} from '../../../../../../../views/neo/src/DateUtil.mjs';
 export {monthName} from '../../../../../../../views/neo/src/Format.mjs';
 
 const pad = n => String(n).padStart(2, '0');
@@ -28,14 +28,6 @@ export const dateSettings = {
     /** User.timeFormat, e.g. "G:i" */
     timeFormat  : 'G:i'
 };
-
-/**
- * @param {Date} date
- * @returns {String} "Y-m-d"
- */
-export function ymd(date) {
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
 
 /**
  * @param {Date} date
@@ -79,18 +71,6 @@ export function startOfDay(date) {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate())
 }
 
-export function addDays(date, days) {
-    const d = new Date(date);
-    d.setDate(d.getDate() + days);
-    return d
-}
-
-export function addMonths(date, months) {
-    const d = new Date(date);
-    d.setMonth(d.getMonth() + months);
-    return d
-}
-
 export function addMinutes(date, minutes) {
     const d = new Date(date);
     d.setMinutes(d.getMinutes() + minutes);
@@ -121,20 +101,6 @@ export function weekDay(date) {
  */
 export function weekStart(date) {
     return addDays(startOfDay(date), -weekDay(date))
-}
-
-/**
- * ISO 8601 week number
- * @param {Date} date
- * @returns {Number}
- */
-export function weekOfYear(date) {
-    const d   = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())),
-          day = d.getUTCDay() || 7;
-
-    d.setUTCDate(d.getUTCDate() + 4 - day);
-
-    return Math.ceil(((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / DAY_MS + 1) / 7)
 }
 
 /**

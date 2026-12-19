@@ -2,7 +2,7 @@ import GridPanel       from '../../../../../../../views/neo/src/grid/GridPanel.m
 import JmapStore       from '../../../../../../../views/neo/src/data/JmapStore.mjs';
 import {escapeHtml}    from '../../../../../../../views/neo/src/Format.mjs';
 import MailDomainModel from '../model/MailDomain.mjs';
-import {dateRenderer, domainStatusHtml, principalRenderer, quotaRenderer, renderPrincipalNames, t, usageRenderer,
+import {domainStatusHtml, principalRenderer, quotaRenderer, renderPrincipalNames, t, usageRenderer,
         yesNoRenderer} from './util.mjs';
 
 /**
@@ -90,10 +90,10 @@ class DomainTable extends GridPanel {
         }, {
             dataField: 'createdAt',
             text     : t('Created at'),
-            cellAlign: 'right',
+            type     : 'datecolumn',
+            smartDate: true,
             width    : 150,
-            hidden   : true,
-            renderer : dateRenderer
+            hidden   : true
         }, {
             dataField: 'createdBy',
             stateKey : 'creator',
@@ -104,10 +104,10 @@ class DomainTable extends GridPanel {
         }, {
             dataField: 'modifiedAt',
             text     : t('Modified at'),
-            cellAlign: 'right',
+            type     : 'datecolumn',
+            smartDate: true,
             width    : 150,
-            hidden   : true,
-            renderer : dateRenderer
+            hidden   : true
         }, {
             dataField: 'modifiedBy',
             stateKey : 'modifier',
