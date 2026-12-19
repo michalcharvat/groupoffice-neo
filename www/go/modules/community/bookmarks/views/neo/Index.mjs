@@ -1,7 +1,7 @@
 import client         from '../../../../../../views/neo/src/jmap/Client.mjs';
-import {escapeHtml}   from '../../../../../../views/neo/src/Format.mjs';
+import {blobUrl, escapeHtml}   from '../../../../../../views/neo/src/Format.mjs';
 import ModuleRegistry from '../../../../../../views/neo/src/ModuleRegistry.mjs';
-import {logoUrl, t}   from './util.mjs';
+import {t}   from './util.mjs';
 
 const CAPABILITY = 'go:community:bookmarks';
 
@@ -69,7 +69,7 @@ async function registerBookmarkModules() {
             capability: CAPABILITY,
             icon      : 'bookmark',
             // ExtJS .go-menu-icon-bookmarks-<id>: the logo in the main menu
-            iconUrl   : logoUrl(bookmark.logo),
+            iconUrl   : blobUrl(bookmark.logo),
             // loads the bookmark of its moduleName
             mainView  : () => import('./view/BookmarkFrame.mjs')
         })

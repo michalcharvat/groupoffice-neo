@@ -1,7 +1,7 @@
 import Container from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar   from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button    from '../button/Button.mjs';
-import client    from '../jmap/Client.mjs';
+import {blobUrl} from '../Format.mjs';
 import {t}       from '../Translate.mjs';
 
 /**
@@ -79,7 +79,7 @@ class ModuleTiles extends Container {
      * @returns {String}
      */
     static iconUrl(record) {
-        return `${client.apiUrl}download.php?blob=${encodeURIComponent(`core/moduleIcon/${record.package || 'legacy'}/${record.name}`)}`
+        return blobUrl(`core/moduleIcon/${record.package || 'legacy'}/${record.name}`)
     }
 
     /**

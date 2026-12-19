@@ -3,7 +3,7 @@ import Button        from '../../../../../../../views/neo/src/button/Button.mjs'
 import Card          from '../../../../../../../views/neo/src/detail/Card.mjs';
 import Panel         from '../../../../../../../views/neo/src/detail/Panel.mjs';
 import PropertyList  from '../../../../../../../views/neo/src/detail/PropertyList.mjs';
-import {escapeHtml, smartDateTime} from '../../../../../../../views/neo/src/Format.mjs';
+import {blobUrl, escapeHtml, smartDateTime} from '../../../../../../../views/neo/src/Format.mjs';
 import WritableCalendarCombo from '../form/WritableCalendarCombo.mjs';
 import PrincipalCombo from '../../../../../../../views/neo/src/PrincipalCombo.mjs';
 import RecurrenceField from '../../../../../../../views/neo/src/form/RecurrenceField.mjs';
@@ -322,7 +322,7 @@ class EventDetail extends Panel {
         const blob = data.path.find(n => n.data?.blob)?.data.blob;
 
         if (blob) {
-            const url = (client.session?.downloadUrl || client.baseUrl + 'api/download.php?blob={blobId}').replace('{blobId}', encodeURIComponent(blob));
+            const url = blobUrl(blob);
             Neo.Main.windowOpen({url, windowName: '_blank', windowId: this.windowId})
         }
     }

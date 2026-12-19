@@ -713,10 +713,10 @@ test('calendar: a calendar\'s ⋮ exports and unsubscribes; the personal one has
 
 		// row 51: Export downloads its ICS
 		const [download] = await Promise.all([
-			page.context().waitForEvent('request', r => r.url().includes('community/calendar/calendar/')),
+			page.context().waitForEvent('request', r => decodeURIComponent(r.url()).includes('community/calendar/calendar/')),
 			rowMenu(page, listId, id, 'Export')
 		]);
-		expect(download.url()).toContain('community/calendar/calendar/' + id);
+		expect(decodeURIComponent(download.url())).toContain('community/calendar/calendar/' + id);
 		page.context().pages().filter(p => p !== page).forEach(p => p.close().catch(() => {}));
 
 		// row 50: the personal calendar has no Unsubscribe; this one has, and leaves the list

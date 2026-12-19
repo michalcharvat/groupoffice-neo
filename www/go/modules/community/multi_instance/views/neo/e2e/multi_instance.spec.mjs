@@ -38,7 +38,7 @@ test('Multi instance: filters, search, the buttons a selection needs, the dialog
 	await until(async () => (await filter())?.isTrial === undefined, 'trials again');
 
 	// ⋮ Download site config: the server's site config file
-	const request = context.waitForEvent('request', request => request.url().includes('api/download.php?blob=community/multi_instance/siteConfig'));
+	const request = context.waitForEvent('request', request => request.url().includes('api/download.php?blob=community%2Fmulti_instance%2FsiteConfig'));
 	await view.getByRole('button', {name: 'more_vert', exact: true}).first().click();
 	await page.locator('.neo-menu-list:visible').getByText('Download site config', {exact: true}).click();
 	// a new window that downloads the file

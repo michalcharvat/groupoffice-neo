@@ -11,7 +11,7 @@ import Chips from '../form/Chips.mjs';
 import AttachmentsField from '../form/AttachmentsField.mjs';
 import {copyValueHtml} from '../clipboard.mjs';
 import client        from '../jmap/Client.mjs';
-import {decodeEntities, escapeHtml, formatDate, formatNumber as userNumber, formatUserDateTime, sanitizeHtml, userFormat} from '../Format.mjs';
+import {blobUrl, decodeEntities, escapeHtml, formatDate, formatNumber as userNumber, formatUserDateTime, sanitizeHtml, userFormat} from '../Format.mjs';
 import {t}           from '../Translate.mjs';
 import BoolCheckBox     from '../form/BoolCheckBox.mjs';
 import DateTimeField    from './fields/DateTimeField.mjs';
@@ -196,7 +196,7 @@ function attachmentsHtml(field, value) {
         return null
     }
 
-    const url = a => escapeHtml(client.apiUrl + 'download.php?blob=' + encodeURIComponent(a.blobId) + '&inline=1'),
+    const url = a => escapeHtml(blobUrl(a.blobId, {inline: true})),
           caption = a => escapeHtml(a.description || a.name || a.blobId);
 
     if (!String(field.options?.accept || '').includes('image')) {

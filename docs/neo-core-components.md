@@ -3265,6 +3265,19 @@ module sheet turned the spec red. The matcher now leaves out `views/neo/style.cs
 width w (`resizeToWidth`). `thumbUrl(id)` / `thumbUrl(id, 80)` are unchanged (square, cropped). Replaces chat's hand-built `api/thumb.php` URLs (`thumbUrl(id, 200, 150, true)`, `thumbUrl(id, 200, 200,
 false)`). Test `tests/avatar.test.mjs`.
 
+### Blob URLs: `blobUrl()`
+
+`blobUrl(blobId, {inline, name})` (`src/Format.mjs`, next to `thumbUrl()`) is the one place that builds an
+`api/download.php?blob=` URL: it encodes the id (module routes such as `core/moduleIcon/<pkg>/<name>` or
+`community/addressbook/vcard/<id>` work encoded, download.php reads `$_GET`), `inline: true` adds `&inline=1` (an
+`<img src>`, a preview, printing), `name` puts the file name in the path (`download.php/<name>?blob=`, as download.php's
+own Safari webm redirect does). No blob id gives null, so `value ? url : null` guards go. Never concatenate
+`client.apiUrl + 'download.php?blob='`, `client.baseUrl + 'api/download.php…'` or `session.downloadUrl` by hand, and
+don't keep a module copy (`downloadUrl()`, `logoUrl()`, a local `blobUrl`). The only prefix left is the main-thread
+HtmlEditor addon's `blobUrl` option (`form/HtmlEditor.mjs`): the addon runs in the main thread without `client` and
+appends the encoded id itself. Test `tests/avatar.test.mjs`; e2e: bookmarks logo (inline), addressbookMore (labels
+blob and vCard route), multi_instance (site config route).
+
 ### Comments: editor, dialog and link detail
 
 Core `src/comments/`: `GO.comments.CommentEditor` (HtmlEditor with mentions and CommentLabel chips; fields `text` /

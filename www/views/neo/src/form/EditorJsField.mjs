@@ -3,7 +3,7 @@ import client            from '../jmap/Client.mjs';
 import ModuleRegistry    from '../ModuleRegistry.mjs';
 import uploader, {Uploader} from '../jmap/Uploader.mjs';
 import {notifyError}     from '../Notify.mjs';
-import {sanitizeHtml}    from '../Format.mjs';
+import {blobUrl, sanitizeHtml}    from '../Format.mjs';
 import {t, translator}   from '../Translate.mjs';
 import {editorJsSame, editorJsToHtml, isEditorJsEmpty, isHtmlEmpty, restoreImageUrls, rootImageUrls, toEditorJsDoc} from './editorJsDoc.mjs';
 
@@ -541,7 +541,7 @@ class EditorJsField extends Field {
                   try {
                       if (data.file) {
                           const blob = await uploader.upload(data.file, {component: me});
-                          url = client.apiUrl + 'download.php?blob=' + encodeURIComponent(blob.blobId || blob.id)
+                          url = blobUrl(blob.blobId || blob.id)
                       } else {
                           const result = await client.call('sf/editorjs/Editor/uploadFromUrl', {url: data.url});
                           url = result?.file?.url || null
