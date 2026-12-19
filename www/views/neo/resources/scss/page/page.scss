@@ -333,7 +333,7 @@ body.go-page-invite .card.bord {
     }
 }
 
-@media (max-width: 600px) {
+@include go.phone {
     :where(body.go-page) {
         section {
             padding: go.dp(8);

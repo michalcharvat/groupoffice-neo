@@ -1,3 +1,4 @@
+- Core: in the new web client the installer, upgrade and other standalone pages switch to their phone layout at the same width as the rest of the client (576px instead of 600px), so a window between 577 and 600px wide no longer gets the tighter phone padding there
 - Core: on phones the new web client's Save, Cancel and other toolbar buttons (e.g. in System settings and My account) have their normal padding again instead of shrinking to their text, and the login window's buttons line up with its fields
 - Core: in the new web client the rows of a phone list (e-mail, notes, contacts) can be swiped on iPhone and iPad also when the list is scrolled to the top; there the swipe actions did not open, e.g. on the first message
 - Core: in the new web client System settings and My account list the core cards first and the modules' cards below a separator line, sorted A-Z by their name in your language; the modules' cards came in no particular order

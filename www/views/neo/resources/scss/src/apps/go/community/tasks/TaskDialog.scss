@@ -13,7 +13,7 @@
 }
 
 // phone: one field per row
-@media (max-width: 576px) {
+@include go.phone {
     .neo-theme-go .go-tasks-dialog .go-tasks-row {
         flex-wrap: wrap;
 
