@@ -272,9 +272,13 @@ describe('GO.detail.Panel', () => {
               main   = Neo.Main,
               toast  = Neo.toast,
               writes = [],
-              toasts = [];
+              toasts = [],
+              // goUrl() resolves against the page; node has no location
+              noLocation = !globalThis.location;
 
         assert.deepEqual(ids(fakePanel({copyLink: true})), ['print', 'copyLink', 'sep', 'delete']);
+
+        noLocation && (globalThis.location = new URL('http://localhost/views/neo/'));
 
         Neo.Main  = {importAddon: async () => true};
         Neo.toast = ({msg}) => toasts.push(msg);
@@ -301,7 +305,8 @@ describe('GO.detail.Panel', () => {
         } finally {
             Neo.Main  = main;
             Neo.toast = toast;
-            delete Neo.ns('GO.main.addon').ClipboardWriter
+            delete Neo.ns('GO.main.addon').ClipboardWriter;
+            noLocation && delete globalThis.location
         }
     });
 
