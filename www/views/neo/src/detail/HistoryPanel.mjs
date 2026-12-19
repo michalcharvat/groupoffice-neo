@@ -96,7 +96,8 @@ class HistoryPanel extends Card {
 
         grid.hidden = true;
         me.getReference('empty').hidden = true;
-        grid.store.clear()
+        // not loaded: a push does not query the item shown before (an empty store reloads also while hidden)
+        grid.store.emptyScope()
     }
 
     /**
