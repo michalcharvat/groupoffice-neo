@@ -166,3 +166,61 @@ test('announcement: the Permissions tab saves a group to the announcement\'s ACL
 	expect(+results.find(r => String(r.id) === String(group.id))?.level).toBeGreaterThan(0);
 	await app.callMethod(listId, 'close')
 });
+
+/**
+ * Logs in through the login form on a page opened at a route, like a user following a link to it.
+ * @param {Object} page
+ * @param {Object} user credentials
+ * @param {String} route e.g. `notes`
+ */
+async function loginAt(page, {username, password}, route) {
+	await page.goto('/#' + route);
+	await page.locator('input[name=username]').fill(username);
+	await page.locator('input[name=password]').fill(password);
+	await page.locator('input[name=password]').press('Enter');
+	await expect(page.locator('.go-header-avatar')).toBeVisible({timeout: 30000})
+}
+
+// classic MainPanel.js: after login a new announcement the user may read opens the start page (checkLatestRead);
+// once it has been read (the announcements store marks the newest as read) the login stays where it was
+test('announcements: a new one the user may read opens the start page after login, a read one does not', async ({browser, baseURL, page, apiSessions: api}) => {
+	test.setTimeout(90_000);
+
+	const admin = credentials('admin_'),
+		  user  = credentials(),
+		  u     = await api(user),
+		  hash  = p => new URL(p.url()).hash.replace(/^#/, ''),
+		  [[, {list: [{personalGroup}]}]] = await (await api(admin)).call([['User/get', {ids: [u.userId], properties: ['personalGroup']}, 'g']]);
+
+	// nothing unread to start with
+	await legacy(api, user, 'summary/announcement/store', {limit: 0});
+	expect((await legacy(api, user, 'summary/announcement/checkLatestRead')).has_unread).toBe(false);
+
+	// a new announcement the user's own group may read
+	const {acl_id: aclId} = await legacy(api, admin, 'summary/announcement/submit', {id: 0, title: announcementPrefix + 'unread', content: 'x'});
+
+	await legacy(api, admin, 'core/aclGroup/selectedStore', {model_id: aclId, add: JSON.stringify([personalGroup.id])});
+	expect((await legacy(api, user, 'summary/announcement/checkLatestRead')).has_unread).toBe(true);
+
+	// the login at another module goes to the start page
+	await loginAt(page, user, 'notes');
+	await until(async () => hash(page) === 'summary', 'the start page after the login');
+
+	// read (the start page's announcements store): the next login stays at the module
+	await legacy(api, user, 'summary/announcement/store', {limit: 0});
+	expect((await legacy(api, user, 'summary/announcement/checkLatestRead')).has_unread).toBe(false);
+
+	const context = await browser.newContext({baseURL});
+
+	try {
+		const second = await context.newPage();
+
+		await loginAt(second, user, 'notes');
+		// shortcut: checkLatestRead runs in the App worker, out of Playwright's sight; 5 s after the main view it has
+		// answered on the card instances (well under a second); wait for the call itself if this ever flakes
+		await second.waitForTimeout(5000);
+		expect(hash(second)).toBe('notes')
+	} finally {
+		await context.close()
+	}
+});

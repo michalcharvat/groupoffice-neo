@@ -3,6 +3,7 @@
 - Core: in the new web client a tree that follows changes (e.g. project folders, equipment groups, product categories) shows a folder you just added, renamed or deleted at once; it waited for the server's push, which on a busy server took over 20 seconds
 - Address book: in the new web client the contact list shows a change made from the contact menu or by dragging (star, add to or remove from a group, move to another address book) at once; on a busy server it could take half a minute
 - Calendar: in the new web client the count of open invitations on the module tab goes down as soon as you answer an invitation; it waited for the server push, which can take a minute
+- Start page: in the new web client the News feeds dialog lists all of the user's feeds; with more feeds than one page (the user's list size) it showed only the first page, and Save then deleted the others
 - Calendar: in the new web client holidays and tasks no longer go missing when events change while a period loads, and a selected event stays selected after the events reload, so Delete still deletes it
 - Calendar: in the new web client the event's title field shows its hint "Enter a title, name or place", and a calendar's empty Owner field shows "Shared"
 - Calendar: in the new web client a calendar preference saved in My account (e.g. multiline event blocks) shows in the calendar at once; it could take up to half a minute
