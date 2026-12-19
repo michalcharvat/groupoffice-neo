@@ -58,7 +58,7 @@ the legacy class where one did the same job; the data model differs (6.8 events 
 | `views/Extjs3/EventTpl.js` (`GO.calendar.EventTpl`) | — | not needed: listed in `scripts.txt` only, nothing in 6.8 uses it | |
 | — | `SystemSettings.ts` (birthday calendar on / off) | `view/SystemSettingsPanel.mjs` `GO.community.calendar.view.SystemSettingsPanel`; `data.mjs` `loadSettings()` | System settings → Calendar; Main drops the birthday provider |
 | `Portlet.js`, `PortletSettings.js` (start page) | — | not ported: 26 has no calendar portlet; the neo dashboard replaces start page portlets (owner 2026-12-19) | |
-| `views/Extjs3/PrintCategoryCountDialog.js` | — | gap: 26 has no category count report | |
+| `views/Extjs3/PrintCategoryCountDialog.js` | — | not ported: 26 has no category count report; neo follows 26 for core modules (owner 2026-12-19) | |
 
 ## Decisions
 
