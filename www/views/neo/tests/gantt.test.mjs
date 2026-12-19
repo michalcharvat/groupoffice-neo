@@ -115,6 +115,21 @@ describe('GO.gantt.Gantt', () => {
             assert.deepEqual(gantt.dependencyStore.items.map(l => l.id), ['3>4']);
         });
 
+        it('another plan with no row in common goes in at once, not record by record', () => {
+            let perRow = 0;
+            const apply = gantt.applyRows;
+
+            gantt.applyRows = (...args) => {perRow++; return apply.apply(gantt, args)};
+            source.data = [11, 12, 13].map((id, i) => ({id, parent: id === 11 ? null : 11, sort: i, title: 'P' + id, from: at(1), to: at(2), deps: []}));
+
+            assert.equal(perRow, 0);
+            assert.deepEqual(gantt.store.items.map(r => r.id), ['11', '12', '13']);
+
+            // a push that keeps rows still goes row by row
+            source.add({id: 14, parent: 11, sort: 9, title: 'P14', from: at(1), to: at(2), deps: []});
+            assert.equal(perRow, 1);
+        });
+
         it('canEditTask false: no drag context, no keyboard or code move, no link from or to the task', () => {
             gantt.destroy();
             gantt = make({canEditTask: record => record.id !== 2});

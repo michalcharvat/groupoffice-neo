@@ -880,7 +880,9 @@ class Gantt extends NeoGantt {
 
         me.analyse(records);
 
-        if (!me.#rowIds.size) {
+        // nothing to keep (a first load, or another plan: no row stays) goes in at once; record by record a whole
+        // new plan of thousands of rows takes seconds
+        if (!me.#rowIds.size || !rows.some(row => me.#rowIds.has(row.id))) {
             store.data = rows
         } else {
             me.applyRows(rows, wanted)
