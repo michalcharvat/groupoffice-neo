@@ -33,7 +33,8 @@ showComposer({appName, windowId, values: {to: [{name, email}], cc, subject, body
             {
                 ntype : 'container',
                 layout: {ntype: 'vbox', align: 'start'},
-                style : {gap: '12px', maxWidth: '640px'},
+                cls   : ['go-gap-md'],
+                style : {maxWidth: '640px'},
                 items : [
                     {module: TextField, reference: 'to', labelText: t('To'), labelPosition: 'inline', width: 400, value: 'john@example.com'},
                     {module: TextField, reference: 'subject', labelText: t('Subject'), labelPosition: 'inline', width: 400, value: t('Hello from the Dev module')}
@@ -53,7 +54,7 @@ showComposer({appName, windowId, values: {to: [{name, email}], cc, subject, body
             {
                 ntype : 'container',
                 layout: {ntype: 'hbox', align: 'center'},
-                style : {gap: '8px'},
+                cls   : ['go-gap-sm'],
                 items : [{
                     module : Button,
                     ui     : 'secondary',

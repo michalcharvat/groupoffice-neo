@@ -17,7 +17,8 @@ class MultiSelectDemo extends Container {
     static config = {
         className: 'GO.dev.demo.MultiSelect',
         layout   : {ntype: 'vbox', align: 'stretch'},
-        style    : {padding: '16px', gap: '12px'},
+        cls      : ['go-gap-md'],
+        style    : {padding: '16px'},
         items    : [{
             ntype: 'component',
             flex : 'none',

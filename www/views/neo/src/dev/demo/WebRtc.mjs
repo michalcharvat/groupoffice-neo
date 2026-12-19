@@ -70,7 +70,8 @@ WebRtc.on('screenShareEnded', ({trackId, reason}) => …); // 'stopped' or 'ende
             {
                 ntype : 'container',
                 layout: {ntype: 'hbox', align: 'center'},
-                style : {gap: '8px', flexWrap: 'wrap'},
+                cls   : ['go-gap-sm'],
+                style : {flexWrap: 'wrap'},
                 items : [
                     {module: Button, ui: 'secondary', text: t('Start'),               handler: () => me.start()},
                     {module: Button, ui: 'secondary', text: t('Mute') + ' / ' + t('Unmute'), handler: () => me.toggle('audio')},
@@ -86,7 +87,8 @@ WebRtc.on('screenShareEnded', ({trackId, reason}) => …); // 'stopped' or 'ende
                 ntype : 'container',
                 layout: {ntype: 'hbox', align: 'stretch'},
                 // the PiP video is positioned inside
-                style : {gap: '8px', height: '300px', position: 'relative'},
+                cls   : ['go-gap-sm'],
+                style : {height: '300px', position: 'relative'},
                 items : [
                     // loopback: the remote audio is the own microphone
                     {module: Video, stream: 'a', muted: true, flex: 1},

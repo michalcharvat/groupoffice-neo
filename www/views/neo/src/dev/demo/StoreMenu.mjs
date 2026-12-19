@@ -33,7 +33,8 @@ class StoreMenuDemo extends Container {
             p('StoreMenu loads the groups when it opens the first time (recordClick event). The emoji button opens EmojiMenu (emojiSelect event).'),
             {
                 module: Toolbar,
-                style : {padding: 0, gap: '8px'},
+                cls   : ['go-gap-sm'],
+                style : {padding: 0},
                 items : [{
                     module: Button,
                     ui    : 'secondary',

@@ -30,7 +30,8 @@ class CustomFieldsDemo extends Container {
     static config = {
         className: 'GO.dev.demo.CustomFields',
         layout   : {ntype: 'vbox', align: 'stretch'},
-        style    : {padding: '16px', gap: '12px', overflow: 'auto'}
+        cls      : ['go-gap-md'],
+        style    : {padding: '16px', overflow: 'auto'}
     }
 
     construct(config) {
@@ -46,7 +47,7 @@ class CustomFieldsDemo extends Container {
             ntype : 'container',
             flex  : 'none',
             layout: {ntype: 'hbox', align: 'center'},
-            style : {gap: '12px'},
+            cls   : ['go-gap-md'],
             items : [{
                 module   : TextField,
                 reference: 'entity',

@@ -17,12 +17,14 @@ class SharePanelDemo extends Container {
     static config = {
         className: 'GO.dev.demo.SharePanel',
         layout   : {ntype: 'vbox', align: 'stretch'},
-        style    : {padding: '16px', gap: '12px', overflow: 'hidden'},
+        cls      : ['go-gap-md'],
+        style    : {padding: '16px', overflow: 'hidden'},
         items    : [{
             ntype : 'container',
             flex  : 'none',
             layout: {ntype: 'hbox', align: 'end'},
-            style : {gap: '8px', flexWrap: 'wrap'},
+            cls   : ['go-gap-sm'],
+            style : {flexWrap: 'wrap'},
             items : [{
                 module       : ComboBox,
                 reference    : 'noteBook',

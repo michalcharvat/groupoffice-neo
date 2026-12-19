@@ -27,7 +27,7 @@ function onClick(data) {
  * @returns {Object}
  */
 function row(items) {
-    return {module: Toolbar, layout: {ntype: 'hbox', align: 'center', wrap: 'wrap'}, style: {gap: '8px', padding: 0}, items}
+    return {module: Toolbar, layout: {ntype: 'hbox', align: 'center', wrap: 'wrap'}, cls: ['go-gap-sm'], style: {padding: 0}, items}
 }
 
 /**

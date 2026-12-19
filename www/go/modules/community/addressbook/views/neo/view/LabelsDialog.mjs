@@ -77,10 +77,10 @@ class LabelsDialog extends Window {
         me.items = [{
             module   : FormContainer,
             reference: 'form',
-            cls      : ['go-scroll'],
+            cls      : ['go-scroll', 'go-gap-lg'],
             flex     : 1,
             layout   : {ntype: 'hbox', align: 'start'},
-            style    : {gap: '16px', overflowY: 'auto', padding: '0 16px'},
+            style    : {overflowY: 'auto', padding: '0 16px'},
             items    : [{
                 ntype : 'container',
                 flex  : 1,

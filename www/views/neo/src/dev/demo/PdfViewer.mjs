@@ -32,7 +32,7 @@ class PdfViewerDemo extends Page {
             {
                 module: Container,
                 layout: {ntype: 'hbox', align: 'center', wrap: 'wrap'},
-                style : {gap: '8px'},
+                cls   : ['go-gap-sm'],
                 items : [{
                     module : Button,
                     ui     : 'secondary',
