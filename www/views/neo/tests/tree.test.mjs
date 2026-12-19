@@ -1132,6 +1132,95 @@ describe('GO.tree.TreePanel', () => {
             tree = null;
         });
 
+        it('an expand requested while a reload is in flight survives the reload, in any answer order', async () => {
+            for (const rootsFirst of [true, false]) {
+                const answers = [];
+                tree?.destroy();
+                tree = create(node => new Promise(resolve => answers.push({
+                    node, resolve: () => resolve(node ? [{id: 'sub', text: 'Sub', children: []}] : [{id: 'f', text: 'F'}])
+                })));
+                const load = tree.reload();
+                answers.shift().resolve();
+                await load;
+
+                const reload = tree.reload(),
+                      expand = tree.expand('f'),
+                      // a second expand() of the same node waits for the first one's load
+                      again  = tree.expand('f');
+                await new Promise(resolve => setTimeout(resolve, 0));
+                const [rootsAnswer, childAnswer] = answers.splice(0);
+                assert.equal(rootsAnswer.node, null);
+                assert.equal(childAnswer.node.id, 'f');
+
+                if (rootsFirst) {
+                    let againDone = false;
+                    again.then(() => againDone = true);
+                    rootsAnswer.resolve();
+                    await reload;
+                    // an expand() of the new node while the old one's answer is still out waits for its retry
+                    let newDone = false;
+                    tree.expand('f').then(() => newDone = true);
+                    childAnswer.resolve();
+                    await new Promise(resolve => setTimeout(resolve, 0));
+                    // the stale answer is dropped and the new node asked; the other callers wait for that too
+                    assert.equal(answers.length, 1);
+                    assert.equal(answers[0].node, tree.getNode('f'));
+                    assert.equal(againDone, false);
+                    assert.equal(newDone, false)
+                } else {
+                    childAnswer.resolve();
+                    await new Promise(resolve => setTimeout(resolve, 0));
+                    rootsAnswer.resolve()
+                }
+                // the retried expand (or the reload's populate) asks again for the new node
+                let settled = false;
+                const both = Promise.all([expand, again, reload]).finally(() => settled = true);
+                for (let i = 0; i < 20 && !settled; i++) {
+                    answers.splice(0).forEach(answer => answer.resolve());
+                    await new Promise(resolve => setTimeout(resolve, 0))
+                }
+                await both;
+                assert.deepEqual(ids(tree), ['f', 'sub'], 'rootsFirst=' + rootsFirst);
+                // under the node the reload put in place, not the replaced one
+                assert.equal(tree.parents.get('sub'), tree.getNode('f'));
+            }
+        });
+
+        it('an expand requested while an ancestor\'s reloadNode() is in flight survives it', async () => {
+            const answers = [],
+                  kids    = {a: [{id: 'b', text: 'B', expanded: true}], b: [{id: 'f', text: 'F'}], f: [{id: 'sub', text: 'Sub', children: []}]},
+                  answer  = id => {
+                      const index = answers.findIndex(item => (item.node?.id ?? null) === id);
+                      assert.notEqual(index, -1, 'asked for ' + id);
+                      answers.splice(index, 1)[0].resolve()
+                  },
+                  tick    = () => new Promise(resolve => setTimeout(resolve, 0));
+            tree = create(node => new Promise(resolve => answers.push({
+                node, resolve: () => resolve(node ? kids[node.id] : [{id: 'a', text: 'A', expanded: true}])
+            })));
+            const load = tree.reload();
+            for (const id of [null, 'a', 'b']) {
+                await tick();
+                answer(id)
+            }
+            await load;
+
+            const expand = tree.expand('f'),
+                  reload = tree.reloadNode('a');
+            await tick();
+            answer('a');
+            await tick();
+            // the new B waits for its children while the old F's answer comes
+            answer('f');
+            await tick();
+            answer('b');
+            await tick();
+            answer('f');
+            await Promise.all([expand, reload]);
+            assert.deepEqual(ids(tree), ['a', 'b', 'f', 'sub']);
+            assert.equal(tree.parents.get('sub'), tree.getNode('f'));
+        });
+
         it('reloadNode() during a running reload loads again and waits for it', async () => {
             let version = 1;
             tree = create(async node => {

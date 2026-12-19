@@ -65,7 +65,9 @@ const copyNodes = children => children.map(child => ({
  * showMenu(items, target).
  *
  * Expanded nodes are remembered across reload() (GOUI TreeStore.expandedRecordCache);
- * reloadNode(id) loads one node's children again the same way.
+ * reloadNode(id) loads one node's children again the same way. An expand(id) whose node a
+ * reload() or an ancestor's reloadNode() replaced while its children loaded expands the new
+ * node when they are done (not when the search changed meanwhile).
  *
  * updateNode(id, data) changes a loaded node in place (a rename, icon, cls, badge, `children`)
  * without a reload; getNodes() lists the loaded nodes.
@@ -1977,18 +1979,21 @@ class TreePanel extends List {
             return
         }
 
-        // another expand() loads the children: wait for it (openPath())
+        // another expand() loads the children: wait for it, retry included (openPath())
         if (me.pending.has(node)) {
-            return me.pending.get(node)
+            return me.pending.get(node).then(() => {})
         }
 
-        // a node with known children expands while reloadNode() loads them again
+        // a node with known children expands while reloadNode() loads them again; an expand() of the
+        // node this one replaced is still loading: it expands this one after (its retry)
         if (me.loadingIds.has(node.id) && node.children === undefined) {
-            return
+            return [...me.pending].find(([key]) => key !== node && key.id === node.id)?.[1].then(() => {})
         }
 
         if (node.children === undefined) {
             const generation = me.generation,
+                  query      = me.shownQuery,
+                  // true: the children are in place, expand below; otherwise done (or given up)
                   promise    = (async () => {
                       let children;
 
@@ -2008,14 +2013,28 @@ class TreePanel extends List {
                           }
                       }
 
-                      // or a reloadNode() of an ancestor replaced the node meanwhile
-                      if (me.isDestroyed || generation !== me.generation || me.getNode(node.id) !== node) {
+                      if (me.isDestroyed) {
                           return false
                       }
 
-                      node.children = children;
-                      me.register(children, node);
-                      return true
+                      if (generation === me.generation && me.getNode(node.id) === node) {
+                          node.children = children;
+                          me.register(children, node);
+                          return true
+                      }
+
+                      // a reload() or an ancestor's reloadNode() replaced the node meanwhile: expand
+                      // the new one when they are done (not across a search change: resetSearch()
+                      // restores the expanded nodes of before the search)
+                      me.pending.delete(node);
+                      await me.whenLoaded();
+                      me.isDestroyed || await Promise.allSettled([...me.reloading.values()]);
+
+                      if (!me.isDestroyed && me.shownQuery === query) {
+                          await me.expand(id)
+                      }
+
+                      return false
                   })();
 
             me.pending.set(node, promise);
@@ -2025,7 +2044,7 @@ class TreePanel extends List {
                     return
                 }
             } finally {
-                me.isDestroyed || me.pending.delete(node)
+                me.isDestroyed || me.pending.get(node) !== promise || me.pending.delete(node)
             }
         }
 
