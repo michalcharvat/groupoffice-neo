@@ -1225,6 +1225,30 @@ describe('GO.tree.TreePanel', () => {
             assert.deepEqual(events, [['Folder'], ['Folder']]);
         });
 
+        it('reloads on an own set without waiting for its push', async () => {
+            const gate = gated(), events = [],
+                  change = (entity, changes) => client.fire('change', {entity, changes: {created: [], updated: [], destroyed: [], ...changes}});
+
+            tree = create(gate.provider, {reloadOnChanges: ['Folder']});
+            tree.on('entitiesChanged', data => events.push(data.entities));
+
+            // another entity, a set that changed nothing (failed)
+            change('Note', {created: ['1'], newState: 'n1'});
+            change('Folder', {newState: 's0'});
+            assert.equal(gate.loads, 0);
+
+            change('Folder', {created: ['7'], newState: 's1'});
+            assert.equal(gate.loads, 1);
+            gate.release();
+            await tick();
+            assert.deepEqual(events, [['Folder']]);
+
+            tree.destroy();
+            tree = null;
+            change('Folder', {updated: ['7'], newState: 's2'});
+            assert.equal(gate.loads, 1);
+        });
+
         it('reloads once more for a push queued during a failed reload', async () => {
             let loads = 0, fail;
             const events = [], error = console.error;

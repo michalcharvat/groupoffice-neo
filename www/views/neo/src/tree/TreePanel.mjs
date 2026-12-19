@@ -149,7 +149,8 @@ const copyNodes = children => children.map(child => ({
  *
  * Live changes (`reloadOnChanges`, classic TreeStateTrait.applyEntityChanges): the tree watches
  * the listed entities on the push stream and reloads on their changes (one reload at a time, a
- * push during it reloads once more), then fires `entitiesChanged` {entities}.
+ * push during it reloads once more), then fires `entitiesChanged` {entities}. An own `set` of a
+ * watched entity reloads as soon as it answers, without waiting for its push.
  *
  *     {module: Tree, reloadOnChanges: ['AmdEquipmentGroup'], listeners: {entitiesChanged: () => grid.store.load()}}
  *
@@ -313,7 +314,7 @@ class TreePanel extends List {
     reloading = new Map()
     /** WS/DragDrop is set up (syncDragDrop()) */
     dragDropEnabled = false
-    /** reloadOnChanges: removes the client stateChange listener */
+    /** reloadOnChanges: removes the client stateChange and change listeners */
     offStateChange = null
     /** reloadOnChanges: the watched entities changed since the running push reload began, null while none runs */
     pushChanges = null
@@ -335,10 +336,21 @@ class TreePanel extends List {
         if (watched?.length) {
             // the push stream sends only watched types
             client.watch(watched);
-            me.offStateChange = client.on('stateChange', ({changed = []} = {}) => {
-                const hits = changed.filter(name => watched.includes(name));
-                hits.length && me.onEntityChanges(hits)
-            })
+            const offState = client.on('stateChange', ({changed = []} = {}) => {
+                    const hits = changed.filter(name => watched.includes(name));
+                    hits.length && me.onEntityChanges(hits)
+                }),
+                // an own set answers long before its push on a loaded host: reload now (its push reloads once more,
+                // the push state cannot tell a foreign ACL change from the own set)
+                offChange = client.on('change', ({entity, changes} = {}) => {
+                    watched.includes(entity) && (changes?.created?.length || changes?.updated?.length || changes?.destroyed?.length) &&
+                        me.onEntityChanges([entity])
+                });
+
+            me.offStateChange = () => {
+                offState();
+                offChange()
+            }
         }
 
         if (me.nodeMenu) {
