@@ -9,30 +9,23 @@ const SITE   = 'e2e site',
 	  prefix = `e2e site ${Date.now()} `;
 
 /**
- * Calls a legacy controller route as the administrator with a bearer token (the legacy controllers want a security
- * token with the cookie session). `request` is Playwright's own context: page.request would replace the page's session.
+ * Calls a legacy controller route as the administrator over the test's API session (`apiSessions` fixture: one
+ * login per test, logged out after it). An error page (e.g. a deleted item) answers `{success: false}`.
  */
-async function legacy(request, route, params = {}, method = 'post') {
-	const {accessToken} = await (await request.post('/api/auth.php', {data: credentials('admin_')})).json(),
-		  headers       = {Authorization: 'Bearer ' + accessToken},
-		  response      = method === 'get'
-			  ? await request.get('/index.php?r=' + route, {headers, params})
-			  : await request.post('/index.php?r=' + route, {headers, form: params});
-
-	// an error page (e.g. a deleted item) is no JSON
-	return response.json().catch(() => ({success: false}))
+async function legacy(api, route, params = {}, method = 'post') {
+	return (await api(credentials('admin_'))).legacy(route, params, method)
 }
 
 /** The whole tree of the server, menu items of menus included (site/site/tree sends them nested). */
-async function tree(request) {
-	const nodes = await legacy(request, 'site/site/tree', {node: 'root'}),
+async function tree(api) {
+	const nodes = await legacy(api, 'site/site/tree', {node: 'root'}),
 		  all   = [];
 
 	// menu items with children load them on expand
 	const walk = async list => {
 		for (const n of list || []) {
 			all.push(n);
-			await walk(Array.isArray(n.children) ? n.children : n.hasChildren ? await legacy(request, 'site/site/tree', {node: n.id}) : [])
+			await walk(Array.isArray(n.children) ? n.children : n.hasChildren ? await legacy(api, 'site/site/tree', {node: n.id}) : [])
 		}
 	};
 
@@ -41,39 +34,65 @@ async function tree(request) {
 }
 
 /** Id of the e2e site, made the first time; null when its module "defaultsite" is not installed */
-async function ensureSite(request) {
-	let site = (await tree(request)).find(n => /^site_/.test(n.id) && n.text === SITE);
+async function ensureSite(api) {
+	let site = (await tree(api)).find(n => /^site_/.test(n.id) && n.text === SITE);
 
-	const id = site ? site.site_id : (await legacy(request, 'site/site/submit', {
+	const id = site ? site.site_id : (await legacy(api, 'site/site/submit', {
 		id: 0, name: SITE, domain: 'e2e.example.com', module: 'defaultsite', mod_rewrite_base_path: '/', language: 'en'
 	})).id;
 
-	const templates = await legacy(request, 'site/content/templateStore', {siteId: id}, 'get').catch(() => null);
+	const templates = await legacy(api, 'site/content/templateStore', {siteId: id}, 'get').catch(() => null);
 
 	return templates?.success ? String(id) : null
 }
 
-// left behind by a failed run: the items of this run, children first
-test.afterEach(async ({request}) => {
-	const nodes = (await tree(request)).filter(n => String(n.text).startsWith(prefix)).reverse();
+// the administrator's expanded tree nodes (site_tree_state): the tests expand folders, which the tree saves
+let treeState;
+
+/**
+ * A site_tree_state that gives the same tree as the stored one, read back from the tree (no route reads the setting):
+ * a site's id stands for both its folders (Site::isExpandedNode('site_<id>')), other nodes count only with children
+ * (a leaf is always "expanded"); folders and leaves themselves have no effect.
+ * shortcut: an empty setting (the server's default) comes back as the list of what it opened; read the setting
+ * itself if a route ever offers it
+ */
+async function expandedState(api) {
+	return (await tree(api)).flatMap(n => /^site_/.test(n.id) ? (n.children?.[0]?.expanded ? [n.id] : [])
+		: /_(content|menu)$/.test(n.id) ? []
+		: (n.hasChildren || n.children?.length) && n.expanded ? [n.id] : [])
+}
+
+test.beforeEach(async ({apiSessions: api}) => {
+	treeState = await expandedState(api)
+});
+
+// left behind by a failed run: the items of this run, children first; the tree state as it was
+test.afterEach(async ({apiSessions: api, page}) => {
+	// a save the tree still has scheduled (SAVE_STATE_DELAY) must not land after the restore below: the page (and its
+	// App worker with the timer) goes first, then a save already sent gets time to arrive
+	await page.close();
+	await new Promise(resolve => setTimeout(resolve, 1000));
+
+	const nodes = (await tree(api)).filter(n => String(n.text).startsWith(prefix)).reverse();
 
 	for (const n of nodes) {
 		const [siteId, type, id] = n.id.split('_');
 
-		type === 'content'  && await legacy(request, 'site/content/delete', {id});
-		type === 'menuitem' && await legacy(request, 'site/menuItem/delete', {id, menu_id: n.menu_id});
+		type === 'content'  && await legacy(api, 'site/content/delete', {id});
+		type === 'menuitem' && await legacy(api, 'site/menuItem/delete', {id, menu_id: n.menu_id});
 	}
 
 	for (const n of nodes.filter(n => n.id.split('_')[1] === 'menu')) {
 		const [siteId, , id] = n.id.split('_');
 
-		await legacy(request, 'site/menu/delete', {id, site_id: siteId})
+		await legacy(api, 'site/menu/delete', {id, site_id: siteId})
 	}
+	treeState && await legacy(api, 'site/site/saveTreeState', {expandedNodes: JSON.stringify(treeState)})
 });
 
 /** The view, its tree and content editor, the site id */
-async function open(page, neuralLink, request) {
-	const siteId = await ensureSite(request);
+async function open(page, neuralLink, api) {
+	const siteId = await ensureSite(api);
 
 	test.skip(!siteId, 'the "defaultsite" module is not installed on this instance');
 
@@ -142,8 +161,8 @@ async function typeMarkdown(page, app, editId, text) {
 	await page.keyboard.type(text)
 }
 
-test('site: the tree, the cheat sheet and the node menus of each node type', async ({neuralLink, page, request}) => {
-	const {app, viewId, treeId, siteId} = await open(page, neuralLink, request);
+test('site: the tree, the cheat sheet and the node menus of each node type', async ({neuralLink, page, apiSessions: api}) => {
+	const {app, viewId, treeId, siteId} = await open(page, neuralLink, api);
 
 	// the site with its two folders
 	await expect(row(page, treeId, `${siteId}_content`)).toBeVisible();
@@ -176,10 +195,10 @@ test('site: the tree, the cheat sheet and the node menus of each node type', asy
 	await until(async () => !await shown(), 'the cheat sheet hidden')
 });
 
-test('site: content items: add, slug from the title, save, child, refused delete, leave unsaved, advanced options, delete', async ({neuralLink, page, request}) => {
+test('site: content items: add, slug from the title, save, child, refused delete, leave unsaved, advanced options, delete', async ({neuralLink, page, apiSessions: api}) => {
 	test.setTimeout(120_000);
 
-	const {app, treeId, editId, siteId} = await open(page, neuralLink, request),
+	const {app, treeId, editId, siteId} = await open(page, neuralLink, api),
 		  titleId  = await component(app, {reference: 'title'}, {rootId: editId}),
 		  slugId   = await component(app, {reference: 'baseslug'}, {rootId: editId}),
 		  saveId   = await component(app, {reference: 'saveButton'}, {rootId: editId}),
@@ -202,7 +221,7 @@ test('site: content items: add, slug from the title, save, child, refused delete
 
 	await until(async () => (await app.callMethod(treeId, 'getSelectedNodes'))?.[0]?.id === `${siteId}_content_${parentId}`, 'the new item selected in the tree');
 
-	const {data: saved} = await legacy(request, 'site/content/update', {id: parentId}, 'get');
+	const {data: saved} = await legacy(api, 'site/content/update', {id: parentId}, 'get');
 
 	expect(saved.title).toBe(title);
 	expect(saved.content).toContain('Hello **site**');
@@ -217,14 +236,14 @@ test('site: content items: add, slug from the title, save, child, refused delete
 
 	const childId = await until(async () => (await current())?.id, 'the saved child');
 
-	expect(+(await legacy(request, 'site/content/update', {id: childId}, 'get')).data.parent_id).toBe(+parentId);
+	expect(+(await legacy(api, 'site/content/update', {id: childId}, 'get')).data.parent_id).toBe(+parentId);
 
 	// a parent with sub items can't be deleted: a notice, no question, the item stays
 	await until(async () => (await app.callMethod(treeId, 'getNode', [`${siteId}_content_${parentId}`]))?.hasChildren, 'the parent with children');
 	await nodeMenu(page, treeId, `${siteId}_content_${parentId}`, 'Delete content');
 	await expect(page.getByText('You cannot delete this item because it has subitems.', {exact: false})).toBeVisible();
 	expect((await app.queryComponent({className: 'GO.view.ConfirmDialog'}, ['id'])).length).toBe(0);
-	expect((await legacy(request, 'site/content/update', {id: parentId}, 'get')).success).toBe(true);
+	expect((await legacy(api, 'site/content/update', {id: parentId}, 'get')).success).toBe(true);
 
 	// unsaved typing: opening another item asks; No keeps the changed item in the editor
 	await type(page, app, titleId, prefix + 'child edited');
@@ -233,19 +252,19 @@ test('site: content items: add, slug from the title, save, child, refused delete
 	expect((await current()).id).toBe(childId);
 	expect((await app.getComponent(titleId, ['value'])).value).toBe(prefix + 'child edited');
 	await page.locator('#' + saveId).click();
-	await until(async () => (await legacy(request, 'site/content/update', {id: childId}, 'get')).data.title === prefix + 'child edited', 'the edited title saved');
+	await until(async () => (await legacy(api, 'site/content/update', {id: childId}, 'get')).data.title === prefix + 'child edited', 'the edited title saved');
 
 	// "Advanced options" of the editor: the meta title saved through the dialog's Save
 	await page.locator('#' + await component(app, {reference: 'advancedButton'}, {rootId: editId})).click();
 	await saveDialog(app, 'GO.legacy.site.view.ContentDialog', {meta_title: prefix + 'meta'}, page);
-	await until(async () => (await legacy(request, 'site/content/update', {id: childId}, 'get')).data.meta_title === prefix + 'meta', 'the meta title saved');
+	await until(async () => (await legacy(api, 'site/content/update', {id: childId}, 'get')).data.meta_title === prefix + 'meta', 'the meta title saved');
 
 	// delete the child through its menu: asked, gone from the tree and the server, the editor is empty
 	await nodeMenu(page, treeId, `${siteId}_content_${childId}`, 'Delete content');
 	await confirm(app);
 	await until(async () => !await app.callMethod(treeId, 'getNode', [`${siteId}_content_${childId}`]), 'the child gone from the tree');
 	await until(async () => !await current(), 'the editor cleared');
-	expect((await legacy(request, 'site/content/update', {id: childId}, 'get')).success).toBeFalsy();
+	expect((await legacy(api, 'site/content/update', {id: childId}, 'get')).success).toBeFalsy();
 
 	// the Content folder's expanded state is the user's (site/site/saveTreeState): kept after Refresh
 	await expand(app, page, treeId, `${siteId}_content`);
@@ -254,12 +273,12 @@ test('site: content items: add, slug from the title, save, child, refused delete
 	await until(() => expanded(app, treeId, `${siteId}_content`), 'the folder still expanded after a reload')
 });
 
-test('site: menus and menu items: add, properties, nested item with content and target, refused delete, delete', async ({neuralLink, page, request}) => {
+test('site: menus and menu items: add, properties, nested item with content and target, refused delete, delete', async ({neuralLink, page, apiSessions: api}) => {
 	test.setTimeout(120_000);
 
-	const {app, treeId, siteId} = await open(page, neuralLink, request),
-		  {id: contentId}       = await legacy(request, 'site/content/create', {site_id: siteId, title: prefix + 'linked', baseslug: 'e2e-linked-' + Date.now(), content: 'x'}),
-		  find = async text => (await tree(request)).find(n => n.text === text);
+	const {app, treeId, siteId} = await open(page, neuralLink, api),
+		  {id: contentId}       = await legacy(api, 'site/content/create', {site_id: siteId, title: prefix + 'linked', baseslug: 'e2e-linked-' + Date.now(), content: 'x'}),
+		  find = async text => (await tree(api)).find(n => n.text === text);
 
 	await app.callMethod(treeId, 'reload');
 
@@ -276,7 +295,7 @@ test('site: menus and menu items: add, properties, nested item with content and 
 	// Properties: the label changes
 	await nodeMenu(page, treeId, `${siteId}_menu_${menuId}`, 'Properties');
 	await saveDialog(app, 'GO.legacy.site.view.MenuDialog', {label: prefix + 'menu renamed'}, page);
-	await until(async () => (await legacy(request, 'site/menu/load', {id: menuId, site_id: siteId}, 'get')).data?.label === prefix + 'menu renamed', 'the label saved');
+	await until(async () => (await legacy(api, 'site/menu/load', {id: menuId, site_id: siteId}, 'get')).data?.label === prefix + 'menu renamed', 'the label saved');
 
 	// New item with a content item and a target
 	await nodeMenu(page, treeId, `${siteId}_menu_${menuId}`, 'New item');
@@ -284,7 +303,7 @@ test('site: menus and menu items: add, properties, nested item with content and 
 
 	const item = await until(() => find(prefix + 'item'), 'the menu item on the server'),
 		  itemId = item.id.split('_')[2],
-		  {data: itemData} = await legacy(request, 'site/menuItem/load', {id: itemId, menu_id: menuId}, 'get');
+		  {data: itemData} = await legacy(api, 'site/menuItem/load', {id: itemId, menu_id: menuId}, 'get');
 
 	expect(+itemData.content_id).toBe(+contentId);
 	expect(itemData.target).toBe('_blank');
@@ -302,7 +321,7 @@ test('site: menus and menu items: add, properties, nested item with content and 
 
 	const sub = await until(() => find(prefix + 'sub item'), 'the sub item on the server');
 
-	expect(+(await legacy(request, 'site/menuItem/load', {id: sub.id.split('_')[2], menu_id: menuId}, 'get')).data.parent_id).toBe(+itemId);
+	expect(+(await legacy(api, 'site/menuItem/load', {id: sub.id.split('_')[2], menu_id: menuId}, 'get')).data.parent_id).toBe(+itemId);
 
 	// an item with children can't be deleted
 	await app.callMethod(treeId, 'reload');
@@ -326,19 +345,19 @@ test('site: menus and menu items: add, properties, nested item with content and 
 	await nodeMenu(page, treeId, `${siteId}_menu_${menuId}`, 'Delete');
 	await confirm(app);
 	await until(async () => !await find(prefix + 'menu renamed'), 'the menu deleted');
-	await legacy(request, 'site/content/delete', {id: contentId})
+	await legacy(api, 'site/content/delete', {id: contentId})
 });
 
-test('site: Properties of the site save its fields', async ({neuralLink, page, request}) => {
-	const {app, treeId, siteId} = await open(page, neuralLink, request),
-		  before = (await legacy(request, 'site/site/load', {id: siteId}, 'get')).data.base_path || '',
+test('site: Properties of the site save its fields', async ({neuralLink, page, apiSessions: api}) => {
+	const {app, treeId, siteId} = await open(page, neuralLink, api),
+		  before = (await legacy(api, 'site/site/load', {id: siteId}, 'get')).data.base_path || '',
 		  path   = '/e2e-' + Date.now();
 
 	try {
 		await nodeMenu(page, treeId, 'site_' + siteId, 'Properties');
 		await saveDialog(app, 'GO.legacy.site.view.SiteDialog', {base_path: path}, page);
-		await until(async () => (await legacy(request, 'site/site/load', {id: siteId}, 'get')).data.base_path === path, 'the base path saved')
+		await until(async () => (await legacy(api, 'site/site/load', {id: siteId}, 'get')).data.base_path === path, 'the base path saved')
 	} finally {
-		await legacy(request, 'site/site/submit', {id: siteId, base_path: before})
+		await legacy(api, 'site/site/submit', {id: siteId, base_path: before})
 	}
 });
