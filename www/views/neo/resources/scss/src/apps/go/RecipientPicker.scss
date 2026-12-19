@@ -8,3 +8,62 @@
         width       : go.dp(260);
     }
 }
+
+// Filter button and chip: phone only
+.neo-theme-go .go-recipient-picker:not(.go-recipient-picker-phone) {
+    .go-recipient-picker-filter, .go-recipient-picker-chip {
+        display: none !important;
+    }
+}
+
+// Phone (watchPhone(), GO.util.device): full screen, one list per tab; "Filter" swaps the list for the side panel
+.neo-theme-go .neo-dialog.go-recipient-picker.go-recipient-picker-phone {
+    border-radius: 0;
+    height       : 100% !important;
+    left         : 0 !important;
+    max-height   : none !important;
+    max-width    : none !important;
+    top          : 0 !important;
+    transform    : none !important;
+    width        : 100% !important;
+
+    // the list's toolbar (with "Filter") above the side panel
+    .go-recipient-picker-body {
+        flex-direction: column !important;
+    }
+
+    // a column flex item grows with its rows unless allowed to shrink: the buttons would leave the screen
+    .go-recipient-picker-body, .go-recipient-picker-main {
+        min-height: 0;
+    }
+
+    .go-recipient-picker-groups, .go-recipient-picker-side {
+        border-right: 0;
+        order       : 1;
+        display     : none;
+        flex        : 1 !important;
+        width       : auto;
+    }
+
+    &.go-recipient-picker-filtering {
+        .go-recipient-picker-groups, .go-recipient-picker-side {
+            display: flex;
+        }
+
+        // the list's toolbar stays: its "Done" goes back to the list
+        .go-recipient-picker-main {
+            flex: none !important;
+
+            > :not(.neo-toolbar) {
+                display: none !important;
+            }
+        }
+    }
+
+    .go-recipient-picker-chip {
+        align-self   : flex-start;
+        border-radius: 1.6rem;
+        margin       : 0 go.dp(8) go.dp(4);
+        max-width    : calc(100% - #{go.dp(16)});
+    }
+}

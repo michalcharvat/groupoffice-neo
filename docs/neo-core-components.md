@@ -3489,6 +3489,14 @@ grid.getPhoneList()?.set({lines: 3});              // repaints; refreshTiles() w
   `subtitle` (with `subtitleIcon`), `body` only with `lines: 3`; one line each with an ellipsis. Empty slots get
   `removeDom`; the nodes are built once, so a swipe survives recycling. Escape hatch: `itemConfig: {module: MyTile}`
   with a ListTile subclass that overrides `paintFront()`.
+- `watchPhone()` finds the viewport of a floating dialog (parent `document.body`, no viewport above it) by its
+  `windowId` (2026-12-19), so a grid with `phoneList` in a dialog switches too; before, it never got a phone state.
+- RecipientPicker (2026-12-19) on a phone: full screen (`go-recipient-picker-phone`), each tab a phone list whose
+  `phoneTap` ticks / unticks (`picked` per tab, outlives searches, filters and tab switches; the tick replaces the
+  avatar in the tile), "Add selected (n)" adds the ticks of every tab (`addPicked()`, list tabs through their members),
+  singleSelect picks on the tap. Groups / address books / filters show instead of the list behind "Filter"
+  (`go-recipient-picker-filtering`), the active filter as a chip button that clears it. Desktop unchanged (grid
+  selection of the active tab). Specs `e2e/recipientPickerPhone.spec.mjs`, `tests/recipientPickerPhone.test.mjs`.
 - The switch lives in the grid (`initPhoneList()`, `setPhone()`): the list is one more item of the neo grid
   container and the class `go-grid-phone` hides the other items (`list/PhoneList.scss`), so the grid keeps its store,
   selection model, events and references; module code keeps talking to the grid. `watchPhone(component, fn)` in
