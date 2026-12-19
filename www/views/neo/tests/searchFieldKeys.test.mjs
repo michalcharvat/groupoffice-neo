@@ -72,6 +72,42 @@ describe('GO.search.SearchField keys', () => {
         assert.equal(field.hidden, false)
     });
 
+    it('open() focuses the field as it mounts, also when a hide on its way remounts it; close() stops that', () => {
+        const text  = field.getReference('field'),
+              focus = () => calls.filter(c => c[0] === 'field focus').length;
+
+        // not in the DOM yet: no focus until it mounts
+        field.hidden = true;
+        text.mounted = false;
+        field.open();
+        assert.equal(focus(), 0);
+        text.mounted = true;
+        assert.equal(focus(), 1);
+
+        // already open: focus now, a later remount takes no focus
+        field.open();
+        text.mounted = false;
+        text.mounted = true;
+        assert.equal(focus(), 2);
+
+        // still mounted (the previous close's hide not in the DOM yet): focus now and at the remount
+        field.hidden = true;
+        calls.length = 0;
+        field.open();
+        assert.equal(focus(), 1);
+        text.mounted = false;
+        text.mounted = true;
+        assert.equal(focus(), 2);
+
+        // closed: a later mount focuses nothing
+        field.hidden = true;
+        field.open();
+        field.close();
+        text.mounted = false;
+        text.mounted = true;
+        assert.equal(focus(), 3)
+    });
+
     it('binds Escape and ArrowDown on the text field', () => {
         const keys = field.getReference('field').keys.keys.map(k => k.key);
         assert.deepEqual(['Enter', 'Escape', 'Down'].filter(k => keys.includes(k)), ['Enter', 'Escape', 'Down'])

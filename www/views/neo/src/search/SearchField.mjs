@@ -203,13 +203,26 @@ class SearchField extends Container {
     }
 
     open() {
-        let me = this;
+        let me      = this,
+            field   = me.getReference('field'),
+            showing = me.hidden;
 
         // cancels the hiding of a close() still on its way
         me.closing = null;
         me.hidden  = false;
-        // the field has to be in the DOM again; 30 ms was too short on a busy worker
-        me.timeout(100).then(() => me.isDestroyed || me.getReference('field').focus())
+        // focus once the field is in the DOM (a fixed delay lost it while a module opened on a busy worker); when
+        // hidden, a hide already sent unmounts it once more and the show mounts it again, so its next mount focuses too
+        field.mounted && field.focus();
+        field.un('mounted', me.focusField, me);
+        showing && field.on('mounted', me.focusField, me, {once: true})
+    }
+
+    /**
+     * @summary Focuses the field of the open search, as it mounts after open()
+     * @protected
+     */
+    focusField() {
+        this.isDestroyed || this.hidden || this.getReference('field').focus()
     }
 
     close() {
@@ -217,6 +230,7 @@ class SearchField extends Container {
 
         // drops a search in flight: setting an empty field again fires no change
         me.searchGeneration = (me.searchGeneration || 0) + 1;
+        me.getReference('field').un('mounted', me.focusField, me);
         me.showResults(null);
         // hidden only once the empty value reached the DOM: a delta of an unmounted input is lost, the next open showed the old text
         me.getReference('field').value = '';
