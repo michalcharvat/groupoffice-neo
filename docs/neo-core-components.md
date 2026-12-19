@@ -1053,11 +1053,28 @@ the caller maps its records to tasks and links. **No neo.mjs patch**: every gap 
 | `zoom` | `day` (day ticks, hour snap), `week` (week ticks, day snap), `month` (month ticks, day snap); `Gantt.zoomPresets` |
 | `timeAxis` | without `start`+`end` the axis grows to the tasks (a week before, two after) and to at least 2560 px at the current zoom, never shrinking (a push does not move the view); with both the range is the caller's. A `GO.scheduler.TimeAxis` in `timeZone` (or the user's) |
 
-Events: `taskMove {record, start, finish}`, `taskResize {record, start, finish, edge}`, `linkCreate {fromId, toId, from,
+Events: `taskMove {record, start, finish, proposal}`, `taskResize {record, start, finish, edge, proposal}`, `linkCreate {fromId, toId, from,
 to}`, `linkRemove {fromId, toId, from, to, type, lag}` (Delete on a selected link), `taskOpen {record}` (double click,
 Enter), `taskSelect {record|null}` (row selection). `record`/`from`/`to` are source records, ids the mapped
 `taskFields.id`. A title-only edit fires nothing. **The gantt never writes its source**: the caller sends JMAP, the push changes the source, and that ends the
-preview. A request that fails without changing the source: call `gantt.clearPreview()`.
+preview. A request that fails without changing the source: call `gantt.clearPreview(proposal)` with the event's
+`proposal`; it clears only while the preview still shows that proposal, so a refused earlier save leaves the preview of
+a later drag or a later pending save. `clearPreview()` without an id clears whatever is drawn.
+
+Task keys: neo's stores key a row by `Gantt.taskKey(sourceId)`: the id as a string, `'root'` (neo's synthetic tree root)
+and ids starting with `~` escaped with a leading `~` (`Gantt.taskIdOf()` reverses it). `getSourceRecord()`,
+`selectRow()` and `drawnSpans` take keys; events carry source records and mapped ids. Link ids are
+`JSON.stringify([fromKey, toKey])`, so no two pairs share one.
+
+Gestures belong to their source: `sourceGeneration` grows when `tasks` is replaced or its store fires `load` (another
+plan may reuse task ids), which cancels a drag, resize or link gesture in progress and a link endpoint armed with the
+L key, and a drop whose gesture started before proposes nothing. A drag's own cleanup calls `clearDragPreview()`, which
+leaves a preview that shows a proposal sent meanwhile (a keyboard move). `readOnly` cancels the gesture before neo's drag zone goes (its teardown skips the GO drag end,
+which clears the preview). neo's gantt drag zone awaits the main thread before it has a snapshot and ignores a release
+meanwhile: `GO.gantt.DragZone` remembers that release (or Escape) and ends the gesture with its proxy once the start is
+back, without a preview; a start that settles after a newer gesture began leaves that gesture alone, and one whose
+zone was destroyed meanwhile only removes its proxy and the chart's `neo-is-dragging`. neo's structural writers (`addTask`, `deleteTask`, `indentTask`, `outdentTask`,
+`convertTaskToMilestone`) return `{status: 'refused', reason: 'projection'}` and `canIndentTask()` etc. false.
 
 How it sits on neo (the spike, 2026-12-18; line numbers neo 14.2.0, `N` = `node_modules/neo.mjs`):
 
@@ -1088,7 +1105,9 @@ How it sits on neo (the spike, 2026-12-18; line numbers neo 14.2.0, `N` = `node_
   previous wanted sibling, then `remove` (deepest first; inserts and moves go first, so a child leaving a removed parent
   keeps its row), then one `updateRows()` of changed values. Every projection re-renders the mounted rows (a lock,
   deadline or critical change has no row value). Rows keep their expansion and the view its scroll
-  (browser-checked). New TaskStore nodes default to `collapsed: true`: rows set false. The store keeps `isLeaf`.
+  (browser-checked). The wanted children of each parent are read once per projection and kept in step with the moves
+  (a push on a plan of thousands of roots stays linear). `insertNode()` costs about a pass over the store each, so more
+  than `Gantt.maxRowInserts` (20) new rows next to kept ones replace the rows at once (expansion reset). New TaskStore nodes default to `collapsed: true`: rows set false. The store keeps `isLeaf`.
   Links are rebuilt only when their signature changed.
 - Markers live in the row track (`GO.gantt.Column.cellRenderer()`, `getRowMarkers()`): neo's bars clip their content
   (`overflow: hidden`). Critical and missed-deadline classes come from the wrapper's `barRenderer`.
@@ -1098,7 +1117,8 @@ Theme: `resources/scss/go/gantt/Container.scss` maps `--neo-gantt-*` to GO token
 deadline styles: `src/apps/go/gantt/Gantt.scss`; the marker box: `src/apps/go/gantt/Column.scss`. Dark mode checked.
 
 Tests: `tests/gantt.test.mjs` (projection, links, in-place updates, insert/move/remove, lock, readOnly, events, drag
-preview and cancel, analysis, markers). Browser (demo, 2026-12-18): drag preview moves the successors before the drop,
+preview and cancel, analysis, markers, refused structural writers, proposal ids, gestures across a source load, read-only
+and a late start, reserved and ambiguous ids). Browser (demo, 2026-12-18): drag preview moves the successors before the drop,
 the "server" save replaces it, a refusal puts the bars back, Escape fires nothing, a locked bar does not move, a push
 keeps a collapsed row and the horizontal scroll, dark mode, month zoom fills the width. Synthetic `left_click_drag` does
 not start neo's drag (it needs a pause after `pointerdown`); a stepped PointerEvent sequence does.

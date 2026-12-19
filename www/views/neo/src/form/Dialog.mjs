@@ -389,7 +389,8 @@ class Dialog extends Window {
      * @param {String} [options.title] card title, default "Permissions"
      * @param {Object|Function|null} [options.fixedGroups=null] groups whose level the server fixes ({groupId: level},
      * shown locked and never sent: SharePanel.fixedGroups), or a function ({currentId, entityData, dialog}) => map
-     * evaluated on every form load (also a reload after an external change), before the form takes its unmodified state
+     * evaluated on every form load (also a reload after an external change, and the saved entity after Apply), before the
+     * form takes its unmodified state
      * @param {String} [options.fixedReason=''] tooltip of a fixed row
      * @returns {Neo.component.Base} the card
      */

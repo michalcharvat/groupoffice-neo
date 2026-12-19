@@ -52,7 +52,7 @@ describe('GO.gantt.Gantt', () => {
     it('builds the links between projected tasks only, one per pair, FS for an unknown type', () => {
         const links = Gantt.toLinks(plan(), dependencies, new Set(['1', '2', '3', '4']));
 
-        assert.deepEqual(links.map(l => [l.id, l.type, l.lag]), [['2>3', 'FS', 0], ['3>4', 'FS', 60]]);
+        assert.deepEqual(links.map(l => [l.id, l.type, l.lag]), [['["2","3"]', 'FS', 0], ['["3","4"]', 'FS', 60]]);
     });
 
     describe('instance', () => {
@@ -112,7 +112,7 @@ describe('GO.gantt.Gantt', () => {
             source.remove(2);
             assert.equal(gantt.store.getRow('2'), undefined);
             assert.equal(gantt.store.get('1'), phase, 'the parent row stays');
-            assert.deepEqual(gantt.dependencyStore.items.map(l => l.id), ['3>4']);
+            assert.deepEqual(gantt.dependencyStore.items.map(l => l.id), ['["3","4"]']);
         });
 
         it('another plan with no row in common goes in at once, not record by record', () => {
@@ -315,7 +315,7 @@ describe('GO.gantt.Gantt', () => {
             const removed = [];
 
             gantt.on('linkRemove', data => removed.push(data));
-            const result = gantt.unlinkTasks(gantt.dependencyStore.get('2>3'));
+            const result = gantt.unlinkTasks(gantt.dependencyStore.get('["2","3"]'));
 
             assert.equal(result.status, 'pending');
             assert.deepEqual(removed.map(data => [data.fromId, data.toId, data.type]), [[2, 3, 'FS']]);
@@ -398,6 +398,219 @@ describe('GO.gantt.Gantt', () => {
         it('a double click or Enter fires taskOpen instead of opening neo\'s editor', () => {
             assert.equal(gantt.openEventEditor('2'), null);
             assert.deepEqual(events.map(([name, data]) => [name, data.record.id]), [['taskOpen', 2]]);
+        });
+
+        it('neo\'s structural writers refuse: the rows stay the projection of the source', () => {
+            assert.equal(gantt.deleteTask('2').status, 'refused');
+            assert.equal(gantt.addTask({title: 'extra'}).status, 'refused');
+            assert.equal(gantt.indentTask('4').status, 'refused');
+            assert.equal(gantt.outdentTask('2').status, 'refused');
+            assert.equal(gantt.convertTaskToMilestone({taskIdOrRecord: '2', milestone: true}).status, 'refused');
+            assert.equal(gantt.canIndentTask('4'), false);
+            assert.deepEqual(gantt.store.items.map(r => r.id), ['1', '2', '3', '4']);
+            assert.equal(gantt.dependencyStore.getCount(), 2);
+        });
+
+        it('a refused earlier proposal leaves the preview of a later one', () => {
+            gantt.moveTask(gantt.store.get('3'), {startDate: new Date(at(4)), endDate: new Date(at(7))}, {source: 'keyboard'});
+            gantt.moveTask(gantt.store.get('2'), {startDate: new Date(at(2)), endDate: new Date(at(4))}, {source: 'keyboard'});
+
+            const [first, second] = events.map(([, data]) => data.proposal);
+
+            assert.equal(second, first + 1);
+            gantt.clearPreview(first);
+            assert.deepEqual(gantt.drawnSpans.get('2'), [Date.parse(at(2)), Date.parse(at(4))], 'the later preview stays');
+            gantt.clearPreview(second);
+            assert.equal(gantt.drawnSpans.size, 0);
+        });
+
+        describe('gestures', () => {
+            const base = Object.getPrototypeOf(DragZone.prototype),
+                  saved = {dragEnd: base.dragEnd, dragMove: base.dragMove, dragStart: base.dragStart};
+            let zone, ends, own;
+
+            beforeEach(() => {
+                ends = [];
+                // neo's part (snapping, proxy, main thread handshake) needs a DOM: stand in for it
+                base.dragEnd  = function(data) {ends.push(!!data?.cancelled); this.initialSnapshot = null};
+                base.dragMove = function() {this.pendingDrop = {startDate: new Date(at(5)), endDate: new Date(at(8))}};
+                own  = gantt.eventDragZone;
+                zone = Neo.create(DragZone, {appName: 'test', owner: gantt});
+                gantt.eventDragZone = zone
+            });
+
+            afterEach(() => {
+                Object.assign(base, saved);
+                gantt.eventDragZone === zone && (gantt.eventDragZone = own);
+                zone.isDestroyed || zone.destroy()
+            });
+
+            it('a load of the source (another plan, same ids) cancels the gesture; a drop after it proposes nothing', () => {
+                const generation = gantt.sourceGeneration;
+
+                zone.gestureGeneration = generation;
+                zone.initialSnapshot   = {};
+                gantt.keyboardLinkSource = {barId: 'x', record: gantt.store.get('2')};
+                source.data = plan().map(record => ({...record, title: 'other ' + record.title}));
+
+                assert.equal(gantt.sourceGeneration, generation + 1);
+                assert.deepEqual(ends, [true]);
+                assert.equal(gantt.keyboardLinkSource, null);
+
+                zone.gestureGeneration = generation;
+                zone.initialSnapshot   = {};
+                zone.dragEnd({});
+                assert.deepEqual(ends, [true, true], 'the late drop ends cancelled');
+                assert.deepEqual(events, []);
+            });
+
+            it('read-only during a drag cancels it and clears its preview', () => {
+                gantt.scheduler = {preview: change => ({})};
+                zone.gestureGeneration = gantt.sourceGeneration;
+                zone.initialSnapshot   = {};
+                zone.eventRecord       = gantt.store.get('3');
+                zone.dragMove({});
+                assert.equal(gantt.drawnSpans.has('3'), true);
+
+                gantt.readOnly = true;
+
+                assert.deepEqual(ends, [true]);
+                assert.equal(gantt.drawnSpans.size, 0);
+            });
+
+            it('a released start that settles after a newer one began leaves the newer gesture alone', async () => {
+                const answers = [];
+
+                base.dragStart = async function() {
+                    await new Promise(resolve => answers.push(resolve));
+                    this.initialSnapshot = {};
+                };
+                zone.eventRecord = gantt.store.get('3');
+
+                const first = zone.dragStart({});
+                zone.onDragEnd({});
+                const second = zone.dragStart({});
+
+                answers[0]();
+                await first;
+                assert.deepEqual(ends, [], 'the old start does not end the new gesture');
+
+                answers[1]();
+                await second;
+                assert.deepEqual(zone.initialSnapshot, {});
+            });
+
+            it('a cancelled start that settles keeps the preview of a proposal sent meanwhile', async () => {
+                let answer;
+
+                base.dragStart = async function() {
+                    await new Promise(resolve => answer = resolve);
+                    this.initialSnapshot = {};
+                };
+                zone.eventRecord = gantt.store.get('3');
+
+                const started = zone.dragStart({});
+                zone.onDragEnd({});
+                gantt.moveTask(gantt.store.get('2'), {startDate: new Date(at(2)), endDate: new Date(at(4))}, {source: 'keyboard'});
+                answer();
+                await started;
+
+                assert.deepEqual(ends, [true]);
+                assert.deepEqual(gantt.drawnSpans.get('2'), [Date.parse(at(2)), Date.parse(at(4))]);
+            });
+
+            it('a zone destroyed during the start: no error, the chart is no longer marked as dragging', async () => {
+                let answer;
+
+                base.dragStart = async function() {
+                    await new Promise(resolve => answer = resolve);
+                    gantt.addCls('neo-is-dragging');
+                    throw new Error('zone gone')
+                };
+                zone.eventRecord = gantt.store.get('3');
+
+                const started = zone.dragStart({});
+                zone.destroy();
+                answer();
+                await started;
+
+                assert.equal(gantt.cls.includes('neo-is-dragging'), false);
+            });
+
+            it('a release while the start waits ends the gesture once the start is back, without a preview', async () => {
+                let answer;
+                const previews = [];
+
+                gantt.scheduler = {preview: (records, change) => (previews.push(change), {})};
+                base.dragStart = async function() {
+                    await new Promise(resolve => answer = resolve);
+                    this.initialSnapshot = {};
+                    this.dragMove({})
+                };
+                zone.eventRecord = gantt.store.get('3');
+
+                const started = zone.dragStart({});
+
+                zone.onDragEnd({});
+                answer();
+                await started;
+
+                assert.deepEqual(ends, [true]);
+                assert.deepEqual(previews, []);
+                assert.equal(gantt.drawnSpans.size, 0);
+            });
+        });
+
+        it('a push on a wide plan reads each parent\'s children once', () => {
+            source.data = Array.from({length: 400}, (_, i) => ({id: i + 101, parent: null, sort: i, title: 'T' + i, from: at(1), to: at(2), deps: []}));
+
+            const store = gantt.store,
+                  read  = store.getRawChildren;
+            let reads = 0;
+
+            store.getRawChildren = function(...args) {reads++; return read.apply(this, args)};
+
+            try {
+                source.get(105).set({title: 'changed'});
+            } finally {
+                store.getRawChildren = read
+            }
+
+            assert.equal(reads, 1);
+            assert.equal(gantt.store.get('105').title, 'changed');
+        });
+
+        it('many new rows beside kept ones go in at once', () => {
+            let perRow = 0;
+            const apply = gantt.applyRows;
+
+            gantt.applyRows = (...args) => {perRow++; return apply.apply(gantt, args)};
+            source.add(Array.from({length: Gantt.maxRowInserts + 1}, (_, i) => ({id: 100 + i, parent: null, sort: 10 + i, title: 'N', from: at(1), to: at(2), deps: []})));
+
+            assert.equal(perRow, 0);
+            assert.equal(gantt.store.getCount(), 4 + Gantt.maxRowInserts + 1);
+        });
+
+        it('task ids neo reserves or that look like a link key are kept apart', () => {
+            assert.equal(Gantt.taskKey('root'), '~root');
+            assert.equal(Gantt.taskKey('~a'), '~~a');
+            assert.equal(Gantt.taskIdOf(Gantt.taskKey('~a')), '~a');
+            assert.equal(Gantt.taskKey(7), '7');
+
+            const links = Gantt.toLinks(
+                [{id: 'c', deps: [{fromId: 'a>b', toId: 'c'}]}, {id: 'b>c', deps: [{fromId: 'a', toId: 'b>c'}]}],
+                record => record.deps, new Set(['a', 'a>b', 'c', 'b>c']));
+
+            assert.equal(links.length, 2);
+
+            source.data = [
+                {id: 'root', parent: null, sort: 1, title: 'Root', from: at(1), to: at(3), deps: []},
+                {id: 'x', parent: 'root', sort: 1, title: 'X', from: at(1), to: at(2), deps: [{predecessorId: 'root', type: 'SS', lag: 0}]}
+            ];
+
+            assert.deepEqual(gantt.store.items.map(r => [r.id, r.parentId ?? null]), [['~root', null], ['x', '~root']]);
+            assert.equal(gantt.getSourceRecord('~root').title, 'Root');
+            assert.deepEqual(gantt.dependencyStore.items.map(l => [l.fromId, l.toId]), [['~root', 'x']]);
         });
     });
 });

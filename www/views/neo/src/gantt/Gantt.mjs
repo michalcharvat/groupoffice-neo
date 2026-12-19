@@ -60,7 +60,9 @@ const ROW_FIELDS = ['title', 'startDate', 'endDate', 'percentDone', 'milestone',
  * `taskResize`, `linkCreate`), the caller sends JMAP and the push brings the result, which replaces the preview.
  * When the caller's request fails without a change of the source, it calls clearPreview(). Dates are instants; the
  * axis calendar (ticks, non-working days) runs in `timeZone`, or the user's zone. neo's context menu, cell editing,
- * header menu, add-column control and task editor are off (docs/neo-core-components.md, "GO.gantt.Gantt").
+ * header menu, add-column control and task editor are off, and neo's structural writers (addTask, deleteTask,
+ * indentTask, outdentTask, convertTaskToMilestone) refuse (docs/neo-core-components.md, "GO.gantt.Gantt"). The rows
+ * of neo's stores are keyed by taskKey() of the source id.
  * @class GO.gantt.Gantt
  * @extends Neo.gantt.Container
  */
@@ -83,6 +85,13 @@ class Gantt extends NeoGantt {
         week : {majorTickStep: 1, majorTickUnit: 'month', pxPerMinute: 0.015, snapMinutes: 1440, tickStep: 1, tickUnit: 'week'},
         month: {majorTickStep: 3, majorTickUnit: 'month', pxPerMinute: 0.004, snapMinutes: 1440, tickStep: 1, tickUnit: 'month'}
     }
+
+    /**
+     * Most new rows a projection inserts one by one (keeping the rows' expansion); more replace the rows at once
+     * @member {Number} maxRowInserts
+     * @static
+     */
+    static maxRowInserts = 20
 
     /**
      * Default mapping of a source record to a task
@@ -193,7 +202,7 @@ class Gantt extends NeoGantt {
     }
 
     /**
-     * Source record per task id
+     * Source record per task key (taskKey())
      * @member {Map<String, Object>} sourceRecords
      */
     sourceRecords = new Map()
@@ -222,11 +231,47 @@ class Gantt extends NeoGantt {
     /** The task rows of the last projection */
     #rows = []
 
-    /** Counts the date proposals sent as events: a drop without one leaves no preview (GO.gantt.DragZone) */
+    /**
+     * Counts the date proposals sent as events, and is the id of the last one (`proposal` of taskMove and
+     * taskResize): a drop without one leaves no preview (GO.gantt.DragZone)
+     * @member {Number} proposals
+     */
     proposals = 0
+
+    /**
+     * Grows when the source is replaced or loads anew (another plan): a gesture started before never proposes
+     * @member {Number} sourceGeneration
+     */
+    sourceGeneration = 0
+
+    /** The proposal whose dates the preview shows; null: a drag in progress or none */
+    #previewProposal = null
 
     /** The caller's barDraggable and resizableBars while readOnly overrules them */
     #editFlags = null
+
+    /**
+     * @summary The key of a task in neo's stores: the source id, escaped where neo reserves it ('root', its tree
+     * root) and where it starts with the escape character itself.
+     * @param {String|Number} id source task id
+     * @returns {String}
+     */
+    static taskKey(id) {
+        const value = String(id);
+
+        return value === 'root' || value.startsWith('~') ? '~' + value : value
+    }
+
+    /**
+     * @summary The source id of a task key (taskKey() reversed).
+     * @param {String|Number} key
+     * @returns {String}
+     */
+    static taskIdOf(key) {
+        const value = String(key);
+
+        return value.startsWith('~') ? value.slice(1) : value
+    }
 
     /**
      * @summary The source records as task rows of neo's TaskStore, parents before their children, siblings by
@@ -234,7 +279,8 @@ class Gantt extends NeoGantt {
      * parent is missing is a root task.
      * @param {Object[]} records source records (neo records or plain objects)
      * @param {Object} fields mapping, see taskFields
-     * @returns {Object[]} [{id, parentId, title, startDate, endDate, percentDone, milestone, manuallyScheduled, collapsed}]
+     * @returns {Object[]} [{id, parentId, title, startDate, endDate, percentDone, milestone, manuallyScheduled, collapsed}],
+     * id and parentId as taskKey()
      */
     static toTaskRows(records, fields={}) {
         const map      = {...Gantt.defaultTaskFields, ...fields},
@@ -271,8 +317,8 @@ class Gantt extends NeoGantt {
                 }
 
                 rows.push({
-                    id,
-                    parentId         : parentId,
+                    id               : Gantt.taskKey(id),
+                    parentId         : parentId == null ? null : Gantt.taskKey(parentId),
                     title            : String(read(record, map.name) ?? ''),
                     startDate        : new Date(start),
                     endDate          : new Date(milestone || finish == null || finish < start ? start : finish),
@@ -295,17 +341,18 @@ class Gantt extends NeoGantt {
      * @summary The links of the projected tasks: both ends must be rows, one link per pair.
      * @param {Object[]} records source records
      * @param {Function|null} dependencies function(record) => [{fromId, toId, type, lag}]
-     * @param {Set<String>} rowIds the projected task ids
-     * @returns {Object[]} [{id, fromId, toId, type, lag, lagUnit}]
+     * @param {Set<String>} rowIds the keys of the projected tasks (taskKey())
+     * @returns {Object[]} [{id, fromId, toId, type, lag, lagUnit}], the ends as task keys
      */
     static toLinks(records, dependencies, rowIds) {
         const links = new Map();
 
         dependencies && records.forEach(record => {
             [].concat(dependencies(record) || []).forEach(dep => {
-                const fromId = dep?.fromId == null ? null : String(dep.fromId),
-                      toId   = dep?.toId == null ? null : String(dep.toId),
-                      id     = `${fromId}>${toId}`;
+                const fromId = dep?.fromId == null ? null : Gantt.taskKey(dep.fromId),
+                      toId   = dep?.toId == null ? null : Gantt.taskKey(dep.toId),
+                      // an id no pair of keys shares ('a>b' to 'c' and 'a' to 'b>c' stay two links)
+                      id     = JSON.stringify([fromId, toId]);
 
                 if (!fromId || !toId || fromId === toId || !rowIds.has(fromId) || !rowIds.has(toId) || links.has(id)) {
                     return
@@ -495,11 +542,42 @@ class Gantt extends NeoGantt {
      * @param {Neo.data.Store|Object[]|null} oldValue
      */
     afterSetTasks(value, oldValue) {
-        const listeners = {load: this.syncTasks, loadMore: this.syncTasks, recordChange: this.syncTasks, scope: this};
+        const listeners = {load: this.onSourceLoad, loadMore: this.syncTasks, recordChange: this.syncTasks, scope: this};
 
         Array.isArray(oldValue) || oldValue?.un(listeners);
         Array.isArray(value) || value?.on(listeners);
+        this.newSource();
         this.syncTasks()
+    }
+
+    /**
+     * @summary A load of the source store may be another plan with the same task ids: a new source.
+     */
+    onSourceLoad() {
+        this.newSource();
+        this.syncTasks()
+    }
+
+    /**
+     * @summary The source was replaced or loaded anew: the gesture in progress and a link endpoint armed with the L
+     * key, both of the old one, end without a proposal.
+     */
+    newSource() {
+        const me = this;
+
+        me.sourceGeneration++;
+        me.cancelActiveGesture();
+        me.keyboardLinkSource && me.cancelKeyboardLink()
+    }
+
+    /**
+     * @summary Ends the drag, resize or link gesture in progress (also one still starting) as cancelled, and with
+     * it its preview.
+     */
+    cancelActiveGesture() {
+        const zone = this.eventDragZone;
+
+        zone && !zone.isDestroyed && zone.cancelActiveGesture?.()
     }
 
     /**
@@ -512,6 +590,8 @@ class Gantt extends NeoGantt {
         const me = this;
 
         if (value && !me.#editFlags) {
+            // before the drag zone goes: its teardown skips the GO drag end, which clears the preview
+            me.cancelActiveGesture();
             me.#editFlags    = {barDraggable: me.barDraggable, resizableBars: me.resizableBars};
             me.barDraggable  = false;
             me.resizableBars = false
@@ -578,7 +658,7 @@ class Gantt extends NeoGantt {
 
     /**
      * @summary The source record a task came from.
-     * @param {String|Number|null} taskId
+     * @param {String|Number|null} taskId the task's key in neo's stores (taskKey() of the source id)
      * @returns {Object|null}
      */
     getSourceRecord(taskId) {
@@ -587,7 +667,7 @@ class Gantt extends NeoGantt {
 
     /**
      * @summary Whether the user may change the task's dates or links here: not read-only, and canEditTask agrees.
-     * @param {Neo.data.Model|Object|String|Number|null} task a row of neo's store, a source record or an id
+     * @param {Neo.data.Model|Object|String|Number|null} task a row of neo's store, a source record or a task key
      * @returns {Boolean}
      */
     isTaskEditable(task) {
@@ -599,7 +679,8 @@ class Gantt extends NeoGantt {
 
         // a key, a row of neo's store (its key), or a source record (its mapped id)
         const row    = typeof task === 'object' && (me.store?.get(task.id) === task || me.store?.getRow(task.id) === task),
-              id     = typeof task !== 'object' ? task : row ? task.id : me.sourceId(task),
+              own    = typeof task === 'object' && !row ? me.sourceId(task) : null,
+              id     = typeof task !== 'object' ? task : row ? task.id : own == null ? null : Gantt.taskKey(own),
               source = me.getSourceRecord(id);
 
         return !!source && (!me.canEditTask || me.canEditTask(source) !== false)
@@ -634,7 +715,8 @@ class Gantt extends NeoGantt {
     /**
      * @summary Every date edit (drag, resize, keyboard, code) ends here: a task the user may not edit is refused,
      * otherwise the bars stay at the proposed dates (with the scheduler's successors) and taskMove or taskResize
-     * fires. Nothing is written: the receipt is pending until the source changes.
+     * fires with the proposal's id (`proposal`, for clearPreview()). Nothing is written: the receipt is pending until
+     * the source changes.
      * @param {Object} edit neo's GanttTaskEdit with `updates`
      * @returns {Object} a GanttScheduleReceipt
      */
@@ -656,12 +738,14 @@ class Gantt extends NeoGantt {
               resize = meta.source === 'resize' || (!(startField in updates) && endField in updates) ||
                   (startField in updates && !(endField in updates));
 
+        const proposal = ++me.proposals;
+
         me.previewChange(record, start, finish, true);
-        me.proposals++;
+        me.#previewProposal = proposal;
 
         resize ?
-            me.fire('taskResize', {record: source, start, finish, edge: meta.resizeEdge || (startField in updates ? 'start' : 'end')}) :
-            me.fire('taskMove', {record: source, start, finish});
+            me.fire('taskResize', {record: source, start, finish, edge: meta.resizeEdge || (startField in updates ? 'start' : 'end'), proposal}) :
+            me.fire('taskMove', {record: source, start, finish, proposal});
 
         return {status: 'pending'}
     }
@@ -725,7 +809,8 @@ class Gantt extends NeoGantt {
         }
 
         if (key !== this.#lastPreview) {
-            this.#lastPreview = key;
+            this.#lastPreview     = key;
+            this.#previewProposal = null;
             this.previewChange(record, start, finish, true)
         }
     }
@@ -749,14 +834,14 @@ class Gantt extends NeoGantt {
             let moved = null;
 
             try {
-                moved = me.scheduler.preview([...me.sourceRecords.values()], {id: me.sourceId(me.getSourceRecord(id)) ?? id, start, finish})
+                moved = me.scheduler.preview([...me.sourceRecords.values()], {id: me.sourceId(me.getSourceRecord(id)) ?? Gantt.taskIdOf(id), start, finish})
             } catch (e) {
                 // a plan the scheduler refuses (a cycle) previews the task alone
                 console.warn('GO.gantt.Gantt: scheduler.preview() failed', e)
             }
 
             moved && Object.entries(moved).forEach(([taskId, span]) => {
-                const key = String(taskId),
+                const key = Gantt.taskKey(taskId),
                       s   = ms(span?.start),
                       f   = ms(span?.finish);
 
@@ -771,11 +856,26 @@ class Gantt extends NeoGantt {
     }
 
     /**
-     * @summary Puts every previewed bar back at its stored dates.
+     * @summary Puts every previewed bar back at its stored dates. With a proposal id (of taskMove or taskResize):
+     * only when the preview still shows that proposal, so a refused earlier save leaves a later one's preview.
+     * @param {Number|null} [proposal=null] null: whatever the preview shows
      */
-    clearPreview() {
-        this.#lastPreview = '';
+    clearPreview(proposal=null) {
+        if (proposal != null && proposal !== this.#previewProposal) {
+            return
+        }
+
+        this.#lastPreview     = '';
+        this.#previewProposal = null;
         this.drawSpans(new Map())
+    }
+
+    /**
+     * @summary Puts back the bars of a drag preview; a preview that shows a proposal sent meanwhile (a keyboard move
+     * while an old drag start still settles) stays until its own answer.
+     */
+    clearDragPreview() {
+        this.#previewProposal == null && this.clearPreview()
     }
 
     /**
@@ -838,6 +938,78 @@ class Gantt extends NeoGantt {
     }
 
     /**
+     * @summary Refused: the rows project the caller's source, which only the caller changes.
+     * @returns {Object} a refused receipt
+     */
+    addTask() {
+        return Gantt.refusedStructure()
+    }
+
+    /**
+     * @summary Refused: the rows project the caller's source, which only the caller changes.
+     * @returns {Object} a refused receipt
+     */
+    deleteTask() {
+        return Gantt.refusedStructure()
+    }
+
+    /**
+     * @summary Refused: the rows project the caller's source, which only the caller changes.
+     * @returns {Object} a refused receipt
+     */
+    indentTask() {
+        return Gantt.refusedStructure()
+    }
+
+    /**
+     * @summary Refused: the rows project the caller's source, which only the caller changes.
+     * @returns {Object} a refused receipt
+     */
+    outdentTask() {
+        return Gantt.refusedStructure()
+    }
+
+    /**
+     * @summary Refused: the rows project the caller's source, which only the caller changes.
+     * @returns {Object} a refused receipt
+     */
+    convertTaskToMilestone() {
+        return Gantt.refusedStructure()
+    }
+
+    /**
+     * @summary No structural edit here (indentTask()).
+     * @returns {Boolean} false
+     */
+    canIndentTask() {
+        return false
+    }
+
+    /**
+     * @summary No structural edit here (outdentTask()).
+     * @returns {Boolean} false
+     */
+    canOutdentTask() {
+        return false
+    }
+
+    /**
+     * @summary No structural edit here (convertTaskToMilestone()).
+     * @returns {Boolean} false
+     */
+    canConvertToMilestone() {
+        return false
+    }
+
+    /**
+     * @summary The receipt of a refused structural edit.
+     * @returns {Object} {status: 'refused', reason: 'projection'}
+     */
+    static refusedStructure() {
+        return {status: 'refused', reason: 'projection'}
+    }
+
+    /**
      * @summary Stops listening to the source store.
      * @param {...*} args
      */
@@ -869,20 +1041,23 @@ class Gantt extends NeoGantt {
         me.sourceRecords = new Map();
         records.forEach(record => {
             const id = read(record, map.id);
-            id != null && me.sourceRecords.set(String(id), record)
+            id != null && me.sourceRecords.set(Gantt.taskKey(id), record)
         });
 
         // the preview is replaced by what the source says now
-        me.#lastPreview = '';
+        me.#lastPreview     = '';
+        me.#previewProposal = null;
         me.#previewIds.forEach(key => me.drawnSpans?.delete(key));
         const previewed = [...me.#previewIds];
         me.#previewIds = new Set();
 
         me.analyse(records);
 
-        // nothing to keep (a first load, or another plan: no row stays) goes in at once; record by record a whole
-        // new plan of thousands of rows takes seconds
-        if (!me.#rowIds.size || !rows.some(row => me.#rowIds.has(row.id))) {
+        // nothing to keep (a first load, or another plan: no row stays) goes in at once, and so do many new rows:
+        // neo's insertNode() costs about a full pass over the store each, so thousands of them take minutes
+        const added = rows.reduce((count, row) => count + (me.#rowIds.has(row.id) ? 0 : 1), 0);
+
+        if (!me.#rowIds.size || added === rows.length || added > Gantt.maxRowInserts) {
             store.data = rows
         } else {
             me.applyRows(rows, wanted)
@@ -901,35 +1076,55 @@ class Gantt extends NeoGantt {
 
     /**
      * @summary The record-by-record part of syncTasks(): remove, insert or move, then one batch of value changes.
+     * Linear in the rows while nothing moves: the wanted children of a parent are read from the store once and kept
+     * in step with the inserts and moves.
      * @param {Object[]} rows the wanted rows in tree order
      * @param {Map<String, Object>} wanted the same by id
      */
     applyRows(rows, wanted) {
-        const store   = this.store,
-              updates = [],
-              last    = new Map(),
-              key     = node => String(store.getKey(node));
+        const store    = this.store,
+              updates  = [],
+              done     = new Map(),
+              siblings = new Map(),
+              key      = node => String(store.getKey(node)),
+              parentOf = id => String(wanted.get(id)?.parentId ?? 'root'),
+              // the wanted children of a parent in the store's order; rows that are about to go or to move under
+              // another parent do not count
+              kept     = parent => {
+                  let list = siblings.get(parent);
+
+                  if (!list) {
+                      list = store.getRawChildren(parent).map(key).filter(id => wanted.has(id) && parentOf(id) === parent);
+                      siblings.set(parent, list)
+                  }
+
+                  return list
+              };
 
         // inserts and moves first: a surviving child leaves a parent that goes before the parent is removed
         rows.forEach(row => {
-            const parent   = row.parentId ?? 'root',
-                  previous = last.get(parent) ?? null,
-                  // placed after the previous wanted sibling: siblings that are about to go do not count
+            const parent   = String(row.parentId ?? 'root'),
+                  index    = done.get(parent) ?? 0,
+                  list     = kept(parent),
+                  // placed after the previous wanted sibling: the list's first `index` entries are the rows done
+                  previous = index ? list[index - 1] : null,
                   place    = previous ? {afterId: previous} : {index: 0},
                   current  = store.getRow(row.id);
 
-            last.set(parent, row.id);
+            done.set(parent, index + 1);
 
             if (!current) {
                 store.insertNode({...row}, {parentId: row.parentId, ...place});
+                list.splice(index, 0, row.id);
                 return
             }
 
-            const kept   = store.getRawChildren(parent).map(key).filter(id => wanted.has(id)),
-                  before = kept[kept.indexOf(row.id) - 1] ?? null;
+            if (list[index] !== row.id) {
+                const at = list.indexOf(row.id);
 
-            if (String(current.parentId ?? 'root') !== String(parent) || kept.indexOf(row.id) === -1 || before !== previous) {
-                store.moveNode({nodeOrKey: row.id, targetParentId: parent, options: place})
+                at !== -1 && list.splice(at, 1);
+                list.splice(index, 0, row.id);
+                store.moveNode({nodeOrKey: row.id, targetParentId: row.parentId ?? 'root', options: place})
             }
 
             const record = store.get(row.id) || store.getRow(row.id),
@@ -982,7 +1177,7 @@ class Gantt extends NeoGantt {
             console.warn('GO.gantt.Gantt: scheduler.analyse() failed', e)
         }
 
-        const ids = set => new Set([...(set || [])].map(String));
+        const ids = set => new Set([...(set || [])].map(Gantt.taskKey));
 
         this.#analysis = {critical: ids(result?.critical), deadlineMissed: ids(result?.deadlineMissed)}
     }

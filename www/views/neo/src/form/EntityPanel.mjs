@@ -18,7 +18,7 @@ import {t}           from '../Translate.mjs';
  * a subclass does not show).
  *
  * Events:
- * - beforeload {data}         entity fetched, not set on the fields yet
+ * - beforeload {data}         entity fetched (also the saved one after Apply), not set on the fields yet
  * - load       {data}         values set (also after create())
  * - loaderror  {error}
  * - beforesave {data, isNew, cancel}  data is mutable, set cancel = true to stop
@@ -389,6 +389,9 @@ class EntityPanel extends FormContainer {
 
             me.currentId  = id;
             me.serverJson = entity ? JSON.stringify(entity) : null;
+            // the saved entity is loaded like any other: the listeners prepare it before the fields take it (a
+            // SharePanel's fixed rows after a save that changed them); the fallback is already prepared data
+            entity && me.fire('beforeload', {data: entity});
             await me.applyData(entity || {...me.entityData, ...event.data, id});
             me.fire('save', {data: me.entityData, isNew, created});
 
