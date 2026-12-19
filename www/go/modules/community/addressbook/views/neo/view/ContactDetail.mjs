@@ -2,7 +2,7 @@ import {LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import {escapeHtml, formatDate, textToHtml, userFormat} from '../../../../../../../views/neo/src/Format.mjs';
 import {parseYmd}  from '../../../../../../../views/neo/src/DateUtil.mjs';
 import Card          from '../../../../../../../views/neo/src/detail/Card.mjs';
-import {cellsHtml, iconListHtml, nameHeaderHtml} from '../../../../../../../views/neo/src/detail/cells.mjs';
+import {iconListHtml, nameHeaderHtml} from '../../../../../../../views/neo/src/detail/cells.mjs';
 import Panel         from '../../../../../../../views/neo/src/detail/Panel.mjs';
 import PropertyList  from '../../../../../../../views/neo/src/detail/PropertyList.mjs';
 import ReadMore      from '../../../../../../../views/neo/src/detail/ReadMore.mjs';
@@ -77,7 +77,7 @@ class ContactDetail extends Panel {
      */
     createBody() {
         return [
-            {module: PropertyList, reference: 'contactCard', header: false},
+            {module: PropertyList, reference: 'contactCard', header: false, layoutTitle: t('Contact')},
             {module: PropertyList, reference: 'companyCard', title: t('Company')},
             {module: Card, reference: 'notesCard', title: t('Notes'), hidden: true, items: [{module: ReadMore, reference: 'notes'}]}
         ]
@@ -244,15 +244,16 @@ class ContactDetail extends Panel {
             aside   : urls
         }) + list('email', emails) + list('phone', phones) + list('location_on', addresses) + list('cake', dates) + list('import_contacts', other));
 
-        this.getReference('companyCard').setHtml(cellsHtml([
-            c.IBAN && ['s6 pad', 'IBAN', c.IBAN],
-            c.BIC && ['s6 pad', 'BIC', c.BIC],
-            c.vatNo && ['s6 pad', t('VAT number'), c.vatNo],
-            (c.IBAN || c.vatNo || c.registrationNumber || c.debtorNumber || c.buyerReference || c.vatReverseCharge) && ['s6 pad', t('Reverse charge VAT'), c.vatReverseCharge ? t('Yes') : t('No')],
-            c.registrationNumber && ['s6 pad', t('Registration number'), c.registrationNumber],
-            c.debtorNumber && ['s6 pad', t('Customer number'), c.debtorNumber],
-            c.buyerReference && ['s6 pad', t('Buyer reference'), c.buyerReference]
-        ]))
+        // keyed: the layout of the detail may hide them (GO.ViewLayout)
+        this.getReference('companyCard').setCells([
+            c.IBAN && ['s6 pad', 'IBAN', c.IBAN, {field: 'IBAN'}],
+            c.BIC && ['s6 pad', 'BIC', c.BIC, {field: 'BIC'}],
+            c.vatNo && ['s6 pad', t('VAT number'), c.vatNo, {field: 'vatNo'}],
+            (c.IBAN || c.vatNo || c.registrationNumber || c.debtorNumber || c.buyerReference || c.vatReverseCharge) && ['s6 pad', t('Reverse charge VAT'), c.vatReverseCharge ? t('Yes') : t('No'), {field: 'vatReverseCharge'}],
+            c.registrationNumber && ['s6 pad', t('Registration number'), c.registrationNumber, {field: 'registrationNumber'}],
+            c.debtorNumber && ['s6 pad', t('Customer number'), c.debtorNumber, {field: 'debtorNumber'}],
+            c.buyerReference && ['s6 pad', t('Buyer reference'), c.buyerReference, {field: 'buyerReference'}]
+        ])
     }
 
     /**

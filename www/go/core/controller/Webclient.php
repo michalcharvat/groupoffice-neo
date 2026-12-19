@@ -8,6 +8,7 @@ use go\core\jmap\exception\InvalidArguments;
 use go\core\model\Module;
 use go\core\webclient\Neo;
 use go\core\webclient\neo\ClientState;
+use go\core\webclient\neo\ViewLayout;
 use go\core\webclient\OpenModules;
 use go\core\webclient\Webclient as WebclientChooser;
 
@@ -82,9 +83,12 @@ class Webclient extends Controller {
 	 * loads the scripts of every installed module for everyone (go.Modules.isInstalled()), so neo may use a
 	 * module's library, e.g. sf/editorjs.
 	 *
-	 * @apiPermission Module access: any logged-in user may read the client state of their own account; only rows of the current user in neo_state are read. installedModules gives only the names of the installed modules, no rights or settings, as the classic client does to everyone.
+	 * viewLayouts are the layouts of neo views set for everyone (src/ViewLayout.mjs): names of hidden cards and fields
+	 * and the card order, applied by every client.
+	 *
+	 * @apiPermission Module access: any logged-in user may read the client state of their own account; only rows of the current user in neo_state are read. installedModules gives only the names of the installed modules, no rights or settings, as the classic client does to everyone. viewLayouts hold only card and field names that every user's client must apply, no data.
 	 * @apiReadOnly
-	 * @return array ['state' => [name => string], 'installedModules' => string[] "go:<package>:<name>"]
+	 * @return array ['state' => [name => string], 'installedModules' => string[] "go:<package>:<name>", 'viewLayouts' => [viewKey => layout]]
 	 */
 	public function getState(): array
 	{
@@ -93,7 +97,8 @@ class Webclient extends Controller {
 			'installedModules' => array_map(
 				fn(Module $module) => 'go:' . ($module->package ?? 'legacy') . ':' . $module->name,
 				Module::getInstalled()
-			)
+			),
+			'viewLayouts' => (object) ViewLayout::getAll()
 		];
 	}
 
@@ -121,5 +126,28 @@ class Webclient extends Controller {
 		ClientState::save($userId, $values);
 
 		return ['state' => $values];
+	}
+
+	/**
+	 * Store the layout of a neo view for everyone (hidden and ordered cards, hidden fields), which getState() returns
+	 * to every user; an empty or null layout restores the view's default
+	 *
+	 * @apiPermission Checked in ViewLayout::save(): admins, and users with the manage right on the module the view belongs to (GO.<package>.<module>.*); a view of no module only admins.
+	 * @param array $params ['viewKey' => string, 'layout' => ['order' => string[], 'hidden' => string[], 'hiddenFields' => string[]]|null]
+	 * @return array ['viewKey' => string, 'layout' => array|null]
+	 * @throws Forbidden
+	 * @throws InvalidArguments
+	 */
+	public function saveViewLayout(array $params): array
+	{
+		$viewKey = ViewLayout::validateViewKey($params['viewKey'] ?? null);
+		// an explicit null resets; a missing layout is an error, not a reset
+		if (!array_key_exists('layout', $params)) {
+			throw new InvalidArguments("'layout' is required, null restores the default");
+		}
+		$layout = $params['layout'] === null ? null : ViewLayout::validate($params['layout']);
+		ViewLayout::save($viewKey, $layout);
+
+		return ['viewKey' => $viewKey, 'layout' => $layout ?: null];
 	}
 }

@@ -3548,3 +3548,29 @@ layer neo draws by default. Every inventory row, also the modules and GOUI: `doc
 Module masks (each module's own operations, e.g. addressbook export, files, e-mail, sf/amd dialogs) are follow-ups,
 one card per repository: core-repo modules, sf, amd (lists in `docs/neo-load-masks-inventory.md`, "Module
 follow-ups"). A module that sets `isLoading = true` today shows the ring on the veil and should pass its classic text.
+
+## View layouts: hide and order detail cards and fields for everyone (2026-12-19)
+
+Owner decisions (card 20261212-024910): one layout per view for everyone (Odoo Studio-like), edited by admins and
+by users with the `mayManage` right of the view's module; **no user layer** (users can't change it); groups later,
+with Odoo semantics (shown if any configuring group shows it). Presentation only, not a security boundary.
+
+- Store: table `neo_view_layout` (viewKey = the view's className, layout JSON `{order, hidden, hiddenFields}`),
+  `go\core\webclient\neo\ViewLayout`, `core/Webclient/saveViewLayout`; every client gets all layouts with
+  `core/Webclient/getState` (`viewLayouts`) into `client.session.viewLayouts`, read by `src/ViewLayout.mjs`.
+- Permission: `ViewLayout::mayEdit()` parses `GO.<package>.<module>.*` and checks the module's `mayManage`. Modules
+  that replace the default rights (address book: `mayChangeAddressbooks`, notes, tasks, calendar) have no `mayManage`:
+  their views are admin-only. A core view (`GO.detail.*`) is admin-only.
+- `GO.detail.Panel`: scroller items are keyed by `reference` (an item without one keeps its place after the item
+  before it, `orderKeys()`), other modules' cards by className. Hidden = CSS class `go-layout-hidden` (not `hidden`,
+  which subclasses set from their data); a hidden standard card does not load, except `files` (the toolbar's folder
+  button follows its access). `layoutTitle` names a header-less card in the editor.
+- Fields: `PropertyList.setCells(cells)` instead of `setHtml(cellsHtml(cells))`; a cell with `{field: 'key'}` in its
+  4th entry can be hidden. Only keyed cells are hideable, so modules opt in per detail (Contact: Company card). The
+  editor lists the keyed fields the detail has shown in this session (a field never rendered, e.g. empty, is not
+  listed until it is).
+- Editor: ⋮ Customize layout (also appended to a host's own ⋮ items) opens `GO.detail.LayoutWindow`: show/hide and
+  up/down per card, show/hide per field; the detail previews (hidden items dimmed, class `go-layout-editing`).
+- Not done yet (follow-up cards): group layer; hiding fields in dialogs (owner: hidden fields should not be fillable
+  either); grid default columns; keys on the other details' cells; live update of other open clients (they get a
+  saved layout with their next session load).

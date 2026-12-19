@@ -1,0 +1,61 @@
+@use "../../../../go/go";
+
+// GO.detail.LayoutWindow: the cards and fields of a detail, each with show/hide and move buttons
+.neo-theme-go .go-layout-window {
+    .go-layout-editor {
+        overflow-y: auto;
+        padding   : 0 go.dp(16) go.dp(8);
+    }
+
+    .go-layout-note {
+        color: var(--fg-secondary-text);
+    }
+
+    .go-layout-list {
+        list-style: none;
+        margin    : 0;
+        padding   : 0;
+    }
+
+    .go-layout-row {
+        align-items: center;
+        display    : flex;
+        gap        : go.dp(4);
+        min-height : go.dp(40);
+
+        > span {
+            flex    : 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space  : nowrap;
+        }
+    }
+
+    .go-layout-row-child {
+        padding-left: go.dp(24);
+    }
+
+    .go-layout-row-hidden > span {
+        color          : var(--fg-secondary-text);
+        text-decoration: line-through;
+    }
+
+    .go-layout-button {
+        background   : none;
+        border       : 0;
+        border-radius: 50%;
+        color        : var(--fg-secondary-text);
+        cursor       : pointer;
+        height       : go.dp(36);
+        width        : go.dp(36);
+
+        &:hover:not(:disabled), &:focus-visible {
+            background: var(--bg-hover);
+        }
+
+        &:disabled {
+            cursor : default;
+            opacity: .3;
+        }
+    }
+}
