@@ -47,7 +47,12 @@ export default class CalendarAdapter {
     end   = null
     /** @member {Boolean} the shown view draws day decorations (WeekView, MonthView): only then they load */
     decorate = false
+    /** @member {Number} #generation counts goto() calls: a load of an earlier period is dropped */
     #generation = 0
+    /** @member {Map} provider → number of its latest load: an older answer is dropped, a reload drops no other provider's */
+    #providerGenerations = new Map()
+    /** @member {Set} providers whose latest load has not answered: the period draws once none is left */
+    #pending = new Set()
     /** @member {Map} decorator → its last answer {start, end, days: {'YYYY-MM-DD': decoration}} */
     #decorations = new Map()
     /** @member {Map} decorator → number of its latest load: an older answer is dropped */
@@ -128,37 +133,63 @@ export default class CalendarAdapter {
         me.end      = end;
         me.decorate = decorate;
         me.#loaded  = false;
+        me.#pending.clear();
 
         decorate && me.loadDecorators(me.decorators);
         await me.loadProviders(Object.values(me.providers).filter(p => p.enabled), start, end, generation)
     }
 
     /**
-     * Loads providers; their lists are only taken when no later load started (a slow
-     * response for an older period must not replace the current one)
+     * Loads providers; a list is only taken when no later load of that provider and no goto() started (a slow
+     * response for an older period must not replace the current one). The period draws once every provider's latest
+     * load answered, so a reload of one provider while goto() loads keeps goto()'s other providers.
      * @param {Object[]} providers
      * @param {Date} start
      * @param {Date} end
-     * @param {Number} generation
+     * @param {Number} generation the goto() count the load belongs to
      */
     async loadProviders(providers, start, end, generation) {
         let me = this;
 
-        try {
-            const lists = await Promise.all(providers.map(p => p.load(start, end)));
-
-            if (generation !== me.#generation) {
-                return
-            }
-
-            providers.forEach((p, i) => p.list = lists[i] || []);
-            me.#loaded = true
-        } catch (e) {
-            generation === me.#generation && me.onError(e);
+        if (!providers.length) {
+            !me.#destroyed && generation === me.#generation && !me.#pending.size && (me.#loaded = true, me.onLoad());
             return
         }
 
-        me.onLoad()
+        // each provider settles on its own: an older load of one (a reload took over) neither holds up nor fails the others
+        await Promise.all(providers.map(async p => {
+            const own     = (me.#providerGenerations.get(p) || 0) + 1,
+                  current = () => !me.#destroyed && generation === me.#generation && own === me.#providerGenerations.get(p);
+
+            me.#providerGenerations.set(p, own);
+            me.#pending.add(p);
+
+            let list;
+
+            try {
+                list = await p.load(start, end)
+            } catch (e) {
+                if (!current()) {
+                    return
+                }
+
+                // its old list may be of another period or filter; the others still draw
+                list = [];
+                me.onError(e)
+            }
+
+            if (!current()) {
+                return
+            }
+
+            p.list = list || [];
+            me.#pending.delete(p);
+
+            if (!me.#pending.size) {
+                me.#loaded = true;
+                me.onLoad()
+            }
+        }))
     }
 
     /**
@@ -174,7 +205,7 @@ export default class CalendarAdapter {
 
         const providers = Object.entries(me.providers).filter(([type, p]) => p.enabled && (!types || types.includes(type))).map(([, p]) => p);
 
-        await me.loadProviders(providers, me.start, me.end, ++me.#generation)
+        await me.loadProviders(providers, me.start, me.end, me.#generation)
     }
 
     /**
@@ -209,7 +240,8 @@ export default class CalendarAdapter {
 
             me.#decorations.set(d, {start, end, days: days && typeof days === 'object' ? days : {}});
 
-            if (me.#loaded) {
+            // not while a provider still loads: the draw would mix its old list with the others' new ones
+            if (me.#loaded && !me.#pending.size) {
                 try {
                     me.onLoad()
                 } catch (e) {

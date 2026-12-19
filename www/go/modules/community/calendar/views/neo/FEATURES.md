@@ -136,7 +136,7 @@ Paths: `G` = `views/goui/script/`, `N` = `views/neo/` (both under `www/go/module
 
 | # | Behaviour | 26 GOUI | neo | test | e2e |
 |---|---|---|---|---|---|
-| 68 | Events of the period from the shown calendars (`period` filter), reloaded on push | G`Main.ts:757` | N`CalendarAdapter.mjs:305`, `:76` | calendarPhone.spec:126 (an event created elsewhere shows without a reload); every view spec shows the period's events | ✓ |
+| 68 | Events of the period from the shown calendars (`period` filter), reloaded on push | G`Main.ts:757` | N`CalendarAdapter.mjs:305`, `:76` | calendarPhone.spec:126 (an event created elsewhere shows without a reload); calendarEvents.spec:298 (a reload while the period loads keeps its holidays); every view spec shows the period's events | ✓ |
 | 69 | Events of the personal calendar sort first; declined ones hidden unless `showDeclined` | G`Main.ts:768`, `:774` | N`CalendarAdapter.mjs:329`, `:334` | calendarProviders.test (personal calendar first; declined hidden only with showDeclined false) | unit ✓ |
 | 70 | Recurring events expand into occurrences in the range, overrides and exclusions applied | G`CalendarItem.ts:222` | N`CalendarItem.mjs:169`, `util/Recurrence.mjs` | calendarItem.test (expand: occurrences, moved, excluded), calendarRecurrence.test (rules) | unit ✓ |
 | 71 | Event times shown in the user's zone (event `timeZone` converted), all-day events not | G`CalendarItem.ts:145`, `:155` | N`CalendarItem.mjs:125`, `util/date.mjs` | calendarRecurrence.test (an event in another zone shows at the user's time, saved back in its zone) | unit ✓ |
@@ -162,7 +162,7 @@ Paths: `G` = `views/goui/script/`, `N` = `views/neo/` (both under `www/go/module
 | 86 | Participant status icon: accepted/maybe/declined/awaiting, "Invite not sent yet" (1.0), error schedule status | G`Index.ts:130`, `:137` | N`CalendarItem.mjs:23`, `:34` | calendarProviders.test (participantStatusIcon) | unit ✓ |
 | 87 | Click selects an event (highlight) | G`CalendarView.ts:332`, `:492` | N`view/CalendarView.mjs:445`, `:454` | calendarEvents.spec:52 (click selects, Delete removes it), calendarEvents.spec:101 (selected key after a right click) | ✓ |
 | 88 | Double click opens the event (editor, or detail when the user may not change it); nothing for busy-only | G`CalendarView.ts:345` | N`view/CalendarView.mjs:471` | calendarEvents.spec:52 (double click opens the editor with the event); the read-only detail and busy-only not tested | ◐ |
-| 89 | Delete key removes the selected event (not busy-only / read only) | G`WeekView.ts:33`, `MonthView.ts:28` | N`view/CalendarView.mjs:483`, `view/DayList.mjs:157` | calendarEvents.spec:52 (Delete key, confirm Yes, destroyed) | ✓ |
+| 89 | Delete key removes the selected event (not busy-only / read only) | G`WeekView.ts:33`, `MonthView.ts:28` | N`view/CalendarView.mjs:483`, `view/DayList.mjs:157` | calendarEvents.spec:52 (Delete key, confirm Yes, destroyed), calendarEvents.spec:339 (still selected after a reload, Delete removes it) | ✓ |
 | 90 | Permission getters: mayChange (writeOwn, owner, not private of another), mayMove (writeAll), isOwner, calendarPrincipal (owner aliases / resource), busy only, shows as private | G`CalendarItem.ts:534`–`:605` | N`CalendarItem.mjs:322`–`:415` | calendarItem.test (rights: owner, invitation, writeOwn, private, free/busy, resource principal, linked) | unit ✓ |
 
 ## Views: week / day
