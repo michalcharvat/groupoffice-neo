@@ -105,6 +105,10 @@ or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for vis
   `e2e/settingsDetails.spec.mjs` retries the export once and prints why.
 - Known open failures (board cards): `e2e/coreGapsInvoices.spec.mjs` header check box (card 20261217-224453),
   `comments.spec.mjs` edit/delete flake (card 20261217-224503).
+- iOS Safari has no `touch-action: pan-down`, so neo's Gesture addon takes another path there (a pull-only claim with a
+  touchmove listener on the list). Chromium never runs it: emulate it with
+  `page.addInitScript(() => { const s = CSS.supports.bind(CSS); CSS.supports = (...a) => !/pan-down/.test(a.join(' ')) && s(...a) })`
+  before `login()` (email.spec.mjs "iOS"). GO's fix of that path: `src/main/Gesture.mjs` (2026-12-19).
 
 ## Specs under load (four e2e slots busy, 2026-12-18)
 
