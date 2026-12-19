@@ -60,9 +60,7 @@ test('calendar: an open invitation counts on the module tab, the inbox lists it,
 	// the answered one leaves the list; the count goes down
 	await expect(page.locator(`#${dialogId} .go-cal-invitation`, {hasText: title})).toHaveCount(0);
 	await until(async () => await count() === before - 1, 'one invitation less');
-	// the badge refreshes with the push (it can take over a minute on a busy instance): a new start shows the count
-	await reloadApp(page);
-	await neuralLink.connectToApp('go');
+	// the badge counts again after the own answer, without waiting for the push
 	before === 1
 		? await expect(tab.locator('.neo-button-badge')).toHaveCount(0, {timeout: 20000})
 		: await expect(tab.locator('.neo-button-badge')).toHaveText(String(before - 1), {timeout: 20000})

@@ -1,3 +1,4 @@
+- Calendar: in the new web client the count of open invitations on the module tab goes down as soon as you answer an invitation; it waited for the server push, which can take a minute
 - Calendar: in the new web client holidays and tasks no longer go missing when events change while a period loads, and a selected event stays selected after the events reload, so Delete still deletes it
 - Calendar: in the new web client the event's title field shows its hint "Enter a title, name or place", and a calendar's empty Owner field shows "Shared"
 - Calendar: in the new web client a calendar preference saved in My account (e.g. multiline event blocks) shows in the calendar at once; it could take up to half a minute
