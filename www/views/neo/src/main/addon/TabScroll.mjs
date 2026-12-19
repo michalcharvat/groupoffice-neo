@@ -2,7 +2,8 @@ import Base from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
 
 /**
  * @summary Main thread side of a tab strip that scrolls sideways when its tabs don't fit: the module tabs of
- * GO.view.MainView's top bar (classic MainLayout.js tab panel, enableTabScroll).
+ * GO.view.MainView's top bar (classic MainLayout.js tab panel, enableTabScroll) and every top or bottom tab bar of a
+ * tab container (src/tab/tabScroll.mjs).
  *
  * - The owner (the bar around the strip) has the class `go-tabs-overflow` while the tabs don't fit, and
  *   `go-tabs-at-start` / `go-tabs-at-end` while the strip is scrolled to that end: the scroll arrows show and
@@ -11,7 +12,7 @@ import Base from '../../../node_modules/neo.mjs/src/main/addon/Base.mjs';
  * - The mouse wheel scrolls the strip sideways. Touch and trackpads scroll it natively, and the browser scrolls
  *   a tab that gets the keyboard focus into view.
  * - A long touch press on a tab opens its context menu (iOS Safari fires no `contextmenu` for it): the tabs
- *   close only from that menu.
+ *   close only from that menu. `longPress: false` leaves it out (tab bars of tab containers, src/tab/tabScroll.mjs).
  *
  * Measured in the main thread: the App worker would need a round trip per scroll and resize.
  *
@@ -50,9 +51,10 @@ class TabScroll extends Base {
      * @param {Object} data
      * @param {String} data.id      the scrolling element, its tabs are its children
      * @param {String} data.ownerId the element that gets the overflow classes
+     * @param {Boolean} [data.longPress=true] a long touch press opens the tab's context menu
      * @returns {Boolean} false when the elements are not in the DOM
      */
-    register({id, ownerId}) {
+    register({id, ownerId, longPress = true}) {
         this.unregister({id});
 
         const el    = document.getElementById(id),
@@ -62,7 +64,7 @@ class TabScroll extends Base {
             return false
         }
 
-        const state = {el, owner};
+        const state = {el, owner, longPress};
 
         state.onScroll = () => this.update(state);
         state.onWheel  = e => this.onWheel(state, e);
@@ -73,7 +75,7 @@ class TabScroll extends Base {
         el.addEventListener('scroll', state.onScroll, {passive: true});
         // not passive: a vertical wheel turn scrolls the strip instead of the page
         el.addEventListener('wheel', state.onWheel, {passive: false});
-        TabScroll.pressEvents.forEach(name => el.addEventListener(name, state.onPress, {capture: true}));
+        longPress && TabScroll.pressEvents.forEach(name => el.addEventListener(name, state.onPress, {capture: true}));
         state.resize.observe(el);
         // tabs added, shown, hidden or pressed (neo sets class and style); not the text inside them
         state.mutation.observe(el, {attributes: true, attributeFilter: ['class', 'style'], attributeOldValue: true, childList: true, subtree: true});
@@ -102,7 +104,7 @@ class TabScroll extends Base {
             state.mutation.disconnect();
             state.el.removeEventListener('scroll', state.onScroll);
             state.el.removeEventListener('wheel', state.onWheel);
-            TabScroll.pressEvents.forEach(name => state.el.removeEventListener(name, state.onPress, {capture: true}));
+            state.longPress && TabScroll.pressEvents.forEach(name => state.el.removeEventListener(name, state.onPress, {capture: true}));
             clearTimeout(state.press?.timer);
             state.owner.classList.remove('go-tabs-overflow', 'go-tabs-at-start', 'go-tabs-at-end');
             this.strips.delete(id)

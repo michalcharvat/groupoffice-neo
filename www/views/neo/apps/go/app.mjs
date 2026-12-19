@@ -10,6 +10,8 @@ import '../../src/form/textSelectOnFocus.mjs';
 import '../../src/form/textTriggers.mjs';
 import '../../src/form/textFieldHook.mjs';
 import '../../src/form/noNativeSubmit.mjs';
+import '../../src/tab/tabScroll.mjs';
+import '../../src/toolbar/overflow.mjs';
 import '../../src/form/pickUserChange.mjs';
 import '../../src/data/stringFieldsKeepTags.mjs';
 

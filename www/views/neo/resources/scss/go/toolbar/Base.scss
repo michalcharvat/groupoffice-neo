@@ -17,3 +17,8 @@
         --neo-button-padding: var(--neo-toolbar-button-padding);
     }
 }
+
+// a button that doesn't fit is in the toolbar's ⋮ menu (src/toolbar/overflow.mjs); the main thread still knows its width
+.neo-theme-go .neo-toolbar > .go-tb-overflowed {
+    display: none !important;
+}
