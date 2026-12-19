@@ -1,3 +1,4 @@
+- Email: in the new web client a message from an unknown sender shows the default avatar again; its image failed to load
 - Core: in the new web client every list and tree shows an item you just added, changed or deleted at once, also when the connection for live updates is down; it could keep a deleted item or miss a new one for a minute or more
 - Core: in the new web client the header search (Ctrl+Shift+F) puts the cursor in its field also while a module is still opening; the typing could go nowhere
 - Core: in the new web client a name or other text you type right after opening a new item's dialog (a note, a dashboard board) is kept; it could be cleared when the dialog finished preparing the new item
