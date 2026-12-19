@@ -294,8 +294,6 @@ class Main extends ModulePanel {
 
         store.on('load', me.selectPendingRecord, me);
 
-        detail.getReference('toolbar').insert(0, me.showCenterButton());
-
         detail.on('edit', ({record}) => me.openDialog(record));
         // the detail's ⋮ is the contact menu
         detail.menuItems = contact => me.contactMenuItems([contact]);

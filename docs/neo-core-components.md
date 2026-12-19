@@ -598,9 +598,11 @@ A module whose center is a wide grid (many columns, classic center flex + east 4
 `regions: {center: {width: 0}, east: {width: 400}}`: the default 500dp center (it can shrink to 300dp) shows only a few columns. The
 default stays the GOUI layout (center 500, east flexes) for list-and-detail modules like notes.
 
-`showCenterButton()` (the phone "close") belongs in the detail panel's own toolbar
-(`detail.getReference('toolbar').insert(0, me.showCenterButton())`, as notes), like the back arrow
-in the classic detail toolbar. A separate east toolbar `['->', showCenterButton()]` (crew) is
+`showCenterButton()` (the phone "close") belongs in the detail panel's own toolbar, like the back arrow in the
+classic detail toolbar. Since 2026-12-20 ModulePanel puts it there itself (`addDetailBackButtons()` on the first mount:
+first in the `toolbar` of every GO.detail.Panel of the east, unless the module put one with `go-show-center` anywhere in
+the east); a
+module adds it only to another east panel (email's message) or to a detail it creates after the first mount. A separate east toolbar `['->', showCenterButton()]` (crew) is
 hidden above 576px (a toolbar with only `go-for-small-device` buttons and empty items such as
 `'->'`; before 2026-11-28 its padding put 14px above the detail toolbar), but on a phone it is an
 extra row above the detail toolbar that classic doesn't have. Measured 2026-11-28 (wide, desktop
@@ -621,9 +623,11 @@ it for every module; a module does **not** override `route()`. In order:
 3. The module's ModuleRegistry `routes` (`{Note: id => 'note/' + id}`, the same map search, links, alerts and
    reminders resolve with `resolveRoute()`): `parseRecordRoute(path)` turns each into `^note/(\d+)$` and calls
    `showRecord(id, entity)`.
-4. Anything else: `onUnknownRoute(path)`. By default the module root (`''`) drops `pendingRecordId` and, while a phone
-   shows the east panel, activates the center (Back from a record, classic `routeDefault()`); other paths do nothing.
-   Email opens its default folder, calendar its start view (their overrides replace the default).
+4. Anything else: `onUnknownRoute(path)`, a hook that does nothing by default. For the module root (`''`) route() first
+   calls `leaveRecordRoute()`: drops `pendingRecordId` and, while a phone shows the east panel, activates the center
+   (Back from a record, classic `routeDefault()`). An override (email: its default folder, calendar: its start view)
+   so cannot skip the phone part (2026-12-20; before, 61 overrides in sf/amd skipped it). A `pathRoutes` handler whose
+   path shows no record calls `leaveRecordRoute()` itself (email: a folder without a message).
 
 `showRecord(id, entity)` (the notes behaviour, now shared): `activatePanel('east')`; when the `routeGrid` reference
 (default `grid`) has the row, `selectRow()` + `showInDetail(record)`; else `pendingRecordId = id` and
@@ -638,7 +642,7 @@ Overridable pieces, the only ones a module overrides:
   their names and properties, maildomains loads by id also for a grid row).
 - `showRecord(id, entity)`: when the record is no row of the grid (files: a folder opens, a file is shown in its
   folder; calendar: the event opens over the period).
-- `onUnknownRoute(path)`: the module root.
+- `onUnknownRoute(path)`: the module root (the phone part already ran in route()).
 
 A selection in the grid puts its route in the address with `setRecordRoute(id[, entity])` (`recordRoute()` builds
 `<module>/<registry path>`), so the record route has one definition, the registry. Back (`showCenter()`), a deleted
@@ -3043,7 +3047,9 @@ vehicle detail on a box click too. Test `tests/navCheckList.test.mjs` "itemClick
 
 `ModulePanel#showCenter()` (the `showCenterButton()` handler, `handler: 'up.showCenter'`) shows the center and, while
 the window's hash is still the route of a record an east detail shows (`getRoute({id})`), replaces it with the module
-root (`replaceRoute(…, {ifHash})`, no history entry), as classic's narrow back did: a reload shows the list, not the
+root (`replaceRoute(…, {ifHash})`, no history entry); an east without a detail that has `getRoute()` (email's message) leaves the
+last path route() ran (`routedPath`) the same way. With a detail only its record route is left: a detail shown by a
+selection keeps the list's route (files: `#files/folder/12`) in the address. As classic's narrow back did: a reload shows the list, not the
 detail again. The detail keeps its record; a click on the same row routes to it again. `setEastHidden(true)` still only
 switches the panel. Test `tests/modulePanel.test.mjs` "showCenter()". Every ModulePanel port gets it (dmarcreport,
 epo, …); ports with an own back handler that calls `activatePanel('center')` should call `showCenter()`.

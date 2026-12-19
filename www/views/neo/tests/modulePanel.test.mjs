@@ -115,6 +115,72 @@ describe('GO.modules.ModulePanel leaveDeletedRecords()', () => {
         assert.deepEqual(replaced, [{value: 'suppliers', windowId: 1, ifHash: 'suppliers/supplier/6'}])
     });
 
+    it('showCenter(): an east panel without a route (no detail) leaves the last route for the module root', async () => {
+        const panel = fakePanel(null);
+
+        Object.assign(panel, {moduleName: 'email', routedPath: '1/INBOX/5', showCenter: ModulePanel.prototype.showCenter});
+        replaced.length = 0;
+        hash = 'email/1/INBOX/5';
+        panel.showCenter();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.deepEqual(panel.activated, ['center']);
+        assert.deepEqual(replaced, [{value: 'email', windowId: 1, ifHash: 'email/1/INBOX/5'}]);
+
+        // a detail without getRoute() (email's message is an isDetailPanel for printing) counts as none
+        replaced.length = 0;
+        panel.panels.east.down = (config, first = true) => config.isDetailPanel && first === false ? [{entityName: 'Message'}] : null;
+        panel.showCenter();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.deepEqual(replaced, [{value: 'email', windowId: 1, ifHash: 'email/1/INBOX/5'}]);
+
+        // the module root: nothing to leave
+        replaced.length = 0;
+        panel.routedPath = '';
+        panel.showCenter();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.deepEqual(replaced, [])
+    });
+
+    it('addDetailBackButtons(): the back button first in each east detail toolbar', () => {
+        const toolbar = items => ({items, inserted: [], insert(index, item) {this.inserted.push([index, item])}}),
+              first   = toolbar([{cls: ['small']}]),
+              second  = toolbar([]),
+              detail  = tb => ({getReference: name => name === 'toolbar' ? tb : null}),
+              panel   = fakePanel([detail(first), detail(second), detail(null)]);
+
+        panel.panels.east.items = [{items: [first]}, {items: [second]}];
+        panel.showCenterButton = ModulePanel.prototype.showCenterButton;
+        ModulePanel.prototype.addDetailBackButtons.call(panel);
+
+        [first, second].forEach(tb => {
+            assert.equal(tb.inserted.length, 1);
+            assert.equal(tb.inserted[0][0], 0);
+            assert.ok(tb.inserted[0][1].cls.includes('go-show-center'))
+        })
+    });
+
+    it('addDetailBackButtons(): none while the module put its own anywhere in the east (a toolbar above the detail too)', () => {
+        const tb     = {items: [], inserted: [], insert(index, item) {this.inserted.push([index, item])}},
+              panel  = fakePanel([{getReference: () => tb}]);
+
+        // crew: ['->', showCenterButton()] in a toolbar of its own above the detail
+        panel.panels.east.items = [{items: ['->', {cls: ['small', 'go-for-small-device', 'go-show-center']}]}, {items: [tb]}];
+        panel.showCenterButton = ModulePanel.prototype.showCenterButton;
+        ModulePanel.prototype.addDetailBackButtons.call(panel);
+        assert.deepEqual(tb.inserted, [])
+    });
+
+    it('showCenter(): with a detail in the east the last route stays when it is no record route (files: a folder)', async () => {
+        const panel = fakePanel([fakeDetail('File', {record: {id: 9}})]);
+
+        Object.assign(panel, {moduleName: 'files', routedPath: 'folder/12', showCenter: ModulePanel.prototype.showCenter});
+        replaced.length = 0;
+        hash = 'files/folder/12';
+        panel.showCenter();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.deepEqual(replaced, [])
+    });
+
     it('keeps a phone on the west panel while it empties the detail', async () => {
         const detail = fakeDetail('Supplier', {requestedId: '5'}),
               panel  = fakePanel(detail);
@@ -356,13 +422,13 @@ describe('GO.modules.ModulePanel route()', () => {
               grid   = {store: {get: () => null, on: () => {}}},
               panel  = {
                   moduleName: 'testroute', routeGrid: 'grid', routeDetail: 'detail', pendingRecordId: null,
-                  routeReady: null, routeSeq: 0, pathRoutes: null, activated: [], unknown: [], detail, grid,
+                  routeReady: null, routeSeq: 0, pathRoutes: null, activated: [], unknown: [], detail, grid, panels: {},
                   getReference: name => ({grid, detail})[name],
                   activatePanel(name) {this.activated.push(name)},
                   ...extra
               };
 
-        ['route', 'parseRecordRoute', 'recordRoute', 'showRecord', 'watchRouteGrid', 'fetchIntoDetail', 'showInDetail']
+        ['route', 'parseRecordRoute', 'recordRoute', 'showRecord', 'watchRouteGrid', 'fetchIntoDetail', 'showInDetail', 'leaveRecordRoute']
             .forEach(name => panel[name] ??= proto[name]);
         panel.onUnknownRoute ??= function(path) {this.unknown.push(path)};
         return panel
@@ -399,10 +465,9 @@ describe('GO.modules.ModulePanel route()', () => {
         assert.deepEqual(panel.detail.loads, [])
     });
 
-    it('the default onUnknownRoute(): the module root leaves the record, a phone on the east shows the center', async () => {
+    it('the module root leaves the record, a phone on the east shows the center, also when onUnknownRoute() is overridden without super', async () => {
         const east  = {cls: []},
               panel = fakeRouted({
-                  onUnknownRoute: proto.onUnknownRoute,
                   panels        : {east},
                   activatePanel(name) {this.activated.push(name); east.cls = name === 'east' ? ['go-active'] : []}
               });
@@ -419,7 +484,33 @@ describe('GO.modules.ModulePanel route()', () => {
 
         // west (or center) shown: the root keeps it (a delete that replaces the hash with the root)
         await panel.route('');
-        assert.deepEqual(panel.activated, ['east', 'center'])
+        assert.deepEqual(panel.activated, ['east', 'center']);
+        // the module's override still ran for every unknown path and the root
+        assert.deepEqual(panel.unknown, ['nosuch/path', '', ''])
+    });
+
+    it('a pathRoutes handler that shows no record calls leaveRecordRoute(): a phone on the east shows the center', async () => {
+        const east  = {cls: ['go-active']},
+              panel = fakeRouted({
+                  panels    : {east},
+                  pathRoutes: {'^\\d+(?:/|$)': function(match) {match.input.includes('/m') || this.leaveRecordRoute()}},
+                  activatePanel(name) {this.activated.push(name); east.cls = name === 'east' ? ['go-active'] : []}
+              });
+
+        await panel.route('1/INBOX/m5');
+        assert.deepEqual(panel.activated, []);
+        await panel.route('1/INBOX');
+        assert.deepEqual(panel.activated, ['center']);
+        assert.deepEqual(panel.unknown, [])
+    });
+
+    it('remembers the path of the route that ran for showCenter()', async () => {
+        const panel = fakeRouted();
+
+        await panel.route('item/5');
+        assert.equal(panel.routedPath, 'item/5');
+        await panel.route(undefined);
+        assert.equal(panel.routedPath, '')
     });
 
     it('tries pathRoutes first, by method name or function', async () => {

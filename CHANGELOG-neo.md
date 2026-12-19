@@ -1,3 +1,4 @@
+- Core: in the new web client a phone's Back (the browser's, the phone's or the arrow in the detail's toolbar) goes from a record to the list in every module; in e-mail Back from a message kept showing the message
 - Core: on phones the new web client's Save, Cancel and other toolbar buttons (e.g. in System settings and My account) have their normal padding again instead of shrinking to their text, and the login window's buttons line up with its fields
 - Core: in the new web client the rows of a phone list (e-mail, notes, contacts) can be swiped on iPhone and iPad also when the list is scrolled to the top; there the swipe actions did not open, e.g. on the first message
 - Core: in the new web client System settings and My account list the core cards first and the modules' cards below a separator line, sorted A-Z by their name in your language; the modules' cards came in no particular order

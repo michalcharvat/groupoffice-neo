@@ -429,7 +429,6 @@ class Main extends ModulePanel {
             dropError : ({error}) => me.showError(error)
         });
 
-        detail.getReference('toolbar').insert(0, me.showCenterButton());
         detail.on({
             edit    : ({record}) => me.openDialog(record.id),
             delete  : ({record}) => me.deleteTasks([record]),

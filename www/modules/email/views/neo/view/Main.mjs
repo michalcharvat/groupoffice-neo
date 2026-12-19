@@ -415,6 +415,12 @@ class Main extends ModulePanel {
         let me     = this,
             target = parseRoutePath(match.input);
 
+        // a folder without a message: a phone shows the list (Back from a message), a message still loading stays away
+        if (!target?.uid) {
+            me.pendingUid = null;
+            me.leaveRecordRoute()
+        }
+
         if (!target) {
             me.onUnknownRoute();
             return
@@ -428,7 +434,9 @@ class Main extends ModulePanel {
         if (target.accountId !== me.accountId || target.mailbox !== me.mailbox) {
             me.openFolder(target.accountId, target.mailbox, {uid: target.uid, fromRoute: true})
         } else if (target.uid) {
-            me.showUid(target.uid)
+            me.showUid(target.uid);
+            // a phone shows it (the browser's Forward to a message; selectRow() fires no selectionChange)
+            me.activatePanel('east')
         }
     }
 
