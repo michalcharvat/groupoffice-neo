@@ -9,3 +9,11 @@
     --neo-toolbar-button-padding  : 0 #{go.dp(18)};
     --neo-toolbar-button-font-size: #{go.sp(15)};
 }
+
+// neo's toolbar/Base.css cuts a toolbar button's padding to 5px under 600px (Save, Cancel, Next shrink to their text):
+// GO keeps dp(18) on phones as GOUI does; a button that sets its own padding (a size class, a card bbar) still wins
+@media (max-width: 600px) {
+    .neo-theme-go :where(.neo-toolbar) {
+        --neo-button-padding: var(--neo-toolbar-button-padding);
+    }
+}
