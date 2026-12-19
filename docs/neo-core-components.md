@@ -1421,8 +1421,13 @@ first port missed because it took the ExtJS wrapper as source.
   shell's module tabs and several dialogs keep inactive cards in the DOM with `neo-inactive-item`), the store is
   marked `dirty` and observes `mounted`, `hidden` and `wrapperCls` of those components and their parents; the first
   time one shows it reloads once (`pushReload()`, so unsaved edits still wait). A load cancels the wait. A store
-  without bound components reloads as before. `reloadWhenHidden: true` opts out (a count on a button that depends on
-  a hidden list). `pushLoad` stays the last started push reload, so PhoneList's pull to refresh is unchanged.
+  without bound components reloads as before. An empty store never postpones (2026-12-19): a component hidden while
+  the store has no rows (a detail card that shows only with rows, the amd links visit history, suppliers documents)
+  would never show, so the reload that shows it never came; links and suppliers had set `reloadWhenHidden` for it.
+  Empty means no rows at all (`allItems`: rows a local filter hides count; a `toRecords` store counts rows, not entities). A card that clears its store
+  uses `emptyScope()`, not `clear()`: not loaded, so a push does not query the item shown before, and it drops a
+  queued or postponed push of that item.
+  `reloadWhenHidden: true` opts out (a count on a button that depends on a hidden list). `pushLoad` stays the last started push reload, so PhoneList's pull to refresh is unchanged.
   Limit: the observers cover the components bound when the push came; a list that binds the dirty store later and
   shows right away waits for one of those to show (none of GO's screens does this; bind-time tracking would fix it).
 - Kept: `trackChanges` waiting (`pushPending`), `scopeKeys`, relations reloading, `loadMore()` (a page read at
