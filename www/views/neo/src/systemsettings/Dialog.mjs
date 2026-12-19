@@ -30,6 +30,8 @@ import {CORE_CARDS, mayManage} from './cards.mjs';
  *
  * Fires `cardChange` {itemId} with the shown card, once its first card shows and on every
  * switch: the main view puts it in the address ("#systemsettings/<itemId>"), so a card can be linked.
+ *
+ * The core cards keep their order; the modules' cards follow A-Z by title under a separator line.
  */
 class Dialog extends Window {
     static config = {
@@ -167,12 +169,13 @@ class Dialog extends Window {
             return
         }
 
-        [...core, ...modules].forEach(({itemId, title, icon, iconCls, panel, config}) => {
+        // the modules' cards (A-Z, loadSettingsPanels()) under a separator line
+        [...core, ...modules].forEach(({itemId, title, icon, iconCls, panel, config}, index) => {
             me.itemIds.push(itemId);
             const card = me.cards.add({
                       module: Container,
                       cls   : ['go-settings-card'],
-                      header: {module: HeaderButton, text: title, icon, iconCls},
+                      header: {module: HeaderButton, text: title, icon, iconCls, cls: index && index === core.length ? ['go-settings-group-start'] : []},
                       layout: {ntype: 'vbox', align: 'stretch'},
                       items : [{module: panel, flex: 1, ...config}]
                   }),
