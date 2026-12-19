@@ -49,7 +49,7 @@ class SubConditionsDialog extends Window {
             items    : [{
                 module   : FieldSet,
                 reference: 'fieldSet',
-                style    : {padding: '16px', gap: '12px', overflow: 'auto'},
+                style    : {padding: '16px', overflow: 'auto'},
                 flex     : 1,
                 filters  : me.filters,
                 value    : me.value

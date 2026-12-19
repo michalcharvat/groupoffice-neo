@@ -89,7 +89,7 @@ class MessageListDemo extends Page {
             {
                 module: Container,
                 layout: {ntype: 'hbox', align: 'center', wrap: 'wrap'},
-                style : {gap: '8px'},
+                cls   : ['go-gap-sm'],
                 items : [
                     button('Receive', () => me.list.appendRows([message(me.nextId++)])),
                     button('Send own', () => me.list.appendRows([{...message(me.nextId++), author: 'Me'}], {forceBottom: true})),

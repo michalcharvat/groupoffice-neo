@@ -207,3 +207,33 @@
     border          : go.dp(4) solid transparent;
     border-radius   : var(--neo-grid-scrollbar-thumb-border-radius, 16px);
 }
+
+// Gap between the items of a hbox/vbox (or grid) container: put `cls: ['go-gap-sm']` on it instead of an inline
+// `style: {gap: '8px'}`. The --go-gap-* tokens are px (not dp) so screens keep the spacing they had inline.
+.neo-theme-go {
+    --go-gap-xs: 4px;
+    --go-gap-sm: 8px;
+    --go-gap-md: 12px;
+    --go-gap-lg: 16px;
+
+    @each $size in (xs, sm, md, lg) {
+        .go-gap-#{$size} {
+            gap: var(--go-gap-#{$size}) !important; // beats the component sheets' gap, as the replaced inline style did (and an inline gap too)
+        }
+    }
+}
+
+// min-height: 0 lets a vbox item shrink below its content, so what scrolls inside it scrolls instead of pushing the
+// vbox: the `style: {minHeight: 0}` modules set by hand. An item that scrolls itself (go-scroll, an inline overflow)
+// needs none: the automatic minimum of a scroll container is 0 already. By default on a growing (neo writes
+// `flex: <n> 1 0%` inline; `flex: none` reads `flex: 0 0 auto`; an item with a height has no inline flex) fit-layout item, whose one child fills it. Not on every
+// growing item: neo gives each item of an align: 'stretch' vbox flex 1, and in a scrolling form those rows must keep
+// their content height. :where() = zero specificity, so a component's own min-height wins.
+:where(.neo-theme-go .neo-flex-direction-column > .neo-layout-fit[style*="flex: "]:not([style*="flex: 0 "])) {
+    min-height: 0;
+}
+
+// any other item that must shrink (a plain vbox holding a scroller): cls ['go-shrink']; !important beats component sheets
+.neo-theme-go .go-shrink {
+    min-height: 0 !important;
+}

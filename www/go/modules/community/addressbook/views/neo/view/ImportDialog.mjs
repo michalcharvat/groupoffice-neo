@@ -45,7 +45,8 @@ class ImportDialog extends Window {
             ntype : 'container',
             flex  : 'none',
             layout: {ntype: 'vbox', align: 'stretch'},
-            style : {gap: '16px', padding: '8px 16px'},
+            cls   : ['go-gap-lg'],
+            style : {padding: '8px 16px'},
             items : [{
                 // the import only adds contacts
                 module    : AddressBookCombo,

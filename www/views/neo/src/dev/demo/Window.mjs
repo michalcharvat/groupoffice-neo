@@ -58,7 +58,8 @@ class Window extends Page {
             {
                 module: Toolbar,
                 layout: {ntype: 'hbox', align: 'center', wrap: 'wrap'},
-                style : {padding: 0, gap: '8px'},
+                cls   : ['go-gap-sm'],
+                style : {padding: 0},
                 items : [
                     button(t('Basic window'), () => me.openWindow({
                         title       : t('Basic window'),
@@ -102,7 +103,8 @@ class Window extends Page {
             {
                 module: Toolbar,
                 layout: {ntype: 'hbox', align: 'center', wrap: 'wrap'},
-                style : {padding: 0, gap: '8px'},
+                cls   : ['go-gap-sm'],
+                style : {padding: 0},
                 items : [
                     button(t('Prompt'), async () => {
                         const name = await TextPrompt.ask({appName: me.appName, windowId: me.windowId, title: t('Enter your name'), label: t('Name')});
@@ -166,7 +168,8 @@ class Window extends Page {
                 reference: 'form',
                 flex     : 1,
                 layout   : {ntype: 'vbox', align: 'stretch'},
-                style    : {gap: '16px', padding: '16px', overflow: 'auto'},
+                cls      : ['go-gap-lg'],
+                style    : {padding: '16px', overflow: 'auto'},
                 items    : [{
                     module       : TextField,
                     name         : 'subject',

@@ -38,7 +38,7 @@ class FilePreviewDemo extends Page {
             {
                 module: Container,
                 layout: {ntype: 'hbox', align: 'center', wrap: 'wrap'},
-                style : {gap: '8px'},
+                cls   : ['go-gap-sm'],
                 items : [...SAMPLES.map(({text, file}) => ({
                     module : Button,
                     ui     : 'secondary',

@@ -40,7 +40,7 @@ class TreeDemo extends Container {
             ntype : 'container',
             layout: {ntype: 'vbox', align: 'stretch'},
             width : 320,
-            style : {gap: '8px'},
+            cls   : ['go-gap-sm'],
             items : [{
                 module   : TextField,
                 labelText: 'Search (e.g. "an", "item 1")',
@@ -104,7 +104,7 @@ class TreeDemo extends Container {
         }, {
             ntype : 'container',
             layout: {ntype: 'vbox', align: 'start'},
-            style : {gap: '8px'},
+            cls   : ['go-gap-sm'],
             items : [{
                 module : Button,
                 ui     : 'secondary',

@@ -3710,3 +3710,21 @@ with Odoo semantics (shown if any configuring group shows it). Presentation only
 - Not done yet (follow-up cards): group layer; hiding fields in dialogs (owner: hidden fields should not be fillable
   either); grid default columns; keys on the other details' cells; live update of other open clients (they get a
   saved layout with their next session load).
+
+## Layout gap classes and min-height default (2026-12-19)
+
+Repeat-fix finding #6 (owner remarks, "the same thing fixed many times"): ~120 `style: {gap: '8px'}` and ~50
+`style: {minHeight: 0}` set by hand. theme-go (`resources/scss/go/shared/_layout.scss`) now carries both:
+
+- **Gap**: `cls: ['go-gap-sm']`; the sizes `go-gap-xs`, `-sm`, `-md`, `-lg` are 4 / 8 / 12 / 16px (tokens `--go-gap-*`,
+  px not dp, so swept screens stay pixel-equal). `!important`, because the inline style it replaces beat the theme's
+  ~200 component `gap` rules (it also beats an inline `gap` or `layout: {gap}` on the same element: use one or the other). Other values ('0 8px', 20/24px, the 1.6rem fieldset step via `layout: {gap}`) stay as
+  they are. In a class's static config add the class to its existing `cls` array (an instance `cls` replaces the
+  class's own `cls`; `baseCls` stays).
+- **min-height: 0**: a flex item that scrolls itself (`go-scroll`, inline `overflow`) needs none: the automatic
+  minimum of a scroll container is 0 by the CSS spec, so delete such `minHeight: 0`. A growing fit-layout item of a
+  vbox (inline `flex: <n> 1 0%`; not one with a `height`, which gets no inline flex) gets it from the theme. Any other item that must shrink (a plain vbox holding a grid or scroller): `cls:
+  ['go-shrink']`. Not a default for every growing item: neo's Flexbox gives each item of an `align: 'stretch'` vbox
+  `flex: 1 1 0%`, and rows of a scrolling form must keep their content height.
+- Guard: `tests/layoutGapClasses.test.mjs` fails on an inline 4/8/12/16px gap or `minHeight: 0` in core src or a core
+  module; e2e `e2e/layoutGapMinHeight.spec.mjs`. sf/amd modules are swept by their own cards.

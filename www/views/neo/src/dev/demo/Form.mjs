@@ -19,7 +19,7 @@ const inline = {labelPosition: 'inline'};
  * @returns {Object}
  */
 function row(items) {
-    return {ntype: 'container', layout: {ntype: 'hbox', align: 'start'}, style: {gap: '16px'}, itemDefaults: {flex: 1}, items}
+    return {ntype: 'container', layout: {ntype: 'hbox', align: 'start'}, cls: ['go-gap-lg'], itemDefaults: {flex: 1}, items}
 }
 
 /**
@@ -46,7 +46,8 @@ class Form extends Page {
                 module   : FormContainer,
                 reference: 'form',
                 layout   : {ntype: 'vbox', align: 'stretch'},
-                style    : {gap: '16px', maxWidth: '720px'},
+                cls      : ['go-gap-lg'],
+                style    : {maxWidth: '720px'},
                 items    : [
                     row([
                         {module: TextField, name: 'firstName', labelText: t('First name'), ...inline, required: true},
@@ -94,14 +95,16 @@ class Form extends Page {
                 // the name only: content may be encrypted (the notes dialog decrypts it)
                 properties: ['id', 'name'],
                 layout    : {ntype: 'vbox', align: 'stretch'},
-                style     : {gap: '16px', maxWidth: '720px'},
+                cls       : ['go-gap-lg'],
+                style     : {maxWidth: '720px'},
                 items     : [
                     {module: TextField, name: 'name', labelText: t('Name'), ...inline, required: true}
                 ]
             } : p(t('The notes module is not available.')),
             client.hasCapability('go:community:notes') && {
                 module: Toolbar,
-                style : {padding: 0, gap: '8px', maxWidth: '720px'},
+                cls   : ['go-gap-sm'],
+                style : {padding: 0, maxWidth: '720px'},
                 items : [
                     {module: Button, ui: 'secondary', text: t('Load newest note'), handler: () => me.loadNote().catch(e => notifyError(me, e))},
                     {module: Button, ui: 'secondary', text: 'isModified()', handler: () => me.logModified().catch(e => notifyError(me, e))},

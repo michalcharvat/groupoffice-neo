@@ -58,13 +58,13 @@ export const NAME_PARTS = ['firstName', 'middleName', 'lastName'];
  * @returns {Object} container config
  */
 export function nameParts(prefix = '', config = {}) {
-    const row = items => ({ntype: 'container', layout: {ntype: 'hbox', align: 'start'}, style: {gap: '8px'}, items});
+    const row = items => ({ntype: 'container', layout: {ntype: 'hbox', align: 'start'}, cls: ['go-gap-sm'], items});
 
     return {
         ntype : 'container',
         flex  : 'none',
         layout: {ntype: 'vbox', align: 'stretch'},
-        style : {gap: '8px'},
+        cls   : ['go-gap-sm'],
         items : [row([
             text(prefix + 'firstName', t('First'), {flex: 1}),
             text(prefix + 'middleName', t('Middle'), {width: 120, flex: 'none'}),
@@ -94,7 +94,7 @@ export function fullName(container, prefix = '') {
  * @param {Object[]} items
  * @returns {Object}
  */
-export const column = items => ({ntype: 'container', layout: {ntype: 'vbox', align: 'stretch'}, style: {gap: '8px'}, items});
+export const column = items => ({ntype: 'container', layout: {ntype: 'vbox', align: 'stretch'}, cls: ['go-gap-sm'], items});
 
 /**
  * FormGroup of typed values (FormGroup in ExtJS): type combo, the value field(s), remove
@@ -114,11 +114,10 @@ export function typedList(name, langKey, defaultType, valueFields, addText) {
         name,
         reference,
         flex      : 'none',
-        style     : {gap: '8px'},
+        cls       : ['go-gap-sm'],
         buildField: () => ({
             module: FormContainer,
-            cls   : ['go-ab-row'],
-            style : {gap: '8px'},
+            cls   : ['go-ab-row', 'go-gap-sm'],
             items : [
                 {module: Hidden, name: 'id'},
                 select('type', t('Type'), typeOptions(langKey), {width: 140, flex: 'none', clearable: false}),
@@ -164,13 +163,13 @@ export const addressList = (prefix = '') => typedList(prefix + 'addresses', 'add
     ntype : 'container',
     flex  : 1,
     layout: {ntype: 'vbox', align: 'stretch'},
-    style : {gap: '8px'},
+    cls   : ['go-gap-sm'],
     items : [
         {module: TextArea, name: 'address', labelText: t('Address'), labelPosition: 'inline', height: 72},
         {
             ntype : 'container',
             layout: {ntype: 'hbox', align: 'start'},
-            style : {gap: '8px'},
+            cls   : ['go-gap-sm'],
             items : [
                 text('zipCode', t('ZIP code'), {width: 120, flex: 'none'}),
                 text('city', t('City'), {flex: 1})
@@ -178,7 +177,7 @@ export const addressList = (prefix = '') => typedList(prefix + 'addresses', 'add
         }, {
             ntype : 'container',
             layout: {ntype: 'hbox', align: 'start'},
-            style : {gap: '8px'},
+            cls   : ['go-gap-sm'],
             items : [
                 text('state', t('State'), {flex: 1}),
                 {module: SelectCountry, name: 'countryCode', labelText: t('Country'), flex: 1}

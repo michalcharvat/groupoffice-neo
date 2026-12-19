@@ -47,7 +47,7 @@ class Main extends ModulePanel {
             {
                 ntype : 'container',
                 layout: {ntype: 'hbox', wrap: 'wrap'},
-                style : {gap: '8px'},
+                cls   : ['go-gap-sm'],
                 items : ['hello', 'note/5', 'a/b/c'].map(path => ({
                     module : Button,
                     ui     : 'secondary',
