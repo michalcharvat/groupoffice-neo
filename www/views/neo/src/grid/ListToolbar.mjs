@@ -161,6 +161,8 @@ class ListToolbar extends Container {
                 module   : Button,
                 icon     : 'more_vert',
                 reference: 'moreButton',
+                // buttons that don't fit go to this menu (src/toolbar/overflow.mjs)
+                isOverflowMenu: true,
                 hidden   : me.showMore !== true,
                 tooltip  : t('More options'),
                 handler  : () => me.showMoreMenu()
@@ -308,16 +310,17 @@ class ListToolbar extends Container {
     }
 
     /**
-     * @summary Shows the ⋮ menu below its button.
+     * @summary Shows the ⋮ menu below its button: the toolbar buttons that don't fit first (src/toolbar/overflow.mjs).
      */
     showMoreMenu() {
-        const me = this;
+        const me       = this,
+              overflow = me.items[0].overflowMenuItems?.() || [];
 
         me.grid && MenuList.showAt({
             appName : me.appName,
             windowId: me.windowId,
             target  : me.getReference('moreButton').id,
-            items   : me.moreMenuItems()
+            items   : [...overflow, ...overflow.length ? [{separator: true}] : [], ...me.moreMenuItems()]
         })
     }
 

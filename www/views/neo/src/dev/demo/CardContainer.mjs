@@ -57,7 +57,8 @@ class CardContainer extends Page {
             p(t("Without the tab header: layout: {ntype: 'card'} and layout.activeIndex chooses the visible card.")),
             {
                 module: Toolbar,
-                style : {padding: 0, gap: '8px'},
+                cls   : ['go-gap-sm'],
+                style : {padding: 0},
                 items : TEXTS.map((text, i) => ({
                     module : Button,
                     ui     : 'secondary',

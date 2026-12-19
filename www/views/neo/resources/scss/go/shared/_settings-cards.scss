@@ -1,3 +1,5 @@
+@use "../go";
+
 // Cards listed on the left like go.NavMenu: a tab container with cls "go-settings-cards"
 // and tabBarPosition 'left' (My account, System settings). Shared: neo loads a class's
 // SCSS only with that class, and both dialogs use it.
@@ -84,7 +86,7 @@
 }
 
 // the back button of the phone card page (GO.tab.SettingsCards)
-@media (min-width: 577px) {
+@include go.not-phone {
     .neo-theme-go .go-settings-cards.neo-tab-container > .neo-tab-header-toolbar {
         > .go-settings-back,
         > .neo-toolbar-action-spacer {
@@ -95,7 +97,7 @@
 
 // phone: one page at a time (GO.tab.SettingsCards cardShown), the dialog's button bar below both. The list: the
 // cards full width; the card page: the back button and the card's name, then the card
-@media (max-width: 576px) {
+@include go.phone {
     .neo-theme-go .go-settings-cards.neo-tab-container {
         flex-direction: column !important;
     }
@@ -184,7 +186,7 @@
 }
 
 // phone, a card's page: its tab button is the page title next to the back button, no separator there
-@media (max-width: 576px) {
+@include go.phone {
     .neo-theme-go .go-settings-cards.go-card-shown.neo-tab-container > .neo-tab-header-toolbar > .neo-tab-header-button.go-settings-group-start {
         margin-top: 0;
 

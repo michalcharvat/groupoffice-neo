@@ -12,7 +12,7 @@ import {t}          from '../../Translate.mjs';
  * @returns {Object}
  */
 function pair(items) {
-    return {ntype: 'container', layout: {ntype: 'hbox', align: 'start'}, style: {gap: '16px'}, itemDefaults: {flex: 1}, items}
+    return {ntype: 'container', layout: {ntype: 'hbox', align: 'start'}, cls: ['go-gap-lg'], itemDefaults: {flex: 1}, items}
 }
 
 /**

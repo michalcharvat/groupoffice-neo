@@ -192,7 +192,9 @@ class MainView extends Container {
             module   : Toolbar,
             cls      : ['go-topbar'],
             reference: 'header',
-            flex     : 'none'
+            flex     : 'none',
+            // the module tabs scroll instead (src/toolbar/overflow.mjs)
+            overflowMenu: false
         }, {
             // GO's header search, over the top bar
             module   : SearchField,
@@ -450,6 +452,7 @@ class MainView extends Container {
             cls      : ['go-module-tabs'],
             reference: 'topbar',
             flex     : 1,
+            overflowMenu: false,
             // hidden until opened (tabs), in GO's module order
             items    : shown.map(m => ({
                 module   : Button,

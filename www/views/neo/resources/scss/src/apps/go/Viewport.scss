@@ -4,11 +4,15 @@
 .neo-theme-go {
     .go-viewport {
         background-color: var(--bg-mid);
+        // the top inset (status bar of the home screen app, black-translucent: HomeScreen) in the top bar colour
+        background-image: linear-gradient(var(--c-header-bg), var(--c-header-bg));
+        background-repeat: no-repeat;
+        background-size : 100% go.safe(top);
         color           : var(--fg-text);
         // the phone's notch and rounded corners; at the bottom only where no bottom navigation bar holds that zone
         padding         : go.safe(top) go.safe(right) go.safe(bottom) go.safe(left);
 
-        @media (max-width: 576px) {
+        @include go.phone {
             &:has(.go-main > .go-bottom-nav) {
                 padding-bottom: 0;
             }

@@ -5,7 +5,7 @@ import SearchButton from '../../../../../views/neo/src/toolbar/SearchButton.mjs'
 import TableTitle   from '../../../../../views/neo/src/component/TableTitle.mjs';
 import {selectRow}  from '../../../../../views/neo/src/grid/selectRow.mjs';
 import client       from '../../../../../views/neo/src/jmap/Client.mjs';
-import {escapeHtml, fileSize} from '../../../../../views/neo/src/Format.mjs';
+import {escapeHtml, fileSize, fillBarHtml} from '../../../../../views/neo/src/Format.mjs';
 import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
 import UploadButton from '../../../../../views/neo/src/component/UploadButton.mjs';
 import {enableDragDrop} from '../../../../../views/neo/src/component/dragDrop.mjs';
@@ -331,7 +331,6 @@ class Main extends ModulePanel {
         store.on('load', me.onFolderLoad, me);
         store.on('loadError', ({error}) => me.showError(error));
 
-        detail.getReference('toolbar').insert(0, me.showCenterButton());
         detail.on('action', event => me.onDetailAction(event));
         // the detail's ⋮ is the item menu of its row
         detail.menuItems = (record, target) => me.itemMenuItems([record], target);
@@ -555,12 +554,11 @@ class Main extends ModulePanel {
         }
 
         const ratio = Math.min(1, usage / quota),
-              state = ratio > .99 ? 'go-error' : ratio > .75 ? 'go-warning' : '';
+              text  = fmt(t('{usage} of {quota} used'), {usage: fileSize(usage * 1024 * 1024), quota: fileSize(quota * 1024 * 1024)});
 
         el.hidden = false;
-        el.html = `<div class="go-files-quota-text">${escapeHtml(fmt(t('{usage} of {quota} used'), {
-            usage: fileSize(usage * 1024 * 1024), quota: fileSize(quota * 1024 * 1024)}))}</div>
-            <div class="go-files-quota-bar ${state}"><span style="width:${Math.round(ratio * 100)}%"></span></div>`
+        el.html = `<div class="go-hint">${escapeHtml(text)}</div>`
+            + fillBarHtml(ratio * 100, {tone: ratio > .99 ? 'danger' : ratio > .75 ? 'warning' : null, title: text})
     }
 
     onSelectionChange({records}) {

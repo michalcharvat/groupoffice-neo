@@ -182,8 +182,8 @@ class ThumbsPanel extends TextList {
                   ? `<img src="${escapeHtml(/^([a-z]+:|\/)/i.test(record.thumb_url) ? record.thumb_url : client.baseUrl + record.thumb_url)}" alt="" loading="lazy" draggable="false">`
                   : `<i class="go-icon">${fileIcon(record)}</i>`,
               locked  = record.locked_user_id > 0
-                  ? `<i class="go-icon go-files-thumb-locked" title="${escapeHtml(t('Locked'))}">lock</i>` : '',
-              expired = isContentExpired(record.content_expire_date) ? ' content-expired' : '';
+                  ? `<i class="go-icon go-danger go-files-thumb-locked" title="${escapeHtml(t('Locked'))}">lock</i>` : '',
+              expired = isContentExpired(record.content_expire_date) ? ' go-danger' : '';
 
         return `<div class="go-files-thumb-image">${image}${locked}</div><span class="go-files-thumb-name${expired}">${name}</span>`
     }

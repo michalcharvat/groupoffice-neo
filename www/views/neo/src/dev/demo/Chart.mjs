@@ -59,7 +59,7 @@ class ChartDemo extends Page {
             {
                 module: Container,
                 layout: {ntype: 'hbox', align: 'center', wrap: 'wrap'},
-                style : {gap: '8px'},
+                cls   : ['go-gap-sm'],
                 items : [
                     {module: Button, ui: 'secondary', text: 'New data',          handler: 'up.onNewData'},
                     {module: Button, ui: 'secondary', text: 'Y axis 0 – 20',     handler: 'up.onAxis'},
@@ -121,7 +121,7 @@ class ChartDemo extends Page {
             {
                 module: Container,
                 layout: {ntype: 'hbox', align: 'center', wrap: 'wrap'},
-                style : {gap: '8px'},
+                cls   : ['go-gap-sm'],
                 items : ['stackedBar', 'bar', 'line'].map(type => ({module: Button, ui: 'secondary', text: type, handler: () => this.getReference('basicChart').type = type}))
                     .concat({module: Button, ui: 'secondary', text: 'New data', handler: 'up.onBasicData'})
             },

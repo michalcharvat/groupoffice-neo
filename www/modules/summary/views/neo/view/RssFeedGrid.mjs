@@ -61,7 +61,7 @@ class RssFeedGrid extends GridPanel {
                 // the preview makes rows as tall as their text
                 wrapText : preview,
                 renderer : ({record}) => `<b>${escapeHtml(record.title)}</b>`
-                    + (preview && record.description ? `<div class="go-rss-item-text go-html-formatted">${sanitizeHtml(record.description)}</div>` : '')
+                    + (preview && record.description ? `<div class="go-hint go-html-formatted">${sanitizeHtml(record.description)}</div>` : '')
             }, {
                 dataField: 'author',
                 text     : coreT('Author'),

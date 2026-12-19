@@ -356,6 +356,38 @@ describe('JmapStore: own changes patch, hidden stores wait (GOUI DataSourceStore
         grid.destroy()
     });
 
+    it('an empty hidden store reloads right away (a card hidden while empty shows its first row)', async () => {
+        const grid = Neo.create(Component, {});
+
+        rows = [];
+        await store.load();
+        grid.store = store;
+        assert.equal(store.isHidden(), true);
+        assert.equal(store.getCount(), 0);
+        queries = 0;
+
+        rows = [{id: '3', name: 'c', modifiedAt: ''}];
+        client.fire('stateChange', {changed: ['OwnNote'], states: {OwnNote: '5'}});
+        await store.pushLoad;
+        await tick();
+        assert.equal(store.dirty, false, 'not postponed');
+        assert.equal(store.getCount(), 1, 'the first row is there while hidden');
+        grid.destroy()
+    });
+
+    it('a store emptied by emptyScope() (a cleared detail card) does not query on a push', async () => {
+        const grid = Neo.create(Component, {});
+
+        grid.store = store;
+        store.emptyScope();
+        queries = 0;
+        client.fire('stateChange', {changed: ['OwnNote'], states: {OwnNote: '5'}});
+        await tick();
+        assert.equal(queries, 0);
+        assert.equal(store.getCount(), 0);
+        grid.destroy()
+    });
+
     it('reloadWhenHidden reloads a hidden store right away', async () => {
         const grid = Neo.create(Component, {});
 

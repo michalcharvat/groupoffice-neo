@@ -137,9 +137,20 @@ class ModulePanel extends Container {
     routeSeq = 0
 
     /**
+     * The path of the last route() that ran ('' for the module root): showCenter() leaves it for the module root
+     * @member {String|null} routedPath=null
+     */
+    routedPath = null
+
+    /**
      * @member {Boolean} regionStateRestored=false
      */
     regionStateRestored = false
+
+    /**
+     * @member {Boolean} detailBackButtonsAdded=false
+     */
+    detailBackButtonsAdded = false
 
     /**
      * Regions shown or hidden since construction (setRegionHidden(), activatePanel('east')): restoreRegionState() leaves them
@@ -148,7 +159,8 @@ class ModulePanel extends Container {
     regionsChanged = new Set()
 
     /**
-     * @summary The first mount restores the closed west / east (restoreRegionState()).
+     * @summary The first mount restores the closed west / east (restoreRegionState()) and gives the east details
+     * their back button (addDetailBackButtons()).
      * @param {Boolean} value
      * @param {Boolean} oldValue
      * @protected
@@ -162,11 +174,33 @@ class ModulePanel extends Container {
             me.regionStateRestored = true;
             me.restoreRegionState()
         }
+
+        if (value && !me.detailBackButtonsAdded) {
+            me.detailBackButtonsAdded = true;
+            me.addDetailBackButtons()
+        }
+    }
+
+    /**
+     * @summary Puts showCenterButton() first in the toolbar of every GO.detail.Panel of the east, unless the module
+     * put one anywhere in the east itself (in construct(), before the first mount; also a toolbar of its own above the
+     * detail). A detail the module adds later, or another east panel (email's message), gets it from the module.
+     */
+    addDetailBackButtons() {
+        const east = this.panels.east,
+              // neo's down() matches configs by equality, not a class in a cls array
+              hasOwn = component => !!component && (component.cls?.includes('go-show-center') || (component.items || []).some(hasOwn));
+
+        hasOwn(east) || (east?.down?.({isDetailPanel: true}, false) || []).forEach(detail => {
+            detail.getReference?.('toolbar')?.insert(0, this.showCenterButton())
+        })
     }
 
     /**
      * @summary Shows "#<module>/<path>": a `pathRoutes` match, else a record of the module's ModuleRegistry `routes`
-     * (showRecord()), else onUnknownRoute(). Waits for `routeReady` first.
+     * (showRecord()), else onUnknownRoute(), the module root after leaveRecordRoute(). Waits for `routeReady` first.
+     * Don't override it: the phone navigation lives here, the module's part in pathRoutes, showRecord() and
+     * onUnknownRoute().
      * @param {String} path the hash after "<module>/", '' for the module root
      * @returns {Promise<void>}
      */
@@ -186,6 +220,8 @@ class ModulePanel extends Container {
             return
         }
 
+        me.routedPath = path;
+
         for (const [pattern, handler] of Object.entries(me.pathRoutes || {})) {
             const match = path.match(new RegExp(pattern));
 
@@ -196,7 +232,14 @@ class ModulePanel extends Container {
 
         const record = me.parseRecordRoute(path);
 
-        return record ? me.showRecord(record.id, record.entity) : me.onUnknownRoute(path)
+        if (record) {
+            return me.showRecord(record.id, record.entity)
+        }
+
+        // here, not in onUnknownRoute(): an override need not call super
+        path || me.leaveRecordRoute();
+
+        return me.onUnknownRoute(path)
     }
 
     /**
@@ -352,19 +395,24 @@ class ModulePanel extends Container {
     }
 
     /**
-     * @summary A path no pathRoutes nor ModuleRegistry `routes` match, '' for the module root: the root leaves a
-     * pending record and, while a phone shows the east panel, shows the center (Back from a record, as classic
-     * routeDefault()); any other path does nothing by default.
+     * @summary The module's hook for a path no pathRoutes nor ModuleRegistry `routes` match, '' for the module root
+     * (e.g. the start view). route() has left the record already (leaveRecordRoute()). Does nothing by default.
      * @param {String} path
      */
     onUnknownRoute(path) {
+    }
+
+    /**
+     * @summary A route that shows no record (route() for the module root, a `pathRoutes` handler such as a folder
+     * without a message): forgets a pending record and, while a phone shows the east panel, shows the center
+     * (Back from a record, as classic routeDefault()).
+     */
+    leaveRecordRoute() {
         const me = this;
 
-        if (!path) {
-            me.pendingRecordId = null;
-            // a phone on the west panel stays there (leaveDeletedRecords() replaces the hash with the root)
-            me.panels.east?.cls?.includes('go-active') && me.activatePanel('center')
-        }
+        me.pendingRecordId = null;
+        // a phone on the west panel stays there (leaveDeletedRecords() replaces the hash with the root)
+        me.panels.east?.cls?.includes('go-active') && me.activatePanel('center')
     }
 
     /**
@@ -490,8 +538,9 @@ class ModulePanel extends Container {
     }
 
     /**
-     * @summary The phone-only back button from the detail to the center.
+     * @summary The phone-only back button from the detail to the center (showCenter()).
      *
+     * The east GO.detail.Panel gets it from addDetailBackButtons(): a module adds it only to another east panel.
      * GOUI showCenterButton() outside the west panel: a back button for the east toolbar,
      * on a phone only (a chevron, the classic ExtJS narrow detail has ic-arrow-back). A static config can use
      * `handler: 'up.showCenter'` instead.
@@ -501,7 +550,8 @@ class ModulePanel extends Container {
         return {
             module : Button,
             icon   : 'chevron_left',
-            cls    : ['small', 'go-for-small-device'],
+            // go-show-center: addDetailBackButtons() adds no second one
+            cls    : ['small', 'go-for-small-device', 'go-show-center'],
             tooltip: t('Close'),
             handler: () => this.showCenter()
         }
@@ -593,15 +643,22 @@ class ModulePanel extends Container {
 
     /**
      * @summary The back button from the detail: shows the center and, while the hash is still the route of a record an
-     * east detail shows, goes back to the module root without a history entry (classic narrow back), so a reload shows
-     * the list, not the detail again.
+     * east detail shows, or the last route() (an east without a GO.detail.Panel), goes back to the module root without a
+     * history entry (classic narrow back), so a reload shows the list, not the detail again.
      */
     showCenter() {
-        const me = this;
+        const me      = this,
+              details = me.panels.east?.down?.({isDetailPanel: true}, false) || [];
+
+        // an east without a detail that has a route (email's message, a print-only isDetailPanel): the last route; with
+        // one, only the detail's record route, since a detail shown by a selection leaves the list's route (files: a
+        // folder) in the address
+        !details.some(detail => detail.getRoute) && me.moduleName && me.routedPath &&
+            replaceRoute(me.windowId, me.moduleName, {ifHash: `${me.moduleName}/${me.routedPath}`}).catch(() => {});
 
         me.activatePanel('center');
 
-        (me.panels.east?.down?.({isDetailPanel: true}, false) || []).forEach(detail => {
+        details.forEach(detail => {
             // hostRecord: a setRecord() whose relations still load (as leaveDeletedRecords())
             const id   = detail.requestedId ?? detail.record?.id ?? detail.hostRecord?.id,
                   hash = id != null && detail.getRoute?.({id});

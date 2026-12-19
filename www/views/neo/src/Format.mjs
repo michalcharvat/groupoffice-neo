@@ -392,6 +392,29 @@ export function isLightColor(hex) {
 }
 
 /**
+ * @summary URL of a blob (api/download.php), the one place that builds it: the id is encoded here, so module
+ * routes such as "core/moduleIcon/x/y" work as well. `inline` shows it in the browser instead of downloading it;
+ * `name` puts the file name in the path (download.php/<name>?blob=…), for viewers and players that go by it.
+ *
+ *     blobUrl(blobId)                                      // download
+ *     blobUrl(blobId, {inline: true, name: 'photo.jpg'})   // <img src>, a preview
+ * @param {String} blobId
+ * @param {Object} [options] {inline = false, name}
+ * @returns {String|null} null without a blob id
+ */
+export function blobUrl(blobId, {inline = false, name = null} = {}) {
+    if (!blobId) {
+        return null
+    }
+
+    // "." and ".." would leave download.php as path segments
+    const path = name && name !== '.' && name !== '..' ? '/' + encodeURIComponent(name) : '';
+
+    return client.apiUrl + 'download.php' + path + '?blob='
+        + encodeURIComponent(blobId) + (inline ? '&inline=1' : '')
+}
+
+/**
  * @summary URL of a thumbnail of a blob (api/thumb.php): square and cropped to fill by default, or with a height of
  * its own. `crop` false (zc=0) resizes to exactly w × h, so the aspect changes; height 0 with it keeps the aspect at
  * width w: `thumbUrl(blobId, 200, 0, false)`.

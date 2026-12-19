@@ -315,6 +315,28 @@ test('bookmarks: tiles open in a new tab or inside GO, search narrows them, the 
 	}
 });
 
+test('bookmarks: a logo shows its blob inline (blobUrl)', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	const {CSRFToken} = await (await page.request.get('/api/jmap.php')).json(),
+		  // 1 × 1 PNG
+		  png    = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'),
+		  upload = await (await page.request.post('/api/upload.php', {
+			  headers: {'X-CSRF-Token': CSRFToken, 'Content-Type': 'image/png', 'X-File-Name': "UTF-8''logo.png"},
+			  data   : png
+		  })).json(),
+		  {bookmarks: ids} = await seed(call => jmap(page, call), {
+			  a: {name: 'logo', bookmarks: {x: {name: 'with logo', content: 'https://example.com/logo', logo: upload.blobId}}}});
+
+	const app = await neuralLink.connectToApp('go'),
+		  {viewComp} = await main(app, await openModule(app, 'bookmarks')),
+		  logo = tile(page, viewComp, ids.x.id).locator('img.go-bookmark-logo');
+
+	await expect(logo).toHaveAttribute('src', new RegExp('api/download\\.php\\?blob=' + upload.blobId + '$'));
+	// the browser loaded the image from that URL
+	await expect.poll(() => logo.evaluate(img => img.complete && img.naturalWidth), {message: 'the logo loaded'}).toBe(1)
+});
+
 test('bookmarks: "Behave as a module" gives a bookmark its own module after a reload, with the page in a frame', async ({neuralLink, page, baseURL}) => {
 	test.setTimeout(120000);
 	await login(page, credentials('admin_'));

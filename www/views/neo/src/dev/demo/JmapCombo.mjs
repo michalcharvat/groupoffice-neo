@@ -15,12 +15,13 @@ class JmapComboDemo extends Container {
     static config = {
         className: 'GO.dev.demo.JmapCombo',
         layout   : {ntype: 'vbox', align: 'start'},
-        style    : {padding: '16px', gap: '12px', overflow: 'auto'},
+        cls      : ['go-gap-md'],
+        style    : {padding: '16px', overflow: 'auto'},
         items    : [{
             module   : FormContainer,
             reference: 'form',
             layout   : {ntype: 'vbox', align: 'start'},
-            style    : {gap: '12px'},
+            cls      : ['go-gap-md'],
             items    : [{
                 module         : PrincipalCombo,
                 principalEntity: 'User',
@@ -62,7 +63,7 @@ class JmapComboDemo extends Container {
         }, {
             ntype : 'container',
             layout: {ntype: 'hbox'},
-            style : {gap: '8px'},
+            cls   : ['go-gap-sm'],
             items : [{
                 module   : Button,
                 ui       : 'secondary',

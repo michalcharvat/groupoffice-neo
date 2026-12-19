@@ -190,6 +190,24 @@ bookmarks `CategoryCombo`, calendar `CalendarCombo`. Exception: the calendar's `
 dialog and event detail) lists `calendarData.writableCalendars`, with the event's own calendar added when the user
 may not add to it: `Calendar/query` cannot leave out read-only webcal calendars (calendar `PORTING.md`, Decisions).
 
+## ModulePanel owns phone navigation (2026-12-20)
+
+The phone's way back from a record to the list lives in `GO.modules.ModulePanel`, once. A module does not copy it:
+
+- Override the ModulePanel hooks (`onUnknownRoute()`, `showRecord()`, `showInDetail()`, `fetchIntoDetail()`) for the
+  module's part only, and call `super` when the core method does work (the docs of each say which). `route()` is not
+  overridden; it leaves the record for the module root itself (`leaveRecordRoute()`), so an `onUnknownRoute()` needs no
+  `activatePanel('center')` or `pendingRecordId = null`.
+- A `pathRoutes` handler whose path shows no record calls `this.leaveRecordRoute()`.
+- The back button of an east GO.detail.Panel comes from ModulePanel (`addDetailBackButtons()`, on the first mount, and
+  only while the module has none anywhere in the east): no `toolbar.insert(0, this.showCenterButton())` and no own
+  `backButton()`. Keep your own only for an east panel that is no GO.detail.Panel or a detail created after the
+  first mount. Its handler `showCenter()` also puts the
+  module root in the address, so no own `replaceRoute()` next to it.
+
+Why: the same fix was made by hand in dozens of modules (2026-12-19: 61 `onUnknownRoute()` overrides, one calling
+`super`; 38 hand-inserted back buttons). See `docs/neo-core-components.md` "Routing".
+
 ## Check
 
 `npm run lint-summary` in `www/views/neo` (`buildScripts/lintSummary.mjs`) lists the classes and

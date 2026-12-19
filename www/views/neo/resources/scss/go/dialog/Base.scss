@@ -92,7 +92,7 @@
     }
 
     // GOUI Window on a phone: maximized (browser.isMobile()), neo's drag position is inline
-    @media (max-width: 576px) {
+    @include go.phone {
         .neo-dialog:not(.go-dialog-popup) {
             // full screen: nothing to see through, and the blur is slow on phones
             -webkit-backdrop-filter: none;
@@ -108,6 +108,11 @@
             width        : 100% !important;
 
             @include safe-area-dialog;
+
+            // full screen already: nothing to maximize or pop out, only close
+            .neo-header-toolbar :is(.go-tool-popout, .go-tool-maximize) {
+                display: none;
+            }
         }
     }
 

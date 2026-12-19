@@ -113,9 +113,9 @@ across core, amd and sf (the import paths already switched).
 | ColorMenu | – | GO.neo (`GO.menu.ColorMenu`: GOUI palette + Auto, `colorSelect` {color} (neo lists already fire `select`), the menu's button takes the colour) |
 | StoreMenu, EmojiMenu (classic) | – | GO.neo (`GO.menu.StoreMenu`: records of an entity (or a `loader`) loaded on the first show, `itemConfig()`, `recordClick` {record, index}, `reload()`; it ignores the focus leave of swapping "Loading..." for the records, which would close a root menu. `GO.menu.EmojiMenu`: emoji grid, `emojiSelect` {emoji}. GO.menu.List takes item icons, badges, images and details on every `items` change. Demo `#dev/menu/StoreMenu`) |
 | Window | dialog/Base | GO.neo (`GO.Window`: mask fixes, popout; `stateId` remembers the size the user resized to and reopens centred, ExtJS stateful windows without x/y; opens centred and inside the page (GOUI), so subclasses set only the size in `wrapperStyle`; `keys` merge by key; `ownerComponent` closes the dialog with its owner; see "GO.Window base" below) |
-| Panel, CardContainer, CardMenu | container/Panel, layout card, tab/Container | neo; a CardMenu apart from its cards (a toolbar's view buttons): GO.neo `GO.component.CardMenu` (`cards` reference, `cardMap` value → card index, reactive `value` presses the button and shows the card, a button without a handler selects its value and fires `change`; Calendar's view buttons); more top tabs than fit: every tab container's top tab bar scrolls on its own (`resources/scss/go/tab/Container.scss`, classic tab strip scroll buttons; before only GO.form.Dialog's `go-form-cards`), demo `dev/cardcontainer`, e2e `tabBarOverflow.spec.mjs` |
+| Panel, CardContainer, CardMenu | container/Panel, layout card, tab/Container | neo; a CardMenu apart from its cards (a toolbar's view buttons): GO.neo `GO.component.CardMenu` (`cards` reference, `cardMap` value → card index, reactive `value` presses the button and shows the card, a button without a handler selects its value and fires `change`; Calendar's view buttons); more top tabs than fit: every tab container's top tab bar scrolls on its own (`resources/scss/go/tab/Container.scss`, classic tab strip scroll buttons; before only GO.form.Dialog's `go-form-cards`); every top tab bar registers with the main-thread addon `WS/TabScroll` while mounted (`src/tab/tabScroll.mjs`, as MainView's module tabs, without the long press): the pressed tab scrolls into view, the edges fade where more tabs are (`go-tabs-overflow` / `go-tabs-at-start` / `go-tabs-at-end`), a vertical wheel scrolls sideways; demo `dev/cardcontainer`, e2e `tabBarOverflow.spec.mjs`, `phoneTabsToolbars.spec.mjs` |
 | Splitter | component/Splitter | GO.neo (`GO.component.Splitter`, state) |
-| Toolbar, OverlayToolbarButton | toolbar/Base | neo (overlay: missing) |
+| Toolbar, OverlayToolbarButton | toolbar/Base | neo (overlay: missing); overflow menu (classic toolbar overflow, GOUI `overflowMenu`): GO.neo `src/toolbar/overflow.mjs` patches every plain `Neo.toolbar.Base` (not neo's subclasses, panel headers or the module tabs; `overflowMenu: false` opts out): the main-thread addon `WS/ToolbarOverflow` sends the widths (`goToolbarOverflow`), `computeOverflow()` moves buttons left of the spacer from the last on, then right of it from the first on, into a ⋮ menu (`go-tb-overflowed`: display none, the addon keeps the shown width); a ⋮ with `isOverflowMenu` (GO.grid.ListToolbar's) lists them above its own items; a moved menu button shows its menu below ⋮ (a handler too: its action first), a toggle button is a check item; tests `tests/toolbarOverflow.test.mjs`, `e2e/phoneTabsToolbars.spec.mjs` |
 | Paginator | toolbar/Paging | neo (Notes uses infinite scroll) |
 | List, ListPicker | list/Base | GO.neo (`TextList`, `CheckList`; empty state with `emptyText` / `emptyIcon`, off by default because a TextList is also the combo drop-down; `badgeField`: a count above 0 in that field as a red badge at the right of the row (`go-list-badge`, shared with `GO.NavMenu`; ExtJS "badge right", classic amd invoices Inbox count); CheckList: `colorField` (the box in the record's colour), `iconField` / `leadIcon` (an icon before the text), a click on the name selects only that row and a click on the box or with Ctrl/Cmd toggles it (GOUI `RowSelect`, ExtJS `CheckboxSelectionModel`; `ListModel.selectOnly()`, one `selectionChange`), `clickToAdd: true` toggles on any click (GOUI `clickToAdd`: link types `GO.links.EntityGrid`, history's action/type lists), `checkOnClick: false` (only the box checks, a row click fires `itemClick`), `activeId` (the row marked as open), `check` {record, checked} on a user's check, `setCheckedIds(ids)` silently; calendar side lists) |
 | NavMenu (ExtJS `go.NavMenu`: views of a module in its west panel) | – | GO.neo (`GO.NavMenu`, a `GO.list.TextList`: records {id, name, icon, color, badge, settings}; `icon` optional (none: no space for it), `color` a hue (blue, orange, green, purple, red) for the icon, `badge` a count on the right; `settings: true` a gear at the far right after the badge (classic 6.8 order), its click fires `settingsClick` {id} and leaves the selection (`getInteractiveItemIndex()` puts a gear click on no item, so the selection model's click delegate skips it; `selectOnFocus` would still select by the focus, no user sets it); one selected, `selectionChange` of the selection model; the ExtJS `inputValue` is the record id. Addressbook uses it, tasks `ScheduleList` extends it (store and FILTERS), amd invoices `ViewGrid` extends it (no icons, gears); Dev demo List; tests `tests/navMenu.test.mjs`) |
@@ -275,6 +275,8 @@ modules that today carry their own CSS for it. Size: S = a class or a helper, M 
 L = a component. Status: **batch 1** / **batch 2** / **batch 3** = built in those cards (all 2026-12-06), **sf pieces** = 2026-12-15 (section
 "sf pieces and accepted module CSS"), **exists** = core already had it.
 Module code is not switched here; separate cards switch the modules.
+Round 2 (2026-12-19): the allowlist `www/views/neo/module-css-allowlist.json`, its check
+`buildScripts/auditModuleCss.mjs` and the rule-by-rule plans for sf and amd: `docs/neo-module-css-audit.md`.
 
 | Component | Classic counterpart | Users amd | Users sf | Size | Status |
 |---|---|---|---|---|---|
@@ -598,9 +600,11 @@ A module whose center is a wide grid (many columns, classic center flex + east 4
 `regions: {center: {width: 0}, east: {width: 400}}`: the default 500dp center (it can shrink to 300dp) shows only a few columns. The
 default stays the GOUI layout (center 500, east flexes) for list-and-detail modules like notes.
 
-`showCenterButton()` (the phone "close") belongs in the detail panel's own toolbar
-(`detail.getReference('toolbar').insert(0, me.showCenterButton())`, as notes), like the back arrow
-in the classic detail toolbar. A separate east toolbar `['->', showCenterButton()]` (crew) is
+`showCenterButton()` (the phone "close") belongs in the detail panel's own toolbar, like the back arrow in the
+classic detail toolbar. Since 2026-12-20 ModulePanel puts it there itself (`addDetailBackButtons()` on the first mount:
+first in the `toolbar` of every GO.detail.Panel of the east, unless the module put one with `go-show-center` anywhere in
+the east); a
+module adds it only to another east panel (email's message) or to a detail it creates after the first mount. A separate east toolbar `['->', showCenterButton()]` (crew) is
 hidden above 576px (a toolbar with only `go-for-small-device` buttons and empty items such as
 `'->'`; before 2026-11-28 its padding put 14px above the detail toolbar), but on a phone it is an
 extra row above the detail toolbar that classic doesn't have. Measured 2026-11-28 (wide, desktop
@@ -621,9 +625,11 @@ it for every module; a module does **not** override `route()`. In order:
 3. The module's ModuleRegistry `routes` (`{Note: id => 'note/' + id}`, the same map search, links, alerts and
    reminders resolve with `resolveRoute()`): `parseRecordRoute(path)` turns each into `^note/(\d+)$` and calls
    `showRecord(id, entity)`.
-4. Anything else: `onUnknownRoute(path)`. By default the module root (`''`) drops `pendingRecordId` and, while a phone
-   shows the east panel, activates the center (Back from a record, classic `routeDefault()`); other paths do nothing.
-   Email opens its default folder, calendar its start view (their overrides replace the default).
+4. Anything else: `onUnknownRoute(path)`, a hook that does nothing by default. For the module root (`''`) route() first
+   calls `leaveRecordRoute()`: drops `pendingRecordId` and, while a phone shows the east panel, activates the center
+   (Back from a record, classic `routeDefault()`). An override (email: its default folder, calendar: its start view)
+   so cannot skip the phone part (2026-12-20; before, 61 overrides in sf/amd skipped it). A `pathRoutes` handler whose
+   path shows no record calls `leaveRecordRoute()` itself (email: a folder without a message).
 
 `showRecord(id, entity)` (the notes behaviour, now shared): `activatePanel('east')`; when the `routeGrid` reference
 (default `grid`) has the row, `selectRow()` + `showInDetail(record)`; else `pendingRecordId = id` and
@@ -638,7 +644,7 @@ Overridable pieces, the only ones a module overrides:
   their names and properties, maildomains loads by id also for a grid row).
 - `showRecord(id, entity)`: when the record is no row of the grid (files: a folder opens, a file is shown in its
   folder; calendar: the event opens over the period).
-- `onUnknownRoute(path)`: the module root.
+- `onUnknownRoute(path)`: the module root (the phone part already ran in route()).
 
 A selection in the grid puts its route in the address with `setRecordRoute(id[, entity])` (`recordRoute()` builds
 `<module>/<registry path>`), so the record route has one definition, the registry. Back (`showCenter()`), a deleted
@@ -1419,8 +1425,13 @@ first port missed because it took the ExtJS wrapper as source.
   shell's module tabs and several dialogs keep inactive cards in the DOM with `neo-inactive-item`), the store is
   marked `dirty` and observes `mounted`, `hidden` and `wrapperCls` of those components and their parents; the first
   time one shows it reloads once (`pushReload()`, so unsaved edits still wait). A load cancels the wait. A store
-  without bound components reloads as before. `reloadWhenHidden: true` opts out (a count on a button that depends on
-  a hidden list). `pushLoad` stays the last started push reload, so PhoneList's pull to refresh is unchanged.
+  without bound components reloads as before. An empty store never postpones (2026-12-19): a component hidden while
+  the store has no rows (a detail card that shows only with rows, the amd links visit history, suppliers documents)
+  would never show, so the reload that shows it never came; links and suppliers had set `reloadWhenHidden` for it.
+  Empty means no rows at all (`allItems`: rows a local filter hides count; a `toRecords` store counts rows, not entities). A card that clears its store
+  uses `emptyScope()`, not `clear()`: not loaded, so a push does not query the item shown before, and it drops a
+  queued or postponed push of that item.
+  `reloadWhenHidden: true` opts out (a count on a button that depends on a hidden list). `pushLoad` stays the last started push reload, so PhoneList's pull to refresh is unchanged.
   Limit: the observers cover the components bound when the push came; a list that binds the dirty store later and
   shows right away waits for one of those to show (none of GO's screens does this; bind-time tracking would fix it).
 - Kept: `trackChanges` waiting (`pushPending`), `scopeKeys`, relations reloading, `loadMore()` (a page read at
@@ -3043,7 +3054,9 @@ vehicle detail on a box click too. Test `tests/navCheckList.test.mjs` "itemClick
 
 `ModulePanel#showCenter()` (the `showCenterButton()` handler, `handler: 'up.showCenter'`) shows the center and, while
 the window's hash is still the route of a record an east detail shows (`getRoute({id})`), replaces it with the module
-root (`replaceRoute(…, {ifHash})`, no history entry), as classic's narrow back did: a reload shows the list, not the
+root (`replaceRoute(…, {ifHash})`, no history entry); an east without a detail that has `getRoute()` (email's message) leaves the
+last path route() ran (`routedPath`) the same way. With a detail only its record route is left: a detail shown by a
+selection keeps the list's route (files: `#files/folder/12`) in the address. As classic's narrow back did: a reload shows the list, not the
 detail again. The detail keeps its record; a click on the same row routes to it again. `setEastHidden(true)` still only
 switches the panel. Test `tests/modulePanel.test.mjs` "showCenter()". Every ModulePanel port gets it (dmarcreport,
 epo, …); ports with an own back handler that calls `activatePanel('center')` should call `showCenter()`.
@@ -3262,6 +3275,19 @@ module sheet turned the spec red. The matcher now leaves out `views/neo/style.cs
 `crop` false (`zc=0`). thumb.php then resizes to exactly w × h (the aspect changes); height 0 keeps the aspect at
 width w (`resizeToWidth`). `thumbUrl(id)` / `thumbUrl(id, 80)` are unchanged (square, cropped). Replaces chat's hand-built `api/thumb.php` URLs (`thumbUrl(id, 200, 150, true)`, `thumbUrl(id, 200, 200,
 false)`). Test `tests/avatar.test.mjs`.
+
+### Blob URLs: `blobUrl()`
+
+`blobUrl(blobId, {inline, name})` (`src/Format.mjs`, next to `thumbUrl()`) is the one place that builds an
+`api/download.php?blob=` URL: it encodes the id (module routes such as `core/moduleIcon/<pkg>/<name>` or
+`community/addressbook/vcard/<id>` work encoded, download.php reads `$_GET`), `inline: true` adds `&inline=1` (an
+`<img src>`, a preview, printing), `name` puts the file name in the path (`download.php/<name>?blob=`, as download.php's
+own Safari webm redirect does). No blob id gives null, so `value ? url : null` guards go. Never concatenate
+`client.apiUrl + 'download.php?blob='`, `client.baseUrl + 'api/download.php…'` or `session.downloadUrl` by hand, and
+don't keep a module copy (`downloadUrl()`, `logoUrl()`, a local `blobUrl`). The only prefix left is the main-thread
+HtmlEditor addon's `blobUrl` option (`form/HtmlEditor.mjs`): the addon runs in the main thread without `client` and
+appends the encoded id itself. Test `tests/avatar.test.mjs`; e2e: bookmarks logo (inline), addressbookMore (labels
+blob and vCard route), multi_instance (site config route).
 
 ### Comments: editor, dialog and link detail
 
@@ -3710,3 +3736,21 @@ with Odoo semantics (shown if any configuring group shows it). Presentation only
 - Not done yet (follow-up cards): group layer; hiding fields in dialogs (owner: hidden fields should not be fillable
   either); grid default columns; keys on the other details' cells; live update of other open clients (they get a
   saved layout with their next session load).
+
+## Layout gap classes and min-height default (2026-12-19)
+
+Repeat-fix finding #6 (owner remarks, "the same thing fixed many times"): ~120 `style: {gap: '8px'}` and ~50
+`style: {minHeight: 0}` set by hand. theme-go (`resources/scss/go/shared/_layout.scss`) now carries both:
+
+- **Gap**: `cls: ['go-gap-sm']`; the sizes `go-gap-xs`, `-sm`, `-md`, `-lg` are 4 / 8 / 12 / 16px (tokens `--go-gap-*`,
+  px not dp, so swept screens stay pixel-equal). `!important`, because the inline style it replaces beat the theme's
+  ~200 component `gap` rules (it also beats an inline `gap` or `layout: {gap}` on the same element: use one or the other). Other values ('0 8px', 20/24px, the 1.6rem fieldset step via `layout: {gap}`) stay as
+  they are. In a class's static config add the class to its existing `cls` array (an instance `cls` replaces the
+  class's own `cls`; `baseCls` stays).
+- **min-height: 0**: a flex item that scrolls itself (`go-scroll`, inline `overflow`) needs none: the automatic
+  minimum of a scroll container is 0 by the CSS spec, so delete such `minHeight: 0`. A growing fit-layout item of a
+  vbox (inline `flex: <n> 1 0%`; not one with a `height`, which gets no inline flex) gets it from the theme. Any other item that must shrink (a plain vbox holding a grid or scroller): `cls:
+  ['go-shrink']`. Not a default for every growing item: neo's Flexbox gives each item of an `align: 'stretch'` vbox
+  `flex: 1 1 0%`, and rows of a scrolling form must keep their content height.
+- Guard: `tests/layoutGapClasses.test.mjs` fails on an inline 4/8/12/16px gap or `minHeight: 0` in core src or a core
+  module; e2e `e2e/layoutGapMinHeight.spec.mjs`. sf/amd modules are swept by their own cards.

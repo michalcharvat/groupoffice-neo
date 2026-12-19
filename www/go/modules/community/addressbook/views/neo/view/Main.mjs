@@ -8,6 +8,7 @@ import MultiSelectToolbar from '../../../../../../../views/neo/src/grid/MultiSel
 import {selectRow}   from '../../../../../../../views/neo/src/grid/selectRow.mjs';
 import TableTitle    from '../../../../../../../views/neo/src/component/TableTitle.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
+import {blobUrl} from '../../../../../../../views/neo/src/Format.mjs';
 import MenuList      from '../../../../../../../views/neo/src/menu/List.mjs';
 import {download} from '../../../../../../../views/neo/src/download.mjs';
 import {exportEntities, exportMenuItem} from '../../../../../../../views/neo/src/export/exportEntities.mjs';
@@ -21,7 +22,7 @@ import FilterPanel      from '../../../../../../../views/neo/src/filter/FilterPa
 import {searchFilter, suggestedFilters} from '../../../../../../../views/neo/src/filter/filterTypes.mjs';
 import ModulePanel from '../../../../../../../views/neo/src/modules/ModulePanel.mjs';
 import {fmt}         from '../../../../../../../views/neo/src/Translate.mjs';
-import {downloadUrl, settings, t, userRights} from '../util.mjs';
+import {settings, t, userRights} from '../util.mjs';
 import {enableDragDrop} from '../../../../../../../views/neo/src/component/dragDrop.mjs';
 import AddressBookDialog from './AddressBookDialog.mjs';
 import AddressBookTree   from './AddressBookTree.mjs';
@@ -293,8 +294,6 @@ class Main extends ModulePanel {
         grid.addDomListeners({contextmenu: me.onGridContextMenu, scope: me});
 
         store.on('load', me.selectPendingRecord, me);
-
-        detail.getReference('toolbar').insert(0, me.showCenterButton());
 
         detail.on('edit', ({record}) => me.openDialog(record));
         // the detail's ⋮ is the contact menu
@@ -1198,7 +1197,7 @@ class Main extends ModulePanel {
         }
 
         // the module's vcard download route (ExtJS go.Jmap.downloadUrl("community/addressbook/vcard/<id>"))
-        download(this.windowId, downloadUrl('community/addressbook/vcard/' + records[0].id)).catch(e => this.showError(e))
+        download(this.windowId, blobUrl('community/addressbook/vcard/' + records[0].id)).catch(e => this.showError(e))
     }
 
     /**

@@ -19,10 +19,10 @@ class MapFieldDemo extends FormDemo {
             module    : MapField,
             name      : 'alerts',
             reference : 'alerts',
-            style     : {gap: '8px'},
+            cls       : ['go-gap-sm'],
             buildField: () => ({
                 module: FormContainer,
-                style : {gap: '8px'},
+                cls   : ['go-gap-sm'],
                 items : [
                     {module: TextField, name: 'offset', labelText: 'Offset', labelPosition: 'inline', flex: 1},
                     {module: TextField, name: 'action', labelText: 'Action', labelPosition: 'inline', width: 160},
@@ -43,10 +43,10 @@ class MapFieldDemo extends FormDemo {
             reference     : 'limits',
             keyFieldName  : 'key',
             valueFieldName: 'value',
-            style         : {gap: '8px'},
+            cls           : ['go-gap-sm'],
             buildField    : () => ({
                 module: FormContainer,
-                style : {gap: '8px'},
+                cls   : ['go-gap-sm'],
                 items : [
                     {module: TextField, name: 'key', labelText: 'Key', labelPosition: 'inline', flex: 1},
                     {module: NumberField, name: 'value', labelText: 'Value', labelPosition: 'inline', width: 160, maxValue: 100000},

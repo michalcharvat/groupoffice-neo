@@ -2,6 +2,7 @@ import Component from '../../node_modules/neo.mjs/src/component/Base.mjs';
 import Container from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import TextField from '../../node_modules/neo.mjs/src/form/field/Text.mjs';
 import client    from '../jmap/Client.mjs';
+import {blobUrl} from '../Format.mjs';
 import {getState, setState} from '../State.mjs';
 import {focusWithoutTooltip} from '../tooltip.mjs';
 import {t} from '../Translate.mjs';
@@ -32,7 +33,7 @@ const CLOSE_MS = 150;
 export function moduleIconUrl(pkg, name) {
     const mtime = client.session?.cacheClearedAt;
 
-    return `${client.apiUrl}download.php?blob=${encodeURIComponent(`core/moduleIcon/${pkg || 'legacy'}/${name}`)}` +
+    return blobUrl(`core/moduleIcon/${pkg || 'legacy'}/${name}`) +
         (mtime ? '&mtime=' + encodeURIComponent(mtime) : '')
 }
 

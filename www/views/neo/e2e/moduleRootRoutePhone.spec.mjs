@@ -1,6 +1,6 @@
 import {cleanUp, component, expect, jmap, login, openModule, routeTo, test, until} from './neuralLink.mjs';
 
-// GO.modules.ModulePanel onUnknownRoute(''): on a phone, the module root ("#notes", the browser's Back from
+// GO.modules.ModulePanel route('') (leaveRecordRoute()): on a phone, the module root ("#notes", the browser's Back from
 // "#notes/note/<id>") shows the center list again, as classic go.modules.ModulePanel routeDefault() does.
 
 const name = `e2e root route ${Date.now()}`;

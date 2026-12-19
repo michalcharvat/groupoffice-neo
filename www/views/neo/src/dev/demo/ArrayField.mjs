@@ -23,7 +23,7 @@ class ArrayFieldDemo extends FormDemo {
         }, {
             module: FormContainer,
             name  : 'address',
-            style : {gap: '8px'},
+            cls   : ['go-gap-sm'],
             items : [
                 {module: TextField, name: 'street', labelText: 'Street', labelPosition: 'inline', flex: 2},
                 {module: TextField, name: 'city', labelText: 'City', labelPosition: 'inline', flex: 1, required: true}
@@ -32,11 +32,11 @@ class ArrayFieldDemo extends FormDemo {
             module    : FormGroup,
             name      : 'emailAddresses',
             reference : 'emails',
-            style     : {gap: '8px'},
+            cls       : ['go-gap-sm'],
             sortable  : true,
             buildField: () => ({
                 module: FormContainer,
-                style : {gap: '8px'},
+                cls   : ['go-gap-sm'],
                 items : [
                     FormGroup.dragHandle(),
                     {module: TextField, name: 'type', labelText: 'Type', labelPosition: 'inline', width: 120},
@@ -57,16 +57,16 @@ class ArrayFieldDemo extends FormDemo {
             module    : FormGroup,
             name      : 'chapters',
             sortable  : true,
-            style     : {gap: '8px'},
+            cls       : ['go-gap-sm'],
             // a sortable FormGroup in each row of another
             buildField: () => ({
                 module: FormContainer,
                 layout: {ntype: 'vbox', align: 'stretch'},
-                style : {gap: '4px'},
+                cls   : ['go-gap-xs'],
                 items : [{
                     ntype : 'container',
                     layout: {ntype: 'hbox', align: 'start'},
-                    style : {gap: '8px'},
+                    cls   : ['go-gap-sm'],
                     items : [FormGroup.dragHandle(), {module: TextField, name: 'title', labelText: 'Chapter', labelPosition: 'inline', flex: 1}]
                 }, {
                     module    : FormGroup,
@@ -75,10 +75,11 @@ class ArrayFieldDemo extends FormDemo {
                     // a moved or copied document is a new one
                     dropValue : ({id, ...value}) => value,
                     // an empty chapter still has room to drop on
-                    style     : {gap: '4px', paddingLeft: '32px', minHeight: '24px'},
+                    cls       : ['go-gap-xs'],
+                    style     : {paddingLeft: '32px', minHeight: '24px'},
                     buildField: () => ({
                         module: FormContainer,
-                        style : {gap: '8px'},
+                        cls   : ['go-gap-sm'],
                         items : [
                             FormGroup.dragHandle(),
                             {module: TextField, name: 'id', labelText: 'Id', labelPosition: 'inline', width: 60, readOnly: true},

@@ -99,7 +99,7 @@
 
     /* the tabs keep their size and scroll (!important: the toolbar layout sets flex: 0 1 auto inline, also on the
        tabs extensions insert, sf/workspaces) */
-    @media (min-width: 577px) {
+    @include go.not-phone {
         .go-topbar .go-module-tabs > .neo-button {
             flex-shrink: 0 !important;
         }
@@ -216,7 +216,7 @@
 
 // Phone (GOUI $breakpointSmall): no logo and only the open module's tab; modules are
 // switched with the "apps" main menu, popout and close need a wider screen
-@media (max-width: 576px) {
+@include go.phone {
     .neo-theme-go {
         .go-topbar.neo-toolbar {
             padding: 0 go.dp(4) 0 go.dp(8);
@@ -257,7 +257,7 @@
 }
 
 // phone bottom navigation bar (MainView onConstructed()): only up to GOUI $breakpointSmall
-@media (min-width: 577px) {
+@include go.not-phone {
     .neo-theme-go .go-main > .go-bottom-nav {
         display: none;
     }

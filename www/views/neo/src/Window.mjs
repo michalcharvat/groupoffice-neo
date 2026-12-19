@@ -27,7 +27,8 @@ const TOOLS = {
 export function headerTools(...names) {
     const tool = (action, hidden = false) => {
         const label = t(TOOLS[action].text);
-        return {action, hidden, icon: TOOLS[action].icon, tooltip: label, vdom: {'aria-label': label}}
+        // go-tool-<action>: a phone full-screen dialog hides popout and maximize (dialog/Base.scss)
+        return {action, cls: [`go-tool-${action}`], hidden, icon: TOOLS[action].icon, tooltip: label, vdom: {'aria-label': label}}
     };
 
     return {
@@ -76,6 +77,14 @@ const ownedDialogs = new WeakMap();
  * @type {GO.Window[]}
  */
 const openDialogs = [];
+
+/**
+ * GO dialogs created but not mounted yet (a sub-dialog loading its form): an Escape meanwhile belongs to them, not to
+ * the dialog they were opened from (see onEscape()); a value is the time of creation: one that never mounts (its load
+ * failed) stops counting after 10 s
+ * @type {Map<GO.Window, Number>}
+ */
+const pendingDialogs = new Map();
 
 /**
  * @param {GO.Window} dialog
@@ -328,6 +337,9 @@ class Window extends BaseDialog {
 
         const me = this;
 
+        // a dialog with autoShow false is shown later by its caller: not opening yet
+        me.mounted || me.autoShow === false || pendingDialogs.set(me, Date.now());
+
         me.stateId && me.restoreSize();
 
         me.ownerComponent && me.registerOwner(me.ownerComponent);
@@ -390,6 +402,7 @@ class Window extends BaseDialog {
         this.ownerComponent && ownedDialogs.get(this.ownerComponent)?.delete(this);
         Neo.currentWorker.un('disconnect', this.disconnectListenerId);
         removeOpenDialog(this);
+        pendingDialogs.delete(this);
         pointerDialogs.forEach((dialog, windowId) => dialog === this && pointerDialogs.delete(windowId));
         super.destroy(...args)
     }
@@ -537,7 +550,7 @@ class Window extends BaseDialog {
     }
 
     /**
-     * @summary Escape in or for this dialog closes it, unless it cancelled a drag or a field used it (ownsEscapeKey()).
+     * @summary Escape in or for this dialog closes it, unless it cancelled a drag, a field used it (ownsEscapeKey()) or a modal GO dialog opened after it is still loading or open above it.
      * neo 14 cancels a header move or a resize on Escape: that
      * Escape must not close the dialog as well. Its keydown and the drag:cancel reach the worker
      * in either order: while dragging the cancel is still to come; after the cancel the keydown
@@ -554,6 +567,16 @@ class Window extends BaseDialog {
 
         if (data?.timeStamp != null && data.timeStamp === me.cancelEscapeTimeStamp) {
             me.cancelEscapeTimeStamp = null;
+            return
+        }
+
+        // a modal sub-dialog opened from here is still loading or above this one (the focus may not have moved into it
+        // yet): only the innermost dialog closes
+        const above = dialog => dialog !== me && dialog.modal && dialog.windowId === me.windowId && !dialog.hidden
+            && !dialog.isDestroyed && !dialog.isClosing;
+
+        if ([...pendingDialogs].some(([dialog, since]) => above(dialog) && Date.now() - since < 10000)
+            || (openDialogs.includes(me) && openDialogs.slice(openDialogs.indexOf(me) + 1).some(above))) {
             return
         }
 
@@ -600,6 +623,7 @@ class Window extends BaseDialog {
         }
 
         // mounting again (popout) makes it the topmost dialog
+        pendingDialogs.delete(this);
         removeOpenDialog(this);
         value && openDialogs.push(this)
     }

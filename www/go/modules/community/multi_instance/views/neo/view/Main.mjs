@@ -9,7 +9,7 @@ import ColumnRenderers    from '../../../../../../../views/neo/src/grid/ColumnRe
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {notify, notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {destroyEntities} from '../../../../../../../views/neo/src/data/destroyEntities.mjs';
-import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
+import {blobUrl, escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import {fmt, t as coreT, translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import {searchFilter, suggestedFilters} from '../../../../../../../views/neo/src/filter/filterTypes.mjs';
 import {postForm}     from '../../../../../../../views/neo/src/postForm.mjs';
@@ -151,7 +151,7 @@ class Main extends Container {
                     text   : t('Download site config'),
                     icon   : 'download',
                     handler: () => Neo.Main.windowOpen({
-                        url       : client.baseUrl + 'api/download.php?blob=community/multi_instance/siteConfig',
+                        url       : blobUrl('community/multi_instance/siteConfig'),
                         windowName: '_blank',
                         windowId  : me.windowId
                     })

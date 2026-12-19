@@ -4,7 +4,7 @@ import Button        from '../button/Button.mjs';
 import UploadButton  from '../component/UploadButton.mjs';
 import ColorField    from '../form/ColorField.mjs';
 import {fieldset}    from '../form/fieldset.mjs';
-import client        from '../jmap/Client.mjs';
+import {blobUrl} from '../Format.mjs';
 import uploader      from '../jmap/Uploader.mjs';
 import {notifyError} from '../Notify.mjs';
 import {setBodyStyle} from '../Preferences.mjs';
@@ -156,7 +156,7 @@ class AppearancePanel extends SettingsPanel {
             return
         }
 
-        image.style = blobId ? {backgroundImage: `url("${client.apiUrl}download.php?blob=${encodeURIComponent(blobId)}")`} : {};
+        image.style = blobId ? {backgroundImage: `url("${blobUrl(blobId)}")`} : {};
         me.getReference(key + 'Reset').disabled = !blobId
     }
 

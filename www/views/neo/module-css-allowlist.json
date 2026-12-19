@@ -1,0 +1,245 @@
+{
+    "keep": {
+        "sf/dashboard/views/neo/style.css": {
+            ".sf-dashboard-board": "board canvas: positioning context of the absolutely placed resize handles and drag state",
+            ".sf-dashboard-board .sf-dashboard-scroller": "board canvas: container-type for the grid's one-column @container query and the canvas background (overflow can go, go-scroll is on it)",
+            ".sf-dashboard-board .sf-dashboard-grid": "board canvas: CSS grid placed by --sf-columns/--sf-margin (gridstack replacement), layout only",
+            ".sf-dashboard-board .sf-dashboard-cell": "board canvas: cell placement by --sf-x/-y/-w/-h, layout only",
+            "@container (max-width: 700px) | .sf-dashboard-board .sf-dashboard-grid": "board canvas: one column below 700px of board width (classic gridstack breakpoint), layout only",
+            "@container (max-width: 700px) | .sf-dashboard-board .sf-dashboard-cell": "board canvas: cells in reading order in the one-column board, layout only",
+            ".sf-dashboard-board .sf-dashboard-editing-grid": "board canvas: dotted snap grid in edit mode, drawn from the grid variables",
+            ".sf-dashboard-board .sf-dashboard-dragging": "board canvas: the cell being dragged lifted above its neighbours while the pointer moves it",
+            ".sf-dashboard-board .sf-dashboard-resize-handle": "board canvas: resize handle hidden outside edit mode",
+            ".sf-dashboard-board .sf-dashboard-editing-grid .sf-dashboard-resize-handle": "board canvas: resize corner in edit mode (pointer resize of a cell)",
+            ".sf-dashboard-drag-handle": "board canvas: touch-action none so the pointer drag of a widget works on touch screens",
+            ".sf-dashboard-chart": "layout only: the chart's flex child may shrink so the chart resizes with its cell",
+            ".sf-dashboard-widget .sf-dashboard-sankey": "Sankey SVG surface (module-drawn chart): size and clipping",
+            ".sf-dashboard-widget .sf-dashboard-sankey svg": "Sankey SVG surface: svg as block",
+            ".sf-dashboard-widget .sf-dashboard-sankey-band": "Sankey SVG surface: band fill opacity",
+            ".sf-dashboard-widget .sf-dashboard-sankey-band:hover": "Sankey SVG surface: band hover",
+            ".sf-dashboard-widget .sf-dashboard-sankey-label": "Sankey SVG surface: label text with a halo, from theme tokens",
+            ".sf-dashboard-widget .sf-dashboard-sankey-name": "Sankey SVG surface: node name weight",
+            ".sf-dashboard-widget .sf-dashboard-sankey-value": "Sankey SVG surface: value text colour",
+            ".sf-dashboard-sankey-c0": "Sankey SVG surface: series colour 0 (data palette; could take the --hue-* tokens BasicChart uses)",
+            ".sf-dashboard-sankey-c1": "Sankey SVG surface: series colour 1",
+            ".sf-dashboard-sankey-c2": "Sankey SVG surface: series colour 2",
+            ".sf-dashboard-sankey-c3": "Sankey SVG surface: series colour 3",
+            ".sf-dashboard-sankey-c4": "Sankey SVG surface: series colour 4",
+            ".sf-dashboard-sankey-c5": "Sankey SVG surface: series colour 5",
+            ".sf-dashboard-sankey-c6": "Sankey SVG surface: series colour 6",
+            ".sf-dashboard-sankey-c7": "Sankey SVG surface: series colour 7"
+        },
+        "sf/presenter/views/neo/style.css": {
+            ".pr-cal": "calendar output: month event grid renderer (single user; core builds one when a second module needs it, as SlotMatrix)",
+            ".pr-cal th": "calendar output: weekday header cells of the month grid",
+            ".pr-cal td.pr-cal-day": "calendar output: day cell size and clipping",
+            ".pr-cal-week td.pr-cal-day": "calendar output: taller day cells in the week view",
+            ".pr-cal-other": "calendar output: days outside the month",
+            ".pr-cal-today .pr-cal-num": "calendar output: today's day number",
+            ".pr-cal-num": "calendar output: day number",
+            ".pr-cal-ev": "calendar output: event chip in a day cell, colour bar from the data",
+            ".pr-cal-more": "calendar output: \"+n more\" line in a day cell"
+        },
+        "sf/tours/views/neo/style.css": {
+            ".sf-tours-picker-overlay": "element picker: main-thread addon overlay over the whole page, outside any neo component",
+            ".sf-tours-picker-ring": "element picker: ring around the element under the pointer (addon DOM)",
+            ".sf-tours-picker-ring.sf-tours-picker-fragile": "element picker: ring colour for a fragile selector (addon DOM)",
+            ".sf-tours-picker-bar, .sf-tours-pick-helper": "element picker: floating bars the main-thread addon appends to body (no core component can render there)",
+            ".sf-tours-picker-bar": "element picker: hint bar position (addon DOM)",
+            ".sf-tours-pick-helper": "element picker: draggable helper box position (addon DOM)",
+            ".sf-tours-pick-helper-header": "element picker: helper box drag header (addon DOM)",
+            ".sf-tours-pick-done": "element picker: Done button inside the addon DOM",
+            ".sf-tours-pick-instructions": "element picker: instructions line (addon DOM)",
+            ".sf-tours-pick-hover": "element picker: live selector line (addon DOM)"
+        },
+        "sf/tours/views/neo/tour-player.css": {
+            ".shepherd-modal-overlay-container": "Shepherd modal overlay stacking and dim (third-party DOM); rules 1 and 18 share this selector",
+            ".shepherd-element": "Shepherd bubble stacking and look (third-party DOM); rules 2 and 5 share this selector",
+            ".shepherd-element.sf-tours-inside": "Shepherd \"inside\" placement: overrides Floating UI inline styles",
+            ".shepherd-element.sf-tours-inside .shepherd-arrow": "Shepherd \"inside\" placement: no arrow",
+            ".shepherd-has-title .shepherd-content .shepherd-header": "Shepherd.js tour bubble internals (third-party DOM injected by the main-thread TourPlayer addon), classic GO look on theme tokens",
+            ".shepherd-has-title .shepherd-content .shepherd-title": "Shepherd.js tour bubble internals (third-party DOM injected by the main-thread TourPlayer addon), classic GO look on theme tokens",
+            ".shepherd-element .shepherd-content .shepherd-text": "Shepherd.js tour bubble internals (third-party DOM injected by the main-thread TourPlayer addon), classic GO look on theme tokens",
+            ".shepherd-element .shepherd-content .shepherd-footer": "Shepherd.js tour bubble internals (third-party DOM injected by the main-thread TourPlayer addon), classic GO look on theme tokens",
+            ".shepherd-element .shepherd-button": "Shepherd.js tour bubble internals (third-party DOM injected by the main-thread TourPlayer addon), classic GO look on theme tokens",
+            ".shepherd-element .shepherd-button:hover": "Shepherd.js tour bubble internals (third-party DOM injected by the main-thread TourPlayer addon), classic GO look on theme tokens",
+            ".shepherd-element .shepherd-button.primary": "Shepherd.js tour bubble internals (third-party DOM injected by the main-thread TourPlayer addon), classic GO look on theme tokens",
+            ".shepherd-element .shepherd-button.primary:hover": "Shepherd.js tour bubble internals (third-party DOM injected by the main-thread TourPlayer addon), classic GO look on theme tokens",
+            ".shepherd-element .shepherd-button.secondary": "Shepherd.js tour bubble internals (third-party DOM injected by the main-thread TourPlayer addon), classic GO look on theme tokens",
+            ".shepherd-has-title .shepherd-content .shepherd-cancel-icon": "Shepherd.js tour bubble internals (third-party DOM injected by the main-thread TourPlayer addon), classic GO look on theme tokens",
+            ".shepherd-has-title .shepherd-content .shepherd-cancel-icon:hover": "Shepherd.js tour bubble internals (third-party DOM injected by the main-thread TourPlayer addon), classic GO look on theme tokens",
+            ".shepherd-element .shepherd-arrow::before, .shepherd-element.shepherd-has-title[data-popper-placement^=top] > .shepherd-arrow::before, .shepherd-element.shepherd-has-title[data-popper-placement^=bottom] > .shepherd-arrow::before, .shepherd-element.shepherd-has-title[data-popper-placement^=left] > .shepherd-arrow::before, .shepherd-element.shepherd-has-title[data-popper-placement^=right] > .shepherd-arrow::before": "Shepherd.js tour bubble internals (third-party DOM injected by the main-thread TourPlayer addon), classic GO look on theme tokens",
+            ".sf-tours-highlight": "tour target highlight ring (Shepherd highlightClass on a foreign element)",
+            "@keyframes sf-tours-highlight-pulse": "tour target highlight pulse animation",
+            ".shepherd-element.sf-tours-not-found": "\"Target not found\" bubble centred (addon-built Shepherd markup)",
+            "body.sf-tours-test-mode::before": "test-mode badge on body while a test tour plays (addon)",
+            "body.sf-tours-running .go-confirm-dialog": "confirm dialog above the Shepherd overlay while a tour runs (stacking only)"
+        },
+        "amd/resthours/views/neo/style.css": {
+            ".go-resthours-matrix-scroll": "rest-hours day x half-hour slot matrix (core SlotMatrix assessed, not built: neo-core-components.md 'Slot matrix')",
+            "table.go-resthours-matrix": "rest-hours day x half-hour slot matrix (core SlotMatrix assessed, not built: neo-core-components.md 'Slot matrix')",
+            "table.go-resthours-matrix th, table.go-resthours-matrix td": "rest-hours day x half-hour slot matrix (core SlotMatrix assessed, not built: neo-core-components.md 'Slot matrix')",
+            "table.go-resthours-matrix thead th": "rest-hours day x half-hour slot matrix (core SlotMatrix assessed, not built: neo-core-components.md 'Slot matrix')",
+            "table.go-resthours-matrix td.go-resthours-slot": "rest-hours day x half-hour slot matrix (core SlotMatrix assessed, not built: neo-core-components.md 'Slot matrix')",
+            "table.go-resthours-matrix th.go-resthours-matrix-hour": "rest-hours day x half-hour slot matrix (core SlotMatrix assessed, not built: neo-core-components.md 'Slot matrix')",
+            "table.go-resthours-matrix .go-resthours-matrix-date": "rest-hours day x half-hour slot matrix (core SlotMatrix assessed, not built: neo-core-components.md 'Slot matrix')",
+            "table.go-resthours-matrix thead th.go-resthours-matrix-date": "rest-hours day x half-hour slot matrix (core SlotMatrix assessed, not built: neo-core-components.md 'Slot matrix')",
+            "table.go-resthours-matrix .go-resthours-matrix-tot": "rest-hours day x half-hour slot matrix (core SlotMatrix assessed, not built: neo-core-components.md 'Slot matrix')",
+            "table.go-resthours-matrix .go-resthours-matrix-comments": "rest-hours slot matrix: columns, row washes and slot tones (SlotMatrix not built)",
+            ".go-resthours-matrix, .go-resthours-daygrid, .go-resthours-swatch": "rest-hours slot matrix: columns, row washes and slot tones (SlotMatrix not built)",
+            ".go-resthours-matrix tr.offboard td:not(.go-resthours-matrix-date)": "rest-hours slot matrix: columns, row washes and slot tones (SlotMatrix not built)",
+            ".go-resthours-matrix tr.confirmed td:not(.go-resthours-matrix-date)": "rest-hours slot matrix: columns, row washes and slot tones (SlotMatrix not built)",
+            ".go-resthours-matrix tr.weekend td:not(.go-resthours-matrix-date), .go-resthours-swatch.weekend": "rest-hours slot matrix: columns, row washes and slot tones (SlotMatrix not built)",
+            ".go-resthours-matrix tr.holiday td:not(.go-resthours-matrix-date), .go-resthours-swatch.holiday": "rest-hours slot matrix: columns, row washes and slot tones (SlotMatrix not built)",
+            ".go-resthours-matrix tr.offboard td.go-resthours-matrix-date": "rest-hours slot matrix: columns, row washes and slot tones (SlotMatrix not built)",
+            ".go-resthours-matrix tr.confirmed td.go-resthours-matrix-date": "rest-hours slot matrix: columns, row washes and slot tones (SlotMatrix not built)",
+            ".go-resthours-matrix tr.weekend td.go-resthours-matrix-date": "rest-hours slot matrix: columns, row washes and slot tones (SlotMatrix not built)",
+            ".go-resthours-matrix tr.holiday td.go-resthours-matrix-date": "rest-hours slot matrix: columns, row washes and slot tones (SlotMatrix not built)",
+            ".go-resthours-matrix td.go-resthours-slot.work": "rest-hours slot matrix: columns, row washes and slot tones (SlotMatrix not built)",
+            ".go-resthours-matrix td.go-resthours-slot.rest": "rest-hours slot matrix: columns, row washes and slot tones (SlotMatrix not built)",
+            ".go-resthours-matrix td.go-resthours-slot.split": "rest-hours slot matrix: columns, row washes and slot tones (SlotMatrix not built)",
+            "table.go-resthours-matrix tr td.go-resthours-slot.blank": "rest-hours slot matrix: columns, row washes and slot tones (SlotMatrix not built)",
+            ".go-resthours-swatch": "legend sample of the matrix slot/wash tones (color-mix tokens, not a hex swatchHtml can take)",
+            ".go-resthours-daygrid .neo-grid-body .neo-grid-row .neo-grid-cell.go-resthours-slot": "paintable slot cells of the editor DayGrid (slot tones, weekend wash, breach outline; SlotMatrix not built)",
+            ".go-resthours-daygrid.go-grid .neo-grid-body .neo-grid-row .neo-grid-cell.go-resthours-slot.work": "paintable slot cells of the editor DayGrid (slot tones, weekend wash, breach outline; SlotMatrix not built)",
+            ".go-resthours-daygrid .neo-grid-cell.go-resthours-slot.rest": "paintable slot cells of the editor DayGrid (slot tones, weekend wash, breach outline; SlotMatrix not built)",
+            ".go-resthours-daygrid .neo-grid-cell.go-resthours-slot.split": "paintable slot cells of the editor DayGrid (slot tones, weekend wash, breach outline; SlotMatrix not built)",
+            ".go-resthours-daygrid .neo-grid-row.go-resthours-weekend .neo-grid-cell:not(.go-resthours-slot.work)": "paintable slot cells of the editor DayGrid (slot tones, weekend wash, breach outline; SlotMatrix not built)",
+            ".go-resthours-daygrid .neo-grid-cell.go-resthours-violation": "paintable slot cells of the editor DayGrid (slot tones, weekend wash, breach outline; SlotMatrix not built)"
+        },
+        "amd/formbuilder/views/neo/style.css": {
+            ".neo-theme-go .go-fb-image": "layout-only size: caps an answer image at 240px high",
+            ".go-formbuilder-group-tools": "layout-only: fixed tools-column widths so the designer's group and item rows line up",
+            ".go-formbuilder-item-tools": "layout-only: fixed tools-column widths so the designer's group and item rows line up",
+            ".go-formbuilder-item-type": "layout-only: fixed-width type tile that aligns the designer rows (sweep: colour/size via go-hint)",
+            ".go-formbuilder-item-indent": "layout-only: designer rows indent past the type tile",
+            ".go-formbuilder-item-unknown": "layout-only: aligns the unknown-type text with the inputs",
+            ".neo-theme-go .go-formbuilder-option-row > .go-arrayfield-remove": "layout-only: remove button level with the first input line",
+            "@media (max-width: 600px) | .go-formbuilder-item-indent": "layout-only phone rule: designer type tile above the fields",
+            "@media (max-width: 600px) | .go-formbuilder-item-type": "layout-only phone rule: designer type tile above the fields"
+        },
+        "amd/iot/views/neo/style.css": {
+            ".go-iot .go-iot-gauge-canvas svg": "gauge SVG chart surface (sizes, track and text fill of the module-drawn SVG)",
+            ".go-iot .go-iot-gauge-size-single svg": "gauge SVG chart surface (sizes, track and text fill of the module-drawn SVG)",
+            ".go-iot .go-iot-gauge-size-double svg": "gauge SVG chart surface (sizes, track and text fill of the module-drawn SVG)",
+            ".go-iot .go-iot-gauge-track": "gauge SVG chart surface (sizes, track and text fill of the module-drawn SVG)",
+            ".go-iot .go-iot-gauge-text": "gauge SVG chart surface (sizes, track and text fill of the module-drawn SVG)",
+            ".go-iot-output-rows .go-card-row": "drag-and-drop editor: the gap belongs to the drag items so a drop between cards lands next to a card",
+            ".go-iot-output-rows .go-iot-editor-card": "drag-and-drop editor: the gap belongs to the drag items so a drop between cards lands next to a card"
+        },
+        "community/syncfusion/views/neo/style.css": {
+            ".go-syncfusion-window .go-syncfusion-host": "third-party editor surface: the Syncfusion host and its iframe fill the window body (layout only)",
+            ".go-syncfusion-window .go-syncfusion-host:focus": "third-party editor surface: the Syncfusion host and its iframe fill the window body (layout only)",
+            ".go-syncfusion-window .go-syncfusion-frame": "third-party editor surface: the Syncfusion host and its iframe fill the window body (layout only)",
+            ".go-syncfusion-window .go-syncfusion-sheet": "third-party editor surface: the Syncfusion host and its iframe fill the window body (layout only)"
+        },
+        "sf/chat/views/neo/style.css": {
+            "*": "owner decision 2026-12-15: the chat's own screens (docs/neo-core-components.md 'sf pieces and accepted module CSS')"
+        },
+        "sf/mediaplayer/views/neo/style.css": {
+            "*": "owner decision 2026-12-15: player surface and control bar"
+        },
+        "sf/webrtc/views/neo/style.css": {
+            "*": "owner decision 2026-12-15: call surface, video grid, phone full screen"
+        },
+        "sf/workspaces/views/neo/style.css": {
+            "*": "owner decision 2026-12-15: core-adjacent shell CSS (dock min sizes, top-bar workspace tabs, narrow mode)"
+        },
+        "sf/aiinstructions/views/neo/style.css": {
+            "*": "owner decision 2026-12-15: layout-only sizes (editor, Knowledge dialog row)"
+        },
+        "sf/fontawesome/views/neo/fontawesome.css": {
+            "*": "the Font Awesome icon font itself (the sf/fontawesome module ships it, docs: FontAwesome only via sf/fontawesome)"
+        }
+    },
+    "pending": {
+        "amd/amdmaps/views/neo/style.css": {
+            "max": 8,
+            "reason": "not audited yet (round 3); only lower max"
+        },
+        "amd/crew/views/neo/style.css": {
+            "max": 21,
+            "reason": "round 2 sweep card (rule-by-rule plan: docs/neo-module-css-audit.md); only lower max"
+        },
+        "amd/diary/views/neo/style.css": {
+            "max": 4,
+            "reason": "not audited yet (round 3); only lower max"
+        },
+        "amd/dms/views/neo/style.css": {
+            "max": 4,
+            "reason": "not audited yet (round 3); only lower max"
+        },
+        "amd/fleet/views/neo/style.css": {
+            "max": 2,
+            "reason": "not audited yet (round 3); only lower max"
+        },
+        "amd/formbuilder/views/neo/style.css": {
+            "max": 7,
+            "reason": "round 2 sweep card (rule-by-rule plan: docs/neo-module-css-audit.md); only lower max"
+        },
+        "amd/invoices/views/neo/style.css": {
+            "max": 142,
+            "reason": "round 2 sweep card (rule-by-rule plan: docs/neo-module-css-audit.md); only lower max"
+        },
+        "amd/iot/views/neo/style.css": {
+            "max": 6,
+            "reason": "round 2 sweep card (rule-by-rule plan: docs/neo-module-css-audit.md); only lower max"
+        },
+        "amd/pms/views/neo/style.css": {
+            "max": 6,
+            "reason": "not audited yet (round 3); only lower max"
+        },
+        "amd/portcall/views/neo/style.css": {
+            "max": 1,
+            "reason": "not audited yet (round 3); only lower max"
+        },
+        "amd/resthours/views/neo/style.css": {
+            "max": 6,
+            "reason": "round 2 sweep card (rule-by-rule plan: docs/neo-module-css-audit.md); only lower max"
+        },
+        "amd/suppliers/views/neo/style.css": {
+            "max": 2,
+            "reason": "not audited yet (round 3); only lower max"
+        },
+        "amd/tasks/views/neo/style.css": {
+            "max": 23,
+            "reason": "round 2 sweep card (rule-by-rule plan: docs/neo-module-css-audit.md); only lower max"
+        },
+        "community/notes/views/neo/style.css": {
+            "max": 4,
+            "reason": "not audited yet: notes dialog head, decrypt link, card icon; only lower max"
+        },
+        "community/syncfusion/views/neo/style.css": {
+            "max": 2,
+            "reason": "not audited yet (round 3); only lower max"
+        },
+        "sf/aiassistant/views/neo/style.css": {
+            "max": 110,
+            "reason": "owner decision 2026-12-15 keeps chat content and composer; its rules on core widgets go (not split yet); only lower max"
+        },
+        "sf/dashboard/views/neo/style.css": {
+            "max": 102,
+            "reason": "round 2 sweep card (rule-by-rule plan: docs/neo-module-css-audit.md); only lower max"
+        },
+        "sf/pohoda/views/neo/style.css": {
+            "max": 1,
+            "reason": "not audited yet (round 3); only lower max"
+        },
+        "sf/presenter/views/neo/style.css": {
+            "max": 28,
+            "reason": "round 2 sweep card (rule-by-rule plan: docs/neo-module-css-audit.md); only lower max"
+        },
+        "sf/projects/views/neo/style.css": {
+            "max": 6,
+            "reason": "not audited yet (round 3); only lower max"
+        },
+        "sf/sqlmanager/views/neo/style.css": {
+            "max": 5,
+            "reason": "not audited yet (round 3); only lower max"
+        },
+        "sf/tours/views/neo/style.css": {
+            "max": 4,
+            "reason": "round 2 sweep card (rule-by-rule plan: docs/neo-module-css-audit.md); only lower max"
+        }
+    }
+}

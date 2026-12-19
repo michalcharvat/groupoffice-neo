@@ -9,7 +9,7 @@ import ComponentMenu from '../../../../../../../views/neo/src/menu/ComponentMenu
 import CheckBox      from '../../../../../../../views/neo/src/component/CheckBox.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import MenuList      from '../../../../../../../views/neo/src/menu/List.mjs';
-import {escapeHtml, textToHtml} from '../../../../../../../views/neo/src/Format.mjs';
+import {blobUrl, escapeHtml, textToHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import {htmlTooltips} from '../../../../../../../views/neo/src/tooltip.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {fmt, translator} from '../../../../../../../views/neo/src/Translate.mjs';
@@ -1065,7 +1065,7 @@ class Main extends ModulePanel {
      * @param {String} [name]
      */
     download(blobId) {
-        const url = (client.session?.downloadUrl || client.baseUrl + 'api/download.php?blob={blobId}').replace('{blobId}', blobId);
+        const url = blobUrl(blobId);
         this.openUrl(url)
     }
 

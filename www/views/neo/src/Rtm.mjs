@@ -1,4 +1,5 @@
 import client                   from './jmap/Client.mjs';
+import {blobUrl} from './Format.mjs';
 import ModuleRegistry, {folderOf} from './ModuleRegistry.mjs';
 import {download}               from './download.mjs';
 
@@ -345,7 +346,7 @@ class Rtm {
             return /^https?:\/\//i.test(url) ? url : null
         }
 
-        return path ? client.apiUrl + 'download.php?blob=' + encodeURIComponent(path) : null
+        return path ? blobUrl(path) : null
     }
 
     /**

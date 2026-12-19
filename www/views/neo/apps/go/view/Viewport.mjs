@@ -9,6 +9,7 @@ import ModuleRegistry from '../../../src/ModuleRegistry.mjs';
 import {notifyError} from '../../../src/Notify.mjs';
 import {listenRouteLinks, removeQuery, replaceLocation} from '../../../src/history.mjs';
 import {t} from '../../../src/Translate.mjs';
+import {watchPhoneBodyCls} from '../../../src/util/device.mjs';
 
 /** "#recover/<hash>-<redirect>" of the password recovery mail (User::sendRecoveryMail()) */
 const RECOVER = /^recover\/([a-f0-9]{40})-?(.*)$/;
@@ -72,6 +73,8 @@ class Viewport extends BaseViewport {
         me.recoverMatch && me.startRecover(me.recoverMatch);
         listenRouteLinks(me.windowId).catch(e => console.warn('route links', e));
 
+        me.stopWatchPhone = watchPhoneBodyCls(me);
+
         // a recovery link opened in a tab that already runs GO (only the hash changes)
         me.hashListenerId = HashHistory.on('change', ({hashString, windowId}) => {
             const match = windowId === me.windowId && (hashString || '').match(RECOVER);
@@ -95,6 +98,7 @@ class Viewport extends BaseViewport {
 
     destroy(...args) {
         HashHistory.un('change', this.hashListenerId);
+        this.stopWatchPhone?.();
         this.removeClientListeners.forEach(fn => fn());
         super.destroy(...args)
     }
