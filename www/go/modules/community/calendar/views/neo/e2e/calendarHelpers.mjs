@@ -57,9 +57,12 @@ export async function createEvent(page, event) {
 	return created.e.id
 }
 
-/** The stored events with this title (exact), with the given properties. */
+/**
+ * The stored events with this title (exact), with the given properties. By the title filter: the text filter searches
+ * the search index, which leaves private events out (CalendarEvent::includeInSearch()).
+ */
 export async function eventsTitled(page, title, properties = ['id', 'title', 'start', 'duration', 'calendarId', 'showWithoutTime', 'participants', 'alerts', 'useDefaultAlerts']) {
-	const [[, {ids}]] = await jmap(page, [['CalendarEvent/query', {filter: {text: title}}, 'q']]);
+	const [[, {ids}]] = await jmap(page, [['CalendarEvent/query', {filter: {title}}, 'q']]);
 
 	if (!ids.length) {
 		return []

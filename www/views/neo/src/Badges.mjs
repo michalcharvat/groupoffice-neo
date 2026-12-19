@@ -9,7 +9,7 @@ import ModuleRegistry from './ModuleRegistry.mjs';
  * A module counts by itself with a `badge` config in ModuleRegistry.register():
  *
  *     badge: {
- *         entities: ['CalendarEvent'],                            // counted again when they change (push)
+ *         entities: ['CalendarEvent'],                            // counted again when they change (push or own set)
  *         count   : () => client.call('CalendarEvent/countMine'), // Promise<Number>
  *         color   : 'orange'                                      // optional CSS colour, default the danger colour
  *     }
@@ -48,11 +48,13 @@ class Badges {
         me.#userId = client.user.id;
 
         const modules  = ModuleRegistry.getShown().filter(m => m.badge?.count),
-              entities = [...new Set(modules.flatMap(m => m.badge.entities || []))];
+              entities = [...new Set(modules.flatMap(m => m.badge.entities || []))],
+              recount  = changed => modules.forEach(m => m.badge.entities?.some(entity => changed.includes(entity)) && me.refresh(m.name));
 
         me.#off.push(
-            client.on('stateChange', ({changed = []}) => modules.forEach(m =>
-                m.badge.entities?.some(entity => changed.includes(entity)) && me.refresh(m.name))),
+            client.on('stateChange', ({changed = []}) => recount(changed)),
+            // own changes (Foo/set) at once, without waiting for the push (GOUI: the store's "changes" event)
+            client.on('change', ({entity}) => recount([entity])),
             client.on('logout', () => me.stop()),
             // the session expired: the login screen shows, a new login starts again
             client.on('unauthorized', () => me.stop())

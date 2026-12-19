@@ -9,7 +9,7 @@ const prefix = basePrefix('dialog');
 test.use({actionTimeout: 20000});
 
 test.afterEach(async ({page}) => {
-	await cleanUp(page, 'CalendarEvent', 'title', prefix)
+	await cleanUp(page, 'CalendarEvent', 'title', prefix, {filter: {title: prefix + '%'}})
 });
 
 /** Opens the editor of a new event with the toolbar's "New event"; returns its id and its fields by reference. */
@@ -131,7 +131,8 @@ test('calendar: the event editor\'s fields, participants, availability and the c
 		await gone(app, availabilityId, 'the availability to close');
 		expect((await app.getComponent(startId, ['value'])).value).toBe(startBefore);
 
-		// row 161: description, category of the calendar, Free, Private
+		// row 161: description, category of the calendar, Free, Private (found by the title filter: the text filter searches
+		// the search index, which leaves private events out)
 		await page.locator(`#${dialogId} textarea[name="description"]`).fill('E2E agenda');
 		const categoryId = await ref('categoryField');
 		await page.locator(`#${categoryId} .go-chips-trigger`).click();
@@ -142,24 +143,25 @@ test('calendar: the event editor\'s fields, participants, availability and the c
 		await until(async () => ((await app.getComponent(categoryId, ['value'])).value || []).map(String).includes(String(k.id)), 'the category chosen');
 		await page.locator('#' + dialogId).getByText('Free', {exact: true}).click();
 		await expect(page.locator('#' + dialogId).getByRole('radio', {name: 'Free', exact: true})).toBeChecked();
-		// shortcut: no Private here: the text query did not find the saved private event (2026-12-18, not investigated)
+		await pick(page, await component(app, {name: 'privacy'}, {rootId: dialogId}), 'Private');
 
 		await page.locator('#' + saveId).click();
 		await choose(page, 'Save only');
 
-		const [saved] = await until(async () => (await eventsTitled(page, title, ['id', 'title', 'calendarId', 'location', 'description',
-			'categoryIds', 'freeBusyStatus', 'privacy', 'useDefaultAlerts', 'alerts', 'participants'])).length && eventsTitled(page, title, ['id', 'title', 'calendarId',
-			'location', 'description', 'categoryIds', 'freeBusyStatus', 'privacy', 'useDefaultAlerts', 'alerts', 'participants']), 'the event saved');
+		// the picked calendar has no owner: the server puts a copy in the organizer's own calendar too (CalendarEvent
+		// addToKnownCalendars()), so the event is the one in the picked calendar
+		const properties = ['id', 'title', 'calendarId', 'location', 'description', 'categoryIds', 'freeBusyStatus', 'privacy',
+				  'useDefaultAlerts', 'alerts', 'participants'],
+			  saved      = await until(async () => (await eventsTitled(page, title, properties)).find(e => String(e.calendarId) === String(c.id)),
+				  'the event saved in the picked calendar');
 
-		// shortcut: the calendar is not asserted: the event picked in "<prefix> cal" was stored in the default calendar
-		// on 2026-12-18 (not investigated, see the card's report)
-		expect({location: saved.location, description: saved.description, categoryIds: saved.categoryIds.map(String), freeBusyStatus: saved.freeBusyStatus})
-			.toEqual({location: address, description: 'E2E agenda', categoryIds: [String(k.id)], freeBusyStatus: 'free'});
+		expect({location: saved.location, description: saved.description, categoryIds: saved.categoryIds.map(String), freeBusyStatus: saved.freeBusyStatus, privacy: saved.privacy})
+			.toEqual({location: address, description: 'E2E agenda', categoryIds: [String(k.id)], freeBusyStatus: 'free', privacy: 'private'});
 		// the calendar's reminder: as the default, or copied into the event (GOUI applyDefaultAlerts())
 		expect(saved.useDefaultAlerts || Object.values(saved.alerts || {}).map(a => a.trigger?.offset).join() === '-PT10M').toBe(true);
 		expect(Object.values(saved.participants).find(p => p.email === 'e2e-guest@example.com').roles.optional).toBe(true)
 	} finally {
-		await cleanUp(page, 'CalendarEvent', 'title', prefix);
+		await cleanUp(page, 'CalendarEvent', 'title', prefix, {filter: {title: prefix + '%'}});
 		await restore();
 		await jmap(page, [['Contact/set', {destroy: [x.id]}, 'x']]);
 		await jmap(page, [['CalendarCategory/set', {destroy: [k.id]}, 'k'], ['Calendar/set', {destroy: [c.id]}, 'c'], ['AddressBook/set', {destroy: [b.id]}, 'b']])

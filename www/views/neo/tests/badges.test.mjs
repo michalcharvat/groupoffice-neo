@@ -1,5 +1,5 @@
 // Run from www/views/neo: ../../node_modules/.bin/mocha tests/
-// Badges (GO.mainLayout.setNotification()): module counts in the header, counted on start and on pushed changes.
+// Badges (GO.mainLayout.setNotification()): module counts in the header, counted on start, on pushed changes and after own sets.
 import assert from 'node:assert/strict';
 import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';
 import '../node_modules/neo.mjs/src/Neo.mjs';
@@ -59,6 +59,20 @@ describe('Badges', () => {
         assert.equal(counts.inbox, 1);
 
         client.fire('stateChange', {changed: ['BadgeItem']});
+        await tick();
+        assert.equal(badges.get('inbox'), 2)
+    });
+
+    it('counts a module again after an own set of one of its entities, without a push', async () => {
+        badges.start();
+        await tick();
+        await tick();
+
+        client.fire('change', {entity: 'Unrelated', changes: {}});
+        await tick();
+        assert.equal(counts.inbox, 1);
+
+        client.fire('change', {entity: 'BadgeItem', changes: {}});
         await tick();
         assert.equal(badges.get('inbox'), 2)
     });
