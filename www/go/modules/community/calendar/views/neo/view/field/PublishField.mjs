@@ -135,7 +135,8 @@ class PublishField extends Container {
         }
 
         try {
-            await client.set('Calendar', {update: {[id]: {publish: on}}});
+            // origin: the owner dialog takes this own change without asking (GO.form.Dialog loadExternalChanges)
+            await client.set('Calendar', {update: {[id]: {publish: on}}}, me);
             const [data] = await client.get('Calendar', [id], ['id', 'publishKey']);
             data && !me.isDestroyed && me.setCalendar(data, me.editable)
         } catch (e) {

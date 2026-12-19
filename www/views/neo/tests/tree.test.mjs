@@ -1314,19 +1314,21 @@ describe('GO.tree.TreePanel', () => {
             assert.deepEqual(events, [['Folder'], ['Folder']]);
         });
 
-        it('reloads on an own set without waiting for its push', async () => {
+        it('reloads once per own set: by the stateChange the client fires for it, not by its change event too', async () => {
             const gate = gated(), events = [],
                   change = (entity, changes) => client.fire('change', {entity, changes: {created: [], updated: [], destroyed: [], ...changes}});
 
             tree = create(gate.provider, {reloadOnChanges: ['Folder']});
             tree.on('entitiesChanged', data => events.push(data.entities));
 
-            // another entity, a set that changed nothing (failed)
-            change('Note', {created: ['1'], newState: 'n1'});
-            change('Folder', {newState: 's0'});
+            // the change event alone reloads nothing
+            change('Folder', {created: ['7'], newState: 's1'});
             assert.equal(gate.loads, 0);
 
-            change('Folder', {created: ['7'], newState: 's1'});
+            // the stateChange of the same set (Client #followOwnSet()), another type's does nothing
+            client.fire('stateChange', {changed: ['Note'], states: {Note: 'n1'}});
+            assert.equal(gate.loads, 0);
+            client.fire('stateChange', {changed: ['Folder'], states: {Folder: 's1'}});
             assert.equal(gate.loads, 1);
             gate.release();
             await tick();
@@ -1334,7 +1336,7 @@ describe('GO.tree.TreePanel', () => {
 
             tree.destroy();
             tree = null;
-            change('Folder', {updated: ['7'], newState: 's2'});
+            client.fire('stateChange', {changed: ['Folder'], states: {Folder: 's2'}});
             assert.equal(gate.loads, 1);
         });
 

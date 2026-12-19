@@ -1299,7 +1299,7 @@ made from data older than the type's state with `stateMismatch`.
 
 - The state sent is `#setStates`, not the push baseline `#states`: it also moves on the client's own sets (a
   set's `newState` when its `oldState` is the known one), so a second save before the push does not conflict,
-  while the push of the own change still reloads the lists (`#baseState()`). States an own set moved past are
+  while the lists still follow the own change (`#followOwnSet()`, see "Own sets reload without the push" below). States an own set moved past are
   remembered (`#passedStates`, the last 50): a push or `checkState()` that answers late with one does not move it back.
 - Every `<Entity>/get` answer gives the sent state (`#afterGet()`, as 26's data source state follows its reads),
   unless an own set moved past it; before 2026-12-17 only the first fetch did, and a later ACL change (the ACL part
@@ -1344,6 +1344,32 @@ made from data older than the type's state with `stateMismatch`.
   state: the second is refused, then sent again when the first changed other records.
 - Tests `tests/clientIfInState.test.mjs`.
 
+## Own sets reload without the push (2026-12-19)
+
+After every successful `<Entity>/set` the client moves its push baseline (`#states`) to the set's `newState` and fires
+`stateChange` as the push of that change would (`Client.#followOwnSet()`, after `change`; GOUI `DataSourceStore`
+reloads on its data source's `change` the same way). Before, an own create, destroy or a change no store could patch
+reached the lists only by the push; with the push connection down (go-cards: 24 Apache workers shared by all
+cards, each SSE and RTM connection holds one) lists kept a deleted row or missed a new one for a minute or more
+(sf card S05: epo, czechdatabox, drivelog, esg, investing, attendance). A store that patched the change is at
+`newState` already and reloads nothing; the later push of that state brings no change. The sent state (`#setStates`)
+moves as with a push, by `#afterSet()` only; a type with no known state takes the set's `oldState` first, so a
+first load in the same request learns of the set. Lists of other watched types (relations) reload as on a push.
+A push or check that answers late with a state an own set moved past (`#passedStates`) is ignored, so two quick
+saves do not fire their states twice. Limit (as before): on a type's very first fetch, a parallel request's
+`Entity/get` can take the baseline before the set's answer, and neither it nor its push fires. The event carries the set's `origin` (`{changed, states, origin}`). GO.form.Dialog with `loadExternalChanges` takes a
+change whose origin is the dialog or a component inside it (a field that saves at once, the calendar's publish switch)
+without asking "modified by someone else": the fetched entity becomes `form.serverJson`, the user's edits stay; a
+deferred check stays inner only when every change it covers was (`externalPendingInner`). Limits: a foreign edit
+fetched by the same check is taken silently (the form sends modified fields only, so it is not overwritten); a push
+that arrives before the set's own answer carries no origin and asks, as before. A set refused per record
+(`oldState === newState`) moves past no state. `client.fire()` runs each listener in a try/catch: one throwing must not keep the others from a `stateChange` that
+is not sent twice. Listen to `stateChange` only; the per-component `change` workarounds (GO.tree.TreePanel
+`reloadOnChanges`, GO.Badges, calendar CalendarAdapter, ListView and data.mjs) are gone, they reloaded twice. A change
+the server makes itself (a server-side parse, a cron) still needs the push: a set on such stale data is refused with
+"Someone else changed this data meanwhile" (pohoda), and `#retry()` then reloads the lists. Test:
+`tests/jmapStoreOwnChange.test.mjs`, `e2e/jmapStoreOwnChange.spec.mjs` (push stopped by `stopPush()`).
+
 ## JmapStore: own changes patch, hidden lists wait (2026-12-17)
 
 Before, every `stateChange` of a watched type reloaded the page (`Entity/query` + `Entity/get` of every row), also
@@ -1376,8 +1402,8 @@ first port missed because it took the ExtJS wrapper as source.
   current one (`showsCurrentQuery()`, a failed reload), which also keeps a push of a known state from being skipped. The store's own `save()` (told by
   `sent === lastSent`, not by the origin alone, which a dialog may pass too) applies only `serverUpdated`: its records
   show the sent values; when a load replaced the records while it ran (`dropCount`) it patches nothing. A field edited
-  again while the save ran keeps the newer value (it is in `changes`, the next save sends it). Anything else waits for
-  the push and reloads as before.
+  again while the save ran keeps the newer value (it is in `changes`, the next save sends it). Anything else reloads
+  right after the set (see "Own sets reload without the push" below), as on a push.
 - **Push of a known state.** A `stateChange` whose only watched type is the store's entity and whose state is
   `loadedState`, or one a patched own change moved past (`passedStates`, reset by a load), reloads nothing: the push
   of the own save (patched, or reloaded by the module after it as the address book does after its dialog), or a

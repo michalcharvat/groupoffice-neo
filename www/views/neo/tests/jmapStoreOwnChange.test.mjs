@@ -41,12 +41,25 @@ describe('JmapStore: own changes patch, hidden stores wait (GOUI DataSourceStore
                     return answered[id] = [method, {ids: rows.map(r => r.id), total: rows.length, position: 0}, id]
                 }
 
+                // no change log: the store reloads the page
+                if (verb === 'changes') {
+                    return [method, {oldState: args.sinceState, newState: String(state), hasMoreChanges: true}, id]
+                }
+
                 if (verb === 'get') {
                     return [method, {state: String(state), list: structuredClone(rows), notFound: []}, id]
                 }
 
                 const oldState = String(state),
-                      updated  = {};
+                      updated  = {},
+                      created  = {};
+
+                Object.entries(args.create || {}).forEach(([key, values]) => {
+                    const row = {id: String(rows.length + 10), modifiedAt: '', ...values};
+                    rows.push(row);
+                    created[key] = {id: row.id}
+                });
+                rows = rows.filter(r => !(args.destroy || []).includes(r.id));
 
                 Object.entries(args.update || {}).forEach(([rowId, patch]) => {
                     const server = {modifiedAt: 'server', ...normalize?.(patch)};
@@ -56,7 +69,7 @@ describe('JmapStore: own changes patch, hidden stores wait (GOUI DataSourceStore
                 });
                 state++;
 
-                return answered[id] = [method, {oldState, newState: String(state), updated}, id]
+                return answered[id] = [method, {oldState, newState: String(state), updated, created, destroyed: args.destroy || []}, id]
             });
 
             return {ok: true, status: 200, json: async () => responses}
@@ -251,6 +264,27 @@ describe('JmapStore: own changes patch, hidden stores wait (GOUI DataSourceStore
         assert.equal(queries, 1);
         grid.destroy();
         card.destroy()
+    });
+
+    it('an own create or destroy reaches the list without its push (the push connection is down)', async () => {
+        // a state the client has not seen yet: the fake server starts each test at 1 again
+        state = 1000;
+        await store.load();
+        await client.set('OwnNote', {create: {n: {name: 'new'}}});
+        await store.pushLoad;
+        await tick();
+        assert.deepEqual(store.items.map(r => r.name), ['a', 'b', 'new'], 'the create shows');
+
+        await client.set('OwnNote', {destroy: ['1']});
+        await store.pushLoad;
+        await tick();
+        assert.deepEqual(store.items.map(r => r.name), ['b', 'new'], 'the destroy shows');
+
+        // the push of the destroy comes late: the store is at its state already
+        queries = 0;
+        client.fire('stateChange', {changed: ['OwnNote'], states: {OwnNote: store.loadedState}});
+        await tick();
+        assert.equal(queries, 0)
     });
 
     it('a push of a newer state reloads', async () => {

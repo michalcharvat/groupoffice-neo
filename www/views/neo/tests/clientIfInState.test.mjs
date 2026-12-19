@@ -55,6 +55,11 @@ describe('client: Entity/set sends ifInState (conflict check)', () => {
                     return [method, {state: server[entity], list: [], notFound: []}, id]
                 }
 
+                // refused per record: the state stays (EntityController::defaultSet() notUpdated)
+                if (args.update?.refused) {
+                    return answered[id] = [method, {oldState: server[entity], newState: server[entity], notUpdated: {refused: {type: 'forbidden'}}}, id]
+                }
+
                 if (args.update?.forbidden) {
                     return answered[id] = ['error', {type: 'forbidden', message: 'Forbidden'}, id]
                 }
@@ -94,7 +99,46 @@ describe('client: Entity/set sends ifInState (conflict check)', () => {
         await client.set('IfNote', {update: {1: {name: 'b'}}});
 
         assert.deepEqual(setsOf('IfNote').map(a => a.ifInState), ['n1', 'n1+'], 'a second save does not conflict with the first');
-        assert.equal(events.length, 0, 'own sets fire no stateChange; the push of the change does')
+        // the lists follow an own set right away, not only when its push comes (the push connection may be down)
+        assert.deepEqual(events.map(e => e.states), [{IfNote: 'n1+'}, {IfNote: 'n1++'}], 'each own set fires stateChange with its new state')
+    });
+
+    it('an own set of a type with no known state yet fires stateChange: a first load in its request may have read before it', async () => {
+        server = {IfFresh: 'f1'};
+        await client.set('IfFresh', {update: {1: {name: 'a'}}});
+        assert.deepEqual(events.map(e => e.states), [{IfFresh: 'f1+'}])
+    });
+
+    it('a set refused per record moves past no state: the change of someone else it reports still fires', async () => {
+        server = {IfNoop: 'z1'};
+        client.watch(['IfNoop']);
+        await client.get('IfNoop', []);
+        server.IfNoop = 'z2'; // someone else, no push yet
+        await client.get('IfNoop', []); // a read learns the state to send
+
+        await assert.rejects(client.set('IfNoop', {update: {refused: {name: 'x'}}}), /forbidden/);
+        assert.deepEqual(events.map(e => e.states), [{IfNoop: 'z2'}], 'the lists follow the state the set reported')
+    });
+
+    it('a listener that throws keeps neither the others from the stateChange nor the set from answering', async () => {
+        server = {IfThrow: 't1'};
+        client.watch(['IfThrow']);
+        await client.get('IfThrow', []);
+
+        const offThrow = client.on('stateChange', () => {throw new Error('listener')}),
+              errorBefore = console.error,
+              later = [];
+        const offLater = client.on('stateChange', e => later.push(e.states));
+
+        console.error = () => {};
+        try {
+            await client.set('IfThrow', {update: {1: {name: 'a'}}})
+        } finally {
+            console.error = errorBefore;
+            offThrow();
+            offLater()
+        }
+        assert.deepEqual(later, [{IfThrow: 't1+'}])
     });
 
     it('a change by someone else to the saved record: rejects with a message, the lists reload, a retry passes', async () => {
@@ -127,7 +171,8 @@ describe('client: Entity/set sends ifInState (conflict check)', () => {
         assert.deepEqual(sets.map(a => a.ifInState), ['k1', undefined, 'k2', undefined]);
         assert.equal(sets[3]['#ifInState'].path, '/newState', 'the second set chains on the first again');
         assert.equal(server.IfContact, 'k2++');
-        assert.deepEqual(events.map(e => e.changed), [['IfContact']]);
+        // the read changes, then each own set that passed
+        assert.deepEqual(events.map(e => e.states), [{IfContact: 'k2'}, {IfContact: 'k2+'}, {IfContact: 'k2++'}]);
 
         // refused every time: the user decides after MAX_RETRIES, no endless loop
         server.changed = {};
@@ -316,6 +361,40 @@ describe('client: Entity/set sends ifInState (conflict check)', () => {
 
         await client.set('IfLate', {update: {1: {name: 'b'}}});
         assert.equal(setsOf('IfLate').at(-1).ifInState, 'l1+')
+    });
+
+    it('late pushes of states own sets moved past fire no stateChange again', async () => {
+        const session = client.session,
+              state   = data => push.enqueue(new TextEncoder().encode('event: state\ndata: ' + JSON.stringify(data) + '\n\n'));
+
+        server = {IfQuick: 'q1'};
+        push   = null;
+        client.session = {...session, eventSourceUrl: 'sse'};
+
+        try {
+            client.watch(['IfQuick']);
+            await client.get('IfQuick', []);
+            while (!push) {
+                await new Promise(resolve => setTimeout(resolve, 5))
+            }
+
+            await client.set('IfQuick', {update: {1: {name: 'a'}}});
+            await client.set('IfQuick', {update: {1: {name: 'b'}}});
+            assert.deepEqual(events.map(e => e.states), [{IfQuick: 'q1+'}, {IfQuick: 'q1++'}]);
+
+            // the pushes of both sets come after them: the first carries a state the second set moved past
+            state({IfQuick: 'q1+'});
+            state({IfQuick: 'q1++'});
+            state({IfQuick: 'q1+++'});
+            while (events.length < 3) {
+                await new Promise(resolve => setTimeout(resolve, 5))
+            }
+            assert.deepEqual(events.map(e => e.states), [{IfQuick: 'q1+'}, {IfQuick: 'q1++'}, {IfQuick: 'q1+++'}],
+                'only a newer state fires')
+        } finally {
+            client.stopPush();
+            client.session = session
+        }
     });
 
     it('a push state is not sent: an Entity/get answer gives the state, the push may carry an old ACL part', async () => {

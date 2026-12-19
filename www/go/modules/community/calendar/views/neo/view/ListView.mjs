@@ -2,7 +2,6 @@ import client from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
 import {addDays, addMonths, dayNumber, startOfDay, ymd} from '../util/date.mjs';
 import {groupByDay, scheduleRows} from '../util/schedule.mjs';
-import CalendarAdapter from '../CalendarAdapter.mjs';
 import CalendarView from './CalendarView.mjs';
 import DayList from './DayList.mjs';
 
@@ -104,15 +103,13 @@ class ListView extends DayList {
             me.mounted && me.first && types.some(type => changed.includes(type)) && me.reload()
         };
 
-        me.removeStateListener  = client.on('stateChange', ({changed}) => onChanged(changed));
-        me.removeChangeListener = client.on('change', event => CalendarAdapter.changedAnything(event) && onChanged([event.entity]))
+        me.removeStateListener = client.on('stateChange', ({changed}) => onChanged(changed))
     }
 
     destroy(...args) {
         // answers still on their way and queued reloads must not touch the destroyed list
         this.#generation++;
         this.removeStateListener?.();
-        this.removeChangeListener?.();
         super.destroy(...args)
     }
 

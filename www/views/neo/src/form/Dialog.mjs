@@ -571,7 +571,7 @@ class Dialog extends Window {
 
         if (me.loadExternalChanges && me.entityName) {
             client.watch([me.entityName]);
-            me.removeStateListener = client.on('stateChange', ({changed}) => changed?.includes(me.entityName) && me.onExternalChange())
+            me.removeStateListener = client.on('stateChange', ({changed, origin}) => changed?.includes(me.entityName) && me.onExternalChange(origin))
         }
 
         const customFieldsPromise = me.addCustomFields();
@@ -856,14 +856,18 @@ class Dialog extends Window {
      * @summary Push of the entity type: when the open entity changed (not by our own save, whose result the form
      * already holds) it asks whether to load it again, changed form or not (classic go.form.EntityPanel onChanges);
      * No keeps the user's values. A full form.load(): the load hooks of the dialog (decryption, alert rows, end
-     * of an event) run as on opening.
+     * of an event) run as on opening. A change made from inside the dialog (the `origin` of an own set, a field that
+     * saves at once) asks nothing: the server's values become the form's baseline, the user's edits stay.
+     * @param {Object|null} [origin] the origin of the own set the stateChange came from
      * @returns {Promise<void>}
      * @protected
      */
-    async onExternalChange() {
+    async onExternalChange(origin = null) {
         let me   = this,
             form = me.form,
-            id   = form?.currentId;
+            id   = form?.currentId,
+            // an own set made from inside this dialog (a field that saves at once, as the calendar's publish switch)
+            inner = !!origin?.id && (origin === me || Neo.manager.Component.hasParent(origin.id, me.id));
 
         if (me.isDestroyed || !id) {
             return
@@ -871,11 +875,15 @@ class Dialog extends Window {
 
         // one check at a time, none while the form is filled or saved: a push meanwhile checks again after it
         if (me.externalCheck || me.isLoading || !me.formReady) {
+            // the later check asks nothing only when every change it covers came from inside, the running check's too
+            me.externalPendingInner = (me.externalPending || me.externalCheck ? me.externalPendingInner : true) && inner;
             me.externalPending = true;
             return
         }
 
         me.externalCheck = true;
+        // a check this one leaves pending (a save started meanwhile) covers this change only
+        me.externalPendingInner = inner;
 
         try {
             const [entity] = await client.get(me.entityName, [String(id)], form.properties || undefined);
@@ -884,6 +892,12 @@ class Dialog extends Window {
             me.isLoading && (me.externalPending = true);
 
             if (!entity || me.isDestroyed || form.currentId !== id || me.isLoading || JSON.stringify(entity) === form.serverJson) {
+                return
+            }
+
+            // no one else changed it: the server's new values are the baseline, the user's edits stay; its push asks nothing
+            if (inner) {
+                form.serverJson = JSON.stringify(entity);
                 return
             }
 
@@ -933,7 +947,7 @@ class Dialog extends Window {
 
         if (me.externalPending && !me.isDestroyed && !me.isLoading && !me.externalCheck) {
             me.externalPending = false;
-            me.onExternalChange()
+            me.onExternalChange(me.externalPendingInner ? me : null)
         }
     }
 
