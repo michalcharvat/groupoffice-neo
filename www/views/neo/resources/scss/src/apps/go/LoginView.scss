@@ -9,6 +9,8 @@
         box-sizing      : border-box;
         color           : #fff;
         height          : 100%;
+        // safe: a window taller than the viewport starts below the top padding instead of being cut off
+        justify-content : safe center;
         overflow        : auto;
         padding         : go.dp(72) go.dp(16);
         position        : relative;
@@ -132,17 +134,23 @@
     }
 }
 
-// Phone: the window fills the width, the footer flows below it
+// Phone: the window fills the width, centred like on the desktop; with a login message the footer flows below it,
+// window and message could reach the footer's place
 @media (max-width: 576px) {
-    .neo-theme-go {
-        .go-login {
-            justify-content: flex-start !important;
-            padding        : go.dp(72) go.dp(8) go.dp(16);
-        }
+    .neo-theme-go .go-login {
+        padding-inline: go.dp(8);
 
-        .go-login-powered {
+        &:has(> .go-login-motd) > .go-login-powered {
             margin-top: go.dp(24);
             position  : static;
         }
+    }
+}
+
+// Short viewport (landscape phone, keyboard open): the footer flows below the window instead of covering it
+@media (max-height: 600px) {
+    .neo-theme-go .go-login-powered {
+        margin-top: go.dp(24);
+        position  : static;
     }
 }
