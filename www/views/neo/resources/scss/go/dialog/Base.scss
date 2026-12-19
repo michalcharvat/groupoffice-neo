@@ -91,6 +91,11 @@
             top          : 0 !important;
             transform    : none !important;
             width        : 100% !important;
+
+            // full screen already: nothing to maximize or pop out, only close
+            .neo-header-toolbar :is(.go-tool-popout, .go-tool-maximize) {
+                display: none;
+            }
         }
     }
 }

@@ -132,3 +132,15 @@
     --neo-button-color-disabled           : var(--neo-button-ghost-color-disabled);
     --neo-button-glyph-color-disabled     : var(--neo-button-ghost-glyph-color-disabled);
 }
+
+// a phone-wide window (util/device.mjs PHONE_WIDTH): buttons with text at least the touch size, even where a smaller
+// --neo-button-height or a shrinking flex box would make them less; icon-only tools and link buttons keep their size
+@media (max-width: 576px) {
+    .neo-theme-go .neo-button:not(.no-text, .go-link-button, .go-round-button) {
+        min-height: 44px; // CSS px, not dp: the compact theme's smaller rem would make it 38px
+    }
+
+    .neo-theme-go .go-segments .go-segment {
+        min-width: 44px;
+    }
+}

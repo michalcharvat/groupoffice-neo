@@ -195,3 +195,64 @@ describe('GO.Window ownerComponent', () => {
         win.destroy()
     });
 });
+
+describe('GO.Window Escape while a sub-dialog opens', () => {
+    // own window: dialogs other tests leave unmounted stay out of it
+    const inWindow = (config = {}) => create(Window, {windowId: 'escape-test', modal: true, ...config});
+    const base = Object.getPrototypeOf(Window.prototype);
+    const dom  = Neo.main.DomAccess;
+    let mounted, syncModalMask;
+
+    // neo's dialog mount (focus trap, modal mask) calls the main thread, which the test has not: only GO.Window's part
+    before(() => {
+        mounted               = base.afterSetMounted;
+        syncModalMask         = dom.syncModalMask;
+        base.afterSetMounted  = () => {};
+        dom.syncModalMask     = () => Promise.resolve()
+    });
+    after(() => {
+        base.afterSetMounted = mounted;
+        dom.syncModalMask    = syncModalMask
+    });
+
+    it('the outer dialog ignores Escape while a newer modal one opens or is open, then closes again', () => {
+        const outer = inWindow();
+        let closes = 0;
+
+        outer.mounted = true;
+        outer.onKeyDownEscape = () => closes++;
+
+        const inner = inWindow();
+
+        outer.onEscape({});
+        assert.equal(closes, 0, 'the sub-dialog is still opening');
+
+        inner.mounted = true;
+        outer.onEscape({});
+        assert.equal(closes, 0, 'mounted above it (the focus may still be in the outer one)');
+
+        inner.destroy();
+        outer.onEscape({});
+        assert.equal(closes, 1, 'the sub-dialog is gone');
+        outer.destroy()
+    });
+
+    it('a hidden, destroyed, non-modal, autoShow false or other-window dialog does not hold it back', () => {
+        const outer = inWindow();
+        let closes = 0;
+
+        outer.mounted = true;
+        outer.onKeyDownEscape = () => closes++;
+
+        const hidden = inWindow({hidden: true}),
+              other  = create(Window, {windowId: 'escape-test-other', modal: true}),
+              plain  = inWindow({modal: false}),
+              later  = inWindow({autoShow: false});
+
+        inWindow().destroy();
+        outer.onEscape({});
+        assert.equal(closes, 1);
+
+        [hidden, other, plain, later, outer].forEach(dialog => dialog.destroy())
+    });
+});

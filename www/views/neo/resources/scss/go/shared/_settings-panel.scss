@@ -9,6 +9,8 @@
 
         .go-systemsettings-action {
             align-self: flex-start;
+            // a vbox item: neo's inline flex 1 1 0% shrank it to its text line (26px) once the card scrolls
+            min-height: var(--neo-button-height);
         }
 
         .go-systemsettings-text {
