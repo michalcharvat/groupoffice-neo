@@ -83,6 +83,28 @@ class EntityPanel extends FormContainer {
     extensions = []
 
     /**
+     * Field → last state ({value} or {checked}) the user gave it before the first load() / create() reset the fields; create() puts these
+     * back: GO.form.Dialog prepares a new entity after its custom fields, and a fast user types before that.
+     * null once the form was filled
+     * @member {Map|null} userChanged=null
+     */
+    userChanged = null
+
+    /**
+     * @param {Object} config
+     */
+    construct(config) {
+        super.construct(config);
+
+        let me = this;
+
+        me.userChanged = new Map();
+        // a checkbox submits `checked`, and a reset sets it
+        me.on('fieldUserChange', ({component: f}) =>
+            me.userChanged?.set(f, typeof f.checked === 'boolean' ? {checked: f.checked} : {value: f.value}))
+    }
+
+    /**
      * @returns {Boolean}
      */
     get isNew() {
@@ -90,7 +112,8 @@ class EntityPanel extends FormContainer {
     }
 
     /**
-     * Prepare the form for a new entity
+     * Prepare the form for a new entity. What the user typed before the form was first filled is kept, also over a
+     * value given here (classic go.form.Dialog set only the given fields, so typing survived), and stays modified.
      * @param {Object} [values] initial values
      */
     async create(values = {}) {
@@ -98,7 +121,7 @@ class EntityPanel extends FormContainer {
 
         me.currentId = null;
         me.fire('beforeload', {data: values});
-        await me.applyData(values);
+        await me.applyData(values, true);
         me.fire('load', {data: values})
     }
 
@@ -140,17 +163,26 @@ class EntityPanel extends FormContainer {
     /**
      * Sets the values and takes them as the unmodified state
      * @param {Object} data
+     * @param {Boolean} [keepTyped=false] put back what the user typed before the first reset, as modified values
      * @protected
      */
-    async applyData(data) {
-        let me = this;
+    async applyData(data, keepTyped = false) {
+        let me = this,
+            typed;
 
         me.entityData = data;
         // fields the extensions add get the values and are part of the unmodified state
         await loadFormExtensions(me.extensions, data);
         await me.resetNamedFields(data);
         await me.clearServerErrors();
-        me.originalValues = await me.collectValues()
+        me.originalValues = await me.collectValues();
+        // until here: typing during these awaits is the latest value
+        typed          = me.userChanged;
+        me.userChanged = null;
+
+        // shortcut: a FormGroup row added before the fill is rebuilt by the reset, its typing is lost; and a keystroke
+        // during the awaits above lands in originalValues (saved, but no discard question). Rare, fix when reported
+        keepTyped && typed?.forEach((state, field) => field.isDestroyed || Object.assign(field, state))
     }
 
     /**

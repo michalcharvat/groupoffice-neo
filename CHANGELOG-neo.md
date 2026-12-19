@@ -1,3 +1,4 @@
+- Core: in the new web client a name or other text you type right after opening a new item's dialog (a note, a dashboard board) is kept; it could be cleared when the dialog finished preparing the new item
 - Core: in the new web client a folder you expand in a tree that follows changes (e.g. project folders) opens even when the tree reloads at that moment, as after adding a sub-folder; it stayed closed
 - Core: in the new web client a tree that follows changes (e.g. project folders, equipment groups, product categories) shows a folder you just added, renamed or deleted at once; it waited for the server's push, which on a busy server took over 20 seconds
 - Address book: in the new web client the contact list shows a change made from the contact menu or by dragging (star, add to or remove from a group, move to another address book) at once; on a busy server it could take half a minute
