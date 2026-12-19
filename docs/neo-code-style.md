@@ -58,6 +58,9 @@ node www/views/neo/buildScripts/renameModuleNamespaces.mjs . ../groupoffice26-ne
   `className: 'GO.x.model.' + name` is a namespace and renames the names below it.
 - It rewrites the `.mjs`, `.md` and `.scss` files of every root (specs, docs, sheet comments, neural-link lookups;
   not `CHANGELOG*.md`; a `Changelog*.mjs` source file is code and is rewritten), moves the theme sheets (and the partials of a folder whose sheets all move) and fixes their relative `@use` paths.
+  Only files git tracks are read and changed (`git ls-files` of each root; a root outside git: all its files), so
+  ignored test results, local plans and untracked work in progress stay as they are; uncommitted changes to tracked
+  files are rewritten, so commit or set them aside first.
 - Inside a module, a computed lookup `'GO.x.view.' + name` becomes `'GO.<package>.<module>.view.' + name` when
   every class of the module below it gets that namespace.
 - Idempotent: a second run changes nothing. After the rename, a stale `GO.<module>.<rest>` of a renamed class (a

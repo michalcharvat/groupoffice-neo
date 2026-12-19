@@ -26,8 +26,10 @@
  * another module or core still defines that old name. A name two modules define (amd/projects and sf/projects), or a module and
  * core, maps per module inside each module's tree and is reported, not rewritten, elsewhere. Inside a module, a
  * computed lookup 'GO.x.view.' + name becomes 'GO.<package>.<module>.view.' when every class below it agrees.
+ * Only files git tracks are read and changed (a root outside git: all its files).
  * Refuses (changes nothing) when a new name or a sheet's new path already exists.
  */
+import {execFileSync} from 'node:child_process';
 import fs   from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -56,6 +58,35 @@ export function walk(dir, out = []) {
     }
 
     return out
+}
+
+/**
+ * @summary The files of a root the script may change: the files git tracks below it when the root is in a git
+ * checkout (never ignored or untracked files: test results, local plans, work in progress), else every file `walk`
+ * finds. Tracked files get the same exclusions as `walk`.
+ * @param {String} root
+ * @returns {String[]}
+ */
+export function rootFiles(root) {
+    const git = (...args) => execFileSync('git', ['-C', root, ...args], {encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe']});
+
+    try {
+        git('rev-parse', '--git-dir');
+    } catch (error) {
+        if (error.status === 128) {
+            return walk(root) // not a git checkout
+        }
+
+        throw error // no git, or a broken one: never fall back to rewriting untracked files
+    }
+
+    const real = fs.realpathSync(root);
+
+    return git('ls-files', '-z').split('\0')
+        .filter(file => file && !path.dirname(file).split('/').some(part => part.startsWith('.') || SKIP_DIRS.has(part)))
+        .map(file => path.join(root, file))
+        // deleted in the work tree, a link, or below a folder replaced by a link
+        .filter(file => fs.lstatSync(file, {throwIfNoEntry: false})?.isFile() && fs.realpathSync(file) === path.join(real, path.relative(root, file)))
 }
 
 /**
@@ -99,7 +130,7 @@ export function moduleOf(neoDir) {
  *   `module` is {pkg, mod, dir} for a class of a module (legacy ones too), null for core classes.
  */
 export function scan(roots) {
-    const files = roots.flatMap(root => walk(path.resolve(root))),
+    const files = roots.flatMap(root => rootFiles(path.resolve(root))),
           modules = new Map(), // views/neo folder -> {pkg, mod, dir}
           definitions = [];
 
