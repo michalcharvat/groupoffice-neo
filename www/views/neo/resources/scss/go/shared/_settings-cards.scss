@@ -164,3 +164,32 @@
         }
     }
 }
+
+// the first module card (System settings, My account): a line like a menu separator (.neo-menu-separator)
+// above it, between the core cards and the modules' cards. A tab button, not a separator item, so card
+// indexes stay those of the tab buttons
+.neo-theme-go .go-settings-cards.neo-tab-container > .neo-tab-header-toolbar .neo-tab-header-button.go-settings-group-start {
+    margin-top: .8rem;
+    overflow  : visible;
+    position  : relative;
+
+    &::before {
+        border-top: 1px solid var(--fg-line);
+        content   : '';
+        left      : 0;
+        position  : absolute;
+        right     : 0;
+        top       : -.4rem;
+    }
+}
+
+// phone, a card's page: its tab button is the page title next to the back button, no separator there
+@media (max-width: 576px) {
+    .neo-theme-go .go-settings-cards.go-card-shown.neo-tab-container > .neo-tab-header-toolbar > .neo-tab-header-button.go-settings-group-start {
+        margin-top: 0;
+
+        &::before {
+            content: none;
+        }
+    }
+}

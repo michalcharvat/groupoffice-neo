@@ -1,4 +1,5 @@
-import client from './jmap/Client.mjs';
+import client     from './jmap/Client.mjs';
+import {language} from './Translate.mjs';
 
 /**
  * Modules register their neo UI here from their views/neo/Index.mjs.
@@ -399,6 +400,8 @@ class ModuleRegistry {
      * The settings cards modules register under `key` ('userSettings' or 'systemSettings'),
      * one config or an array of them: {title, icon or iconCls, itemId, panel: () => import(...)}.
      * The panels' code is loaded; a module whose panel fails to load is left out.
+     * Sorted A-Z by title in the user's language (Czech "Č", "Ch" in their place), whatever order the modules
+     * registered or their panels loaded in.
      * @param {String} key
      * @param {Function} [filter] (module) => Boolean, e.g. the user's rights
      * @returns {Promise<Object[]>} {module, title, icon, iconCls, itemId, panel: neo class}
@@ -424,7 +427,12 @@ class ModuleRegistry {
             return null
         })));
 
+        // GO's "pt_br" is no BCP 47 tag (RangeError); equal titles by itemId, so the order never depends on registration
+        const collator = new Intl.Collator(language().replace(/_/g, '-')),
+              title    = entry => String(entry.title ?? '');
+
         return entries.map(({load, ...entry}, i) => ({...entry, ...loaded[i]})).filter(entry => entry.panel)
+            .sort((a, b) => collator.compare(title(a), title(b)) || collator.compare(a.itemId, b.itemId))
     }
 
     /**

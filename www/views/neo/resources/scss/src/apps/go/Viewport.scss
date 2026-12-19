@@ -5,6 +5,14 @@
     .go-viewport {
         background-color: var(--bg-mid);
         color           : var(--fg-text);
+        // the phone's notch and rounded corners; at the bottom only where no bottom navigation bar holds that zone
+        padding         : go.safe(top) go.safe(right) go.safe(bottom) go.safe(left);
+
+        @media (max-width: 576px) {
+            &:has(.go-main > .go-bottom-nav) {
+                padding-bottom: 0;
+            }
+        }
     }
 }
 
