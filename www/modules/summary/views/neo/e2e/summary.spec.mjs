@@ -90,36 +90,39 @@ for (const [who, isAdmin, user] of [['an administrator', true, credentials('admi
 }
 
 /**
- * Calls a legacy controller route with a bearer token of the user (the legacy controllers want a security token
- * with the cookie session). `request` is Playwright's own context: page.request would replace the page's session.
+ * Calls a legacy controller route as the user over the test's API session (`apiSessions` fixture: one login per
+ * user and test, logged out after it). An answer that is no JSON (an error page) is `{success: false}`.
+ * @param {Function} api the `apiSessions` fixture
+ * @param {Object} user credentials
+ * @param {String} route
+ * @param {Object} [params]
+ * @param {String} [method] `post` or `get`
+ * @returns {Promise<Object>}
  */
-async function legacy(request, user, route, params = {}) {
-	const {accessToken} = await (await request.post('/api/auth.php', {data: user})).json(),
-		  response      = await request.post('/index.php?r=' + route, {headers: {Authorization: 'Bearer ' + accessToken}, form: params});
-
-	return response.json()
+async function legacy(api, user, route, params = {}, method = 'post') {
+	return (await api(user)).legacy(route, params, method)
 }
 
 // unique per run: the cleanup of another run must not delete this run's announcement
 const announcementPrefix = `e2e announcement acl ${Date.now()} `;
 
 // left behind by a failed run
-test.afterEach(async ({request}) => {
+test.afterEach(async ({apiSessions: api}) => {
 	const admin = credentials('admin_'),
-		  {results = []} = await legacy(request, admin, 'summary/announcement/store', {limit: 0});
+		  {results = []} = await legacy(api, admin, 'summary/announcement/store', {limit: 0});
 
 	for (const {id} of results.filter(r => String(r.title).startsWith(announcementPrefix))) {
-		await legacy(request, admin, 'summary/announcement/delete', {id})
+		await legacy(api, admin, 'summary/announcement/delete', {id})
 	}
 });
 
 // TabbedFormDialog.addPermissionsPanel() (legacy addPermissionsPanel): who may read an announcement is set in its dialog
-test('announcement: the Permissions tab saves a group to the announcement\'s ACL', async ({neuralLink, page, request}) => {
+test('announcement: the Permissions tab saves a group to the announcement\'s ACL', async ({neuralLink, page, apiSessions: api}) => {
 	const admin = credentials('admin_');
 
 	await login(page, admin);
 
-	const {id, acl_id: aclId} = await legacy(request, admin, 'summary/announcement/submit', {id: 0, title: announcementPrefix + 'x', content: 'x'});
+	const {id, acl_id: aclId} = await legacy(api, admin, 'summary/announcement/submit', {id: 0, title: announcementPrefix + 'x', content: 'x'});
 
 	expect(+aclId).toBeGreaterThan(0);
 
@@ -158,7 +161,7 @@ test('announcement: the Permissions tab saves a group to the announcement\'s ACL
 	await page.locator('#' + await component(app, {reference: 'saveButton'}, {rootId: dialogId})).click();
 	await until(async () => !(await app.queryComponent({id: dialogId}, ['id'])).length, 'the dialog to close after save');
 
-	const {results = []} = await legacy(request, admin, 'core/aclGroup/selectedStore', {model_id: aclId, limit: 0});
+	const {results = []} = await legacy(api, admin, 'core/aclGroup/selectedStore', {model_id: aclId, limit: 0});
 
 	expect(+results.find(r => String(r.id) === String(group.id))?.level).toBeGreaterThan(0);
 	await app.callMethod(listId, 'close')

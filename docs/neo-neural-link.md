@@ -97,7 +97,10 @@ helpers must import `@playwright/test` from `www/views/neo/node_modules` (ES mod
   `mainViewExtension(app, property)` (`{mainId, path}` of the main view extension that has the data property `property`, e.g.
   sf/workspaces `saveQueue`; read it as `app.getComponent(mainId, [path + '.workspaces.length'])`), `until(fn,
   message)`, `jmap(page, calls)`, `apiSession(baseURL, credentials())` (a second user's session over
-  `/api/auth.php` for two-user specs: `call(methodCalls)` as `jmap()`, `userId`, `dispose()` logs it out),
+  `/api/auth.php` for two-user specs: `call(methodCalls)` as `jmap()`, `legacy(route, params, method)` for
+  `index.php?r=…`, `userId`, `dispose()` logs it out; `{userAgent}` as third argument names its client), the
+  `apiSessions` fixture (`await apiSessions(user)`: one such session per user and test, shared with the hooks and
+  logged out after them; use it instead of an `/api/auth.php` login per legacy call, which leaves a token each time),
   `cleanUp(page, entity, property, prefix, {filter})` (`filter` replaces `{text: prefix}` for an entity without a
   text filter, `{}`, where a numeric part of the prefix would be read as an id, or narrows it, `{mine: true}`).
   A Map arrives empty over the Neural Link (JSON): read `getComponent(id, ['path.size'])` and

@@ -27,6 +27,23 @@ export const test = base.extend({
 		await use();
 		await Promise.all([...openAppWorkers].map(worker => worker.close()))
 	}, {auto: true}],
+	/**
+	 * `await apiSessions(user)`: an `apiSession()` of the user, made on the first call and shared by the test and its
+	 * hooks, logged out after them (one token per user and test, not one per legacy call).
+	 */
+	apiSessions: async ({baseURL}, use) => {
+		const sessions = new Map();
+
+		await use((user = credentials()) => {
+			sessions.has(user.username) || sessions.set(user.username, apiSession(baseURL, user));
+			return sessions.get(user.username)
+		});
+
+		// every session logs out, also after another one failed to
+		const results = await Promise.allSettled([...sessions.values()].map(async session => (await session.catch(() => null))?.dispose()));
+
+		results.forEach(({status, reason}) => status === 'rejected' && console.warn('apiSessions: a logout failed', reason))
+	},
 	neuralLink: async ({browser, context, page}, use) => {
 		await context.route('**/*', async route => {
 			const request = route.request();
@@ -472,10 +489,11 @@ export async function stopPush(browser, page) {
  * JMAP with its token. `call()` works as `jmap()`; `dispose()` it after the test (logs it out).
  * @param {String} baseURL the `baseURL` fixture
  * @param {{username: String, password: String}} login e.g. `credentials()`
- * @returns {Promise<{userId: String, call: Function, dispose: Function}>}
+ * @param {{userAgent: String}} [options] a `userAgent` names the session's client (the User's `clients`, `version`)
+ * @returns {Promise<{userId: String, call: Function, legacy: Function, dispose: Function}>}
  */
-export async function apiSession(baseURL, {username, password}) {
-	const context = await request.newContext({baseURL});
+export async function apiSession(baseURL, {username, password}, {userAgent} = {}) {
+	const context = await request.newContext({baseURL, ...(userAgent ? {userAgent} : {})});
 	let session;
 
 	try {
@@ -505,10 +523,27 @@ export async function apiSession(baseURL, {username, password}) {
 
 			return responses
 		},
+		/**
+		 * Calls a legacy controller route (`index.php?r=<route>`) with the session's token: one login for every call.
+		 * @param {String} route e.g. `site/site/tree`
+		 * @param {Object} [params]
+		 * @param {String} [method] `post` (default, a form) or `get`
+		 * @returns {Promise<Object>} the JSON answer; `{success: false}` for an answer that is no JSON (an error page)
+		 */
+		async legacy(route, params = {}, method = 'post') {
+			const response = method.toLowerCase() === 'get'
+				? await context.get('/index.php?r=' + route, {headers, params})
+				: await context.post('/index.php?r=' + route, {headers, form: params});
+
+			return response.json().catch(() => ({success: false}))
+		},
 		// logs out (DELETE /api/auth.php ends the token), then frees the context
 		async dispose() {
 			try {
-				await context.delete('/api/auth.php', {headers})
+				const response = await context.delete('/api/auth.php', {headers});
+
+				// a logout that failed leaves the token behind
+				response.ok() || console.warn('apiSession: the logout of ' + username + ' answered ' + response.status())
 			} finally {
 				await context.dispose()
 			}
