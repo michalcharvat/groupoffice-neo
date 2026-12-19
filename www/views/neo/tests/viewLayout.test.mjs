@@ -158,6 +158,19 @@ describe('GO.ViewLayout', () => {
         assert.deepEqual(calls, [[null, null, null]]);
     });
 
+    it('a hidden group of module cards lets go of its record too', () => {
+        const calls       = [],
+              moduleCards = {setEntity: (...args) => calls.push(args)},
+              panel       = Object.assign(Object.create(Panel.prototype), {
+                  viewLayout: {hidden: ['moduleCards']}, editingLayout: false, cards: [], hasLinks: false, entityName: 'Note',
+                  getReference: name => name === 'moduleCards' ? moduleCards : {setMenuItemDisabled() {}}, toggleCls() {},
+                  renderRecord() {}
+              });
+
+        panel.showRecord({id: 2});
+        assert.deepEqual(calls, [[null, null, null]]);
+    });
+
     it('a hidden standard card does not load until it is shown or the layout is edited', () => {
         const panel = Object.assign(Object.create(Panel.prototype), {viewLayout: {hidden: ['comments']}, editingLayout: false});
 

@@ -815,7 +815,8 @@ class Panel extends Container {
             }
         });
 
-        me.isLayoutHidden('moduleCards') || me.getReference('moduleCards')?.setEntity(entity, id, record);
+        // a hidden group clears its cards like the standard cards above: they don't keep loading the old record
+        me.getReference('moduleCards')?.setEntity(...me.isLayoutHidden('moduleCards') ? [null, null, null] : [entity, id, record]);
 
         me.renderRecord(record)
     }

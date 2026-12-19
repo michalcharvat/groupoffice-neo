@@ -257,8 +257,10 @@ class LayoutWindow extends Window {
      * @protected
      */
     async onSave() {
-        const me   = this,
-              save = me.getReference('saveButton');
+        const me    = this,
+              // closing the window during the save destroys me.panel
+              panel = me.panel,
+              save  = me.getReference('saveButton');
 
         if (save.disabled) {
             return
@@ -267,11 +269,11 @@ class LayoutWindow extends Window {
         save.disabled = true;
 
         try {
-            const saved = await saveLayout(me.panel.className, me.draft);
+            const saved = await saveLayout(panel.className, me.draft);
 
             me.stored = saved;
             // closed while saving: the detail went back to the old layout, show the saved one
-            me.isDestroyed ? me.panel.isDestroyed || me.panel.previewLayout(saved) : me.close()
+            me.isDestroyed ? panel.isDestroyed || panel.previewLayout(saved) : me.close()
         } catch (e) {
             me.isDestroyed || notifyError(me, e)
         } finally {

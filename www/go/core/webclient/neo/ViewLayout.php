@@ -26,6 +26,9 @@ final class ViewLayout {
 	/** At most this many layouts: getState() returns them all to every user */
 	public const MAX_LAYOUTS = 1000;
 
+	/** At most this many bytes of JSON in all layouts together: getState() returns them all to every user */
+	public const MAX_TOTAL_BYTES = 1048576;
+
 	/** The className of a neo view: GO.<package>.<module>.view.ContactDetail */
 	private const VIEW_KEY_PATTERN = '/^GO(\.[A-Za-z0-9_]{1,64}){1,8}$/D';
 
@@ -102,7 +105,9 @@ final class ViewLayout {
 			return false;
 		}
 		$module = Module::findByName($parts[1], $parts[2]);
-		return $module !== null && !empty($module->getUserRights()->mayManage);
+		// findByName() doesn't apply config.php allowed_modules for legacy modules
+		return $module !== null && \go\core\Module::isAllowed($module->name, $module->package)
+			&& !empty($module->getUserRights()->mayManage);
 	}
 
 	/**
@@ -112,7 +117,7 @@ final class ViewLayout {
 	 * @param array<string, string[]>|null $layout a valid layout (validate())
 	 * @return void
 	 * @throws Forbidden when the current user may not edit the view (mayEdit())
-	 * @throws InvalidArguments when a new view would exceed MAX_LAYOUTS
+	 * @throws InvalidArguments when a new view would exceed MAX_LAYOUTS or all layouts MAX_TOTAL_BYTES
 	 */
 	public static function save(string $viewKey, ?array $layout): void
 	{
@@ -124,17 +129,36 @@ final class ViewLayout {
 			$conn->delete(self::TABLE, ['viewKey' => $viewKey])->execute();
 			return;
 		}
-		// a manager may name any view of the module: the number of layouts every session loads is limited
-		$exists = $conn->selectSingleValue('COUNT(*)')->from(self::TABLE)->where('viewKey', '=', $viewKey)->single();
-		if (!$exists && $conn->selectSingleValue('COUNT(*)')->from(self::TABLE)->single() >= self::MAX_LAYOUTS) {
-			throw new InvalidArguments("At most " . self::MAX_LAYOUTS . " view layouts");
+		// a manager may name any view of the module, even one that doesn't exist: the number and the size of the
+		// layouts every session loads are limited. A named lock serialises the check and the write of concurrent saves
+		// (row locks of an empty table are gap locks that let both pass and then deadlock).
+		$json = json_encode($layout);
+		// lock names are server-wide: one per database
+		if (!$conn->query("SELECT GET_LOCK(CONCAT(DATABASE(), '." . self::TABLE . "'), 10)")->fetchColumn()) {
+			throw new \RuntimeException("Could not lock the view layouts");
 		}
-		$conn->replace(self::TABLE, [
-			'viewKey' => $viewKey,
-			'layout' => json_encode($layout),
-			'modifiedBy' => go()->getAuthState()->getUserId(),
-			'modifiedAt' => new \go\core\util\DateTime()
-		])->execute();
+		try {
+			$totals = $conn->select('COUNT(*) AS count, COALESCE(SUM(LENGTH(layout)), 0) AS bytes')
+				->from(self::TABLE)->where('viewKey', '!=', $viewKey)->single();
+			if ($totals['count'] >= self::MAX_LAYOUTS) {
+				throw new InvalidArguments("At most " . self::MAX_LAYOUTS . " view layouts");
+			}
+			if ($totals['bytes'] + strlen($json) > self::MAX_TOTAL_BYTES) {
+				throw new InvalidArguments("All view layouts together may be at most " . self::MAX_TOTAL_BYTES . " bytes");
+			}
+			$conn->replace(self::TABLE, [
+				'viewKey' => $viewKey,
+				'layout' => $json,
+				'modifiedBy' => go()->getAuthState()->getUserId(),
+				'modifiedAt' => new \go\core\util\DateTime()
+			])->execute();
+		} finally {
+			try {
+				$conn->query("SELECT RELEASE_LOCK(CONCAT(DATABASE(), '." . self::TABLE . "'))");
+			} catch (\Throwable) {
+				// a dead connection has released the lock already; keep the save's own error
+			}
+		}
 	}
 
 	/**

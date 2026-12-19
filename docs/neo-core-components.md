@@ -3561,6 +3561,14 @@ with Odoo semantics (shown if any configuring group shows it). Presentation only
 - Permission: `ViewLayout::mayEdit()` parses `GO.<package>.<module>.*` and checks the module's `mayManage`. Modules
   that replace the default rights (address book: `mayChangeAddressbooks`, notes, tasks, calendar) have no `mayManage`:
   their views are admin-only. A core view (`GO.detail.*`) is admin-only.
+  The module must also be allowed by config.php `allowed_modules` (`go\core\Module::isAllowed()`, which
+  `Module::findByName()` doesn't apply to legacy modules). **Some real detail classNames don't name their module**
+  (`GO.comments.CommentDetail`, `GO.links.LinkDetail`): for them the manager path parses a wrong module and only
+  admins can edit. Letting a view declare its module is a
+  follow-up card. Test `tests/go/core/webclient/neo/ViewLayoutTest.php` uses `GO.legacy.files.view.FileDetail`.
+- Limits (getState() sends every layout to every user, and a manager may name any view key of the module, even one no
+  view has): 200 keys per list, 64 KB per layout, 1000 layouts and 1 MB of layouts in all; `save()` counts and sums
+  under a named lock (`GET_LOCK` per database), so concurrent saves can't both pass.
 - `GO.detail.Panel`: scroller items are keyed by `reference` (an item without one keeps its place after the item
   before it, `orderKeys()`), other modules' cards by className. Hidden = CSS class `go-layout-hidden` (not `hidden`,
   which subclasses set from their data); a hidden standard card does not load, except `files` (the toolbar's folder

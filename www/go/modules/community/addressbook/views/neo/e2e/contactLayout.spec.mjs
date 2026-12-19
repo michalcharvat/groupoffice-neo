@@ -4,12 +4,24 @@ const lastName = `E2eLayout${Date.now()}`,
 	  VIEW     = 'GO.community.addressbook.view.ContactDetail',
 	  save     = (page, layout) => jmap(page, [['core/Webclient/saveViewLayout', {viewKey: VIEW, layout}, 'r']]);
 
-// the instance's own layout of the contact detail, put back after the test
-let original = null;
+// the instance's own layout of the contact detail, put back after the test; undefined: not read yet, nothing to restore
+let original;
 
 test.afterEach(async ({page}) => {
-	await save(page, original).catch(() => {});
-	await cleanUp(page, 'Contact', 'lastName', lastName)
+	let restoreError = null;
+
+	try {
+		original === undefined || await save(page, original);
+	} catch (e) {
+		restoreError = e;
+	}
+	original = undefined;
+	try {
+		await cleanUp(page, 'Contact', 'lastName', lastName)
+	} finally {
+		// the instance's layout left changed matters more than a contact left behind
+		if (restoreError) throw restoreError;
+	}
 });
 
 test('contact detail: an admin hides a card and a field and moves a card for everyone through ⋮ Customize layout', async ({neuralLink, page}) => {
