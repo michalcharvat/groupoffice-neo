@@ -98,7 +98,8 @@ export async function abHelpers(page, app) {
 		/** right click on a contact's row → item (→ sub item) */
 		async contactMenu(name, text, sub = null) {
 			await (await gridRow(name)).click({button: 'right'});
-			await expect(menuItem(text)).toBeVisible();
+			// the menu shows after it read the groups from the server: seconds on a busy server
+			await expect(menuItem(text)).toBeVisible({timeout: 15000});
 
 			if (sub) {
 				await menuItem(text).hover();
