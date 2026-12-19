@@ -1,5 +1,6 @@
 - Core: on phones the new web client's Save, Cancel and other toolbar buttons (e.g. in System settings and My account) have their normal padding again instead of shrinking to their text, and the login window's buttons line up with its fields
 - Core: in the new web client the rows of a phone list (e-mail, notes, contacts) can be swiped on iPhone and iPad also when the list is scrolled to the top; there the swipe actions did not open, e.g. on the first message
+- Core: in the new web client System settings and My account list the core cards first and the modules' cards below a separator line, sorted A-Z by their name in your language; the modules' cards came in no particular order
 - Core: in the new web client the login window's Next, Send and Save buttons are as wide as elsewhere (on phones they had shrunk to their text), and on a phone the login window is centred on the screen instead of sitting at the top
 - Email: in the new web client a message from an unknown sender shows the default avatar again; its image failed to load
 - Core: in the new web client every list and tree shows an item you just added, changed or deleted at once, also when the connection for live updates is down; it could keep a deleted item or miss a new one for a minute or more
