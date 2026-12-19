@@ -1,6 +1,6 @@
 import Field  from '../../node_modules/neo.mjs/src/form/field/Base.mjs';
 import {clickedEditor, editorButtons, openBlobWith} from '../blobEditors.mjs';
-import client from '../jmap/Client.mjs';
+import {blobUrl} from '../Format.mjs';
 import uploader from '../jmap/Uploader.mjs';
 import {notifyError} from '../Notify.mjs';
 import {t}    from '../Translate.mjs';
@@ -171,7 +171,7 @@ class BlobField extends Field {
             [, link, empty, , clear, , editors] = me.vdom.cn,
             value = me.value?.id;
 
-        link.href       = value ? client.apiUrl + 'download.php?blob=' + encodeURIComponent(value) + '&inline=1' : null;
+        link.href       = value ? blobUrl(value, {inline: true}) : null;
         link.text       = me.value?.name || t('Download');
         link.removeDom  = !value;
         empty.removeDom = !!value;

@@ -111,15 +111,6 @@ export function transformUrl(url, type) {
 }
 
 /**
- * @param {String} blobId
- * @param {Boolean} [inline=false]
- * @returns {String} download URL of a blob
- */
-export function downloadUrl(blobId, inline = false) {
-    return client.baseUrl + 'api/download.php?blob=' + encodeURIComponent(blobId) + (inline ? '&inline=1' : '')
-}
-
-/**
  * Avatar of a contact (go.util.avatar): the photo, a business icon for organizations,
  * else the initials; the contact's colour
  * @param {Object} contact

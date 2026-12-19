@@ -1,0 +1,23 @@
+// GO.legacy.files.view.FileDetail: the preview (thumbnail or large type icon) centred over the name
+.neo-theme-go .go-files-detail {
+    .go-files-detail-head {
+        padding   : 1.6rem;
+        text-align: center;
+
+        h3 {
+            margin    : .8rem 0 0;
+            word-break: break-word;
+        }
+    }
+
+    .go-files-detail-icon {
+        color    : var(--fg-secondary-text);
+        font-size: 6.4rem;
+    }
+
+    .go-files-thumb {
+        border-radius: .4rem;
+        max-height   : 27rem;
+        max-width    : 100%;
+    }
+}

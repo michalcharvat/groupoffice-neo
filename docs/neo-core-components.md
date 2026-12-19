@@ -131,7 +131,8 @@ across core, amd and sf (the import paths already switched).
 | Swipe actions on a list row (no GOUI / ExtJS counterpart) | list/plugin/SwipeActions (one trailing action) | GO.neo (`GO.list.plugin.SwipeActions` + row base `GO.list.SwipeItem` on a `Neo.list.Buffered`; see Swipe actions below; demo `#dev/mobilelist`) |
 | Phone menu from the bottom edge (GOUI / ExtJS: the context menu at the row) | menu/List (floating) | GO.neo (`GO.list.ActionSheet.show({items})`, `GO.menu.List` items; see Action sheet below; demo `#dev/mobilelist`) |
 | Phone list of a grid (GOUI / ExtJS: the same table, narrower) | list/Buffered | GO.neo (`phoneList` on `GO.grid.GridPanel` / `EntityList` grid, default with `navigateOnRowClick`, tile from the columns: a `GO.list.PhoneList` of `GO.list.ListTile` rows replaces the rows at most 576px wide; see Phone list below; notes, demo `#dev/mobilelist`) |
-| Bottom navigation bar (Flutter `BottomNavigationBar`; GOUI / ExtJS have none) | tab/header/Toolbar + Button (icon over text, but `role="tablist"`/`"tab"` and `aria-selected` belong to a tab container, so not reused) | GO.neo (`GO.navigation.BottomNavigationBar`, a `<nav>` container of `GO.navigation.BottomNavigationBarItem` (a `GO.button.Button` with `iconPosition: 'top'`): item `icon` a Material ligature or a picture URL (contains `/` or `.`, e.g. `moduleIconUrl()`; an `<img>` in the glyph: its `src` attribute is escaped by both vdom renderers, a CSS `url()` in the `style` attribute is not by the string renderer), `text` the label, `badge` a count like the module tab badges (hidden at 0); bar `activeIndex` (Flutter `currentIndex`; an index, not an item: it stays on its position when items change, the owner sets it again after changing them, an index past the items becomes -1 so nothing is marked and a later insert is not active by accident; the item gets `go-active` and `aria-current="page"`), a tap fires `select` {index, item} and leaves `activeIndex` to the owner, who decides what opens; padding `env(safe-area-inset-bottom)` (needs `viewport-fit=cover`); hidden while the on-screen keyboard is open: main-thread addon `WS/VisualViewport` (loaded when the bar mounts) sets `go-keyboard-open` on `<html>` while the visual viewport, times its pinch-zoom `scale`, is under 75% of the window height (removed again when the addon is destroyed); the active mark follows `insert()` / `removeAt()` / `removeAll()` / `replaceAt()` / `switchItems()` (`moveTo()` goes through it; marked once the outermost change is done, so `replaceAt()` keeps the index), and a new `items` array after construction becomes the items (neo alone would only store it): instances in it are kept and moved to their place, configs created, the other items destroyed (`[]` empties the bar); the `<nav>` is named by `ariaLabel` (default `t('Navigation')`); no `viewport-fit=cover` in `Neo.php` yet (it would put the whole app under the notch), so on iOS the browser keeps the bar above the home indicator and the inset is 0; demo `#dev/bottomnavigationbar`, tests `tests/bottomNavigationBar.test.mjs`; MainView's phone bar holds the user's modules from `src/navigation/phoneNav.mjs` (`getPhoneNav()` / `setPhoneNav()`, up to 4, state `neo-phone-nav-<userId>` via `src/State.mjs`, so it follows the user; default address book, e-mail, notes, tasks; picked in My account → Look & feel; modules the user may not open drop out; "Menu" always last), e2e `e2e/phoneNavSettings.spec.mjs`) |
+| Bottom navigation bar (Flutter `BottomNavigationBar`; GOUI / ExtJS have none) | tab/header/Toolbar + Button (icon over text, but `role="tablist"`/`"tab"` and `aria-selected` belong to a tab container, so not reused) | GO.neo (`GO.navigation.BottomNavigationBar`, a `<nav>` container of `GO.navigation.BottomNavigationBarItem` (a `GO.button.Button` with `iconPosition: 'top'`): item `icon` a Material ligature or a picture URL (contains `/` or `.`, e.g. `moduleIconUrl()`; an `<img>` in the glyph: its `src` attribute is escaped by both vdom renderers, a CSS `url()` in the `style` attribute is not by the string renderer), `text` the label, `badge` a count like the module tab badges (hidden at 0); bar `activeIndex` (Flutter `currentIndex`; an index, not an item: it stays on its position when items change, the owner sets it again after changing them, an index past the items becomes -1 so nothing is marked and a later insert is not active by accident; the item gets `go-active` and `aria-current="page"`), a tap fires `select` {index, item} and leaves `activeIndex` to the owner, who decides what opens; padding `go.safe(bottom)` (see Safe area below); hidden while the on-screen keyboard is open: main-thread addon `WS/VisualViewport` (loaded when the bar mounts) sets `go-keyboard-open` on `<html>` while the visual viewport, times its pinch-zoom `scale`, is under 75% of the window height (removed again when the addon is destroyed); the active mark follows `insert()` / `removeAt()` / `removeAll()` / `replaceAt()` / `switchItems()` (`moveTo()` goes through it; marked once the outermost change is done, so `replaceAt()` keeps the index), and a new `items` array after construction becomes the items (neo alone would only store it): instances in it are kept and moved to their place, configs created, the other items destroyed (`[]` empties the bar); the `<nav>` is named by `ariaLabel` (default `t('Navigation')`); demo `#dev/bottomnavigationbar`, tests `tests/bottomNavigationBar.test.mjs`; MainView's phone bar holds the user's modules from `src/navigation/phoneNav.mjs` (`getPhoneNav()` / `setPhoneNav()`, up to 4, state `neo-phone-nav-<userId>` via `src/State.mjs`, so it follows the user; default address book, e-mail, notes, tasks; picked in My account → Look & feel; modules the user may not open drop out; "Menu" always last), e2e `e2e/phoneNavSettings.spec.mjs`) |
+| Safe area (rounded corners, notch, home indicator; GOUI / ExtJS have none) | – | GO.neo (`Neo.php` sets `viewport-fit=cover`; theme-go `go.safe(<side>)` (`resources/scss/go/_go.scss`) is `env(safe-area-inset-<side>)`, overridable by `--go-safe-<side>` (Chromium has no insets: `e2e/safeAreaInsets.spec.mjs` sets them). What touches a screen edge pads itself by it: `.go-viewport` (top, sides, bottom; the bottom not where the phone bottom navigation bar holds the home indicator zone, the login screen has none), a full-screen dialog (`dialog/Base.scss` mixin `safe-area-dialog`: phone dialogs, popouts, maximized ones; top and sides, its last `.go-dialog-body > .go-dialog-buttons` gets the bottom inset added to its 1.6rem padding, a dialog without such a bar pads its own bottom; a phone on its side (height at most 576px): every dialog's sides), the app launcher, `GO.list.ActionSheet` (bottom and sides), top and bottom toasts. A new full-screen surface or bar at a screen edge uses `go.safe()`, not `env()` directly) |
 | Device checks (ExtJS `GO.util.isMobileOrTablet()`, `isMobileScreenSize()`) | – | GO.neo (`src/util/device.mjs`: `isMobile()` = `Neo.config.hasTouchEvents`, `await isPhone(windowId)` = window at most `PHONE_WIDTH` (576 px, ModulePanel's one-panel breakpoint) wide; for behaviour only, a layout change is a container query) |
 | Sortable, DraggableComponent | draggable/DragZone, DropZone | GO.neo (`enableDragDrop()` with `position: 'between'` (or `'both'`), `horizontal`, `dropIndex()`; `accept: {dragSelector: dropSelector}` for rows of different kinds and `dropInGroups()` for grouped lists (custom field sets and their fields); module sorting, custom fields admin, notes onto note books, Dev demo DragAndDrop. neo's `draggable/*/SortZone` (list, tree, container) is pointer based and sorts one component's own items, so it doesn't fit tables with kinds of rows) |
 | MaterialIcon | – | GO.neo (`go-icon` CSS) |
@@ -274,6 +275,8 @@ modules that today carry their own CSS for it. Size: S = a class or a helper, M 
 L = a component. Status: **batch 1** / **batch 2** / **batch 3** = built in those cards (all 2026-12-06), **sf pieces** = 2026-12-15 (section
 "sf pieces and accepted module CSS"), **exists** = core already had it.
 Module code is not switched here; separate cards switch the modules.
+Round 2 (2026-12-19): the allowlist `www/views/neo/module-css-allowlist.json`, its check
+`buildScripts/auditModuleCss.mjs` and the rule-by-rule plans for sf and amd: `docs/neo-module-css-audit.md`.
 
 | Component | Classic counterpart | Users amd | Users sf | Size | Status |
 |---|---|---|---|---|---|
@@ -1418,8 +1421,13 @@ first port missed because it took the ExtJS wrapper as source.
   shell's module tabs and several dialogs keep inactive cards in the DOM with `neo-inactive-item`), the store is
   marked `dirty` and observes `mounted`, `hidden` and `wrapperCls` of those components and their parents; the first
   time one shows it reloads once (`pushReload()`, so unsaved edits still wait). A load cancels the wait. A store
-  without bound components reloads as before. `reloadWhenHidden: true` opts out (a count on a button that depends on
-  a hidden list). `pushLoad` stays the last started push reload, so PhoneList's pull to refresh is unchanged.
+  without bound components reloads as before. An empty store never postpones (2026-12-19): a component hidden while
+  the store has no rows (a detail card that shows only with rows, the amd links visit history, suppliers documents)
+  would never show, so the reload that shows it never came; links and suppliers had set `reloadWhenHidden` for it.
+  Empty means no rows at all (`allItems`: rows a local filter hides count; a `toRecords` store counts rows, not entities). A card that clears its store
+  uses `emptyScope()`, not `clear()`: not loaded, so a push does not query the item shown before, and it drops a
+  queued or postponed push of that item.
+  `reloadWhenHidden: true` opts out (a count on a button that depends on a hidden list). `pushLoad` stays the last started push reload, so PhoneList's pull to refresh is unchanged.
   Limit: the observers cover the components bound when the push came; a list that binds the dirty store later and
   shows right away waits for one of those to show (none of GO's screens does this; bind-time tracking would fix it).
 - Kept: `trackChanges` waiting (`pushPending`), `scopeKeys`, relations reloading, `loadMore()` (a page read at
@@ -3262,6 +3270,19 @@ module sheet turned the spec red. The matcher now leaves out `views/neo/style.cs
 width w (`resizeToWidth`). `thumbUrl(id)` / `thumbUrl(id, 80)` are unchanged (square, cropped). Replaces chat's hand-built `api/thumb.php` URLs (`thumbUrl(id, 200, 150, true)`, `thumbUrl(id, 200, 200,
 false)`). Test `tests/avatar.test.mjs`.
 
+### Blob URLs: `blobUrl()`
+
+`blobUrl(blobId, {inline, name})` (`src/Format.mjs`, next to `thumbUrl()`) is the one place that builds an
+`api/download.php?blob=` URL: it encodes the id (module routes such as `core/moduleIcon/<pkg>/<name>` or
+`community/addressbook/vcard/<id>` work encoded, download.php reads `$_GET`), `inline: true` adds `&inline=1` (an
+`<img src>`, a preview, printing), `name` puts the file name in the path (`download.php/<name>?blob=`, as download.php's
+own Safari webm redirect does). No blob id gives null, so `value ? url : null` guards go. Never concatenate
+`client.apiUrl + 'download.php?blob='`, `client.baseUrl + 'api/download.php…'` or `session.downloadUrl` by hand, and
+don't keep a module copy (`downloadUrl()`, `logoUrl()`, a local `blobUrl`). The only prefix left is the main-thread
+HtmlEditor addon's `blobUrl` option (`form/HtmlEditor.mjs`): the addon runs in the main thread without `client` and
+appends the encoded id itself. Test `tests/avatar.test.mjs`; e2e: bookmarks logo (inline), addressbookMore (labels
+blob and vCard route), multi_instance (site config route).
+
 ### Comments: editor, dialog and link detail
 
 Core `src/comments/`: `GO.comments.CommentEditor` (HtmlEditor with mentions and CommentLabel chips; fields `text` /
@@ -3489,6 +3510,14 @@ grid.getPhoneList()?.set({lines: 3});              // repaints; refreshTiles() w
   `subtitle` (with `subtitleIcon`), `body` only with `lines: 3`; one line each with an ellipsis. Empty slots get
   `removeDom`; the nodes are built once, so a swipe survives recycling. Escape hatch: `itemConfig: {module: MyTile}`
   with a ListTile subclass that overrides `paintFront()`.
+- `watchPhone()` finds the viewport of a floating dialog (parent `document.body`, no viewport above it) by its
+  `windowId` (2026-12-19), so a grid with `phoneList` in a dialog switches too; before, it never got a phone state.
+- RecipientPicker (2026-12-19) on a phone: full screen (`go-recipient-picker-phone`), each tab a phone list whose
+  `phoneTap` ticks / unticks (`picked` per tab, outlives searches, filters and tab switches; the tick replaces the
+  avatar in the tile), "Add selected (n)" adds the ticks of every tab (`addPicked()`, list tabs through their members),
+  singleSelect picks on the tap. Groups / address books / filters show instead of the list behind "Filter"
+  (`go-recipient-picker-filtering`), the active filter as a chip button that clears it. Desktop unchanged (grid
+  selection of the active tab). Specs `e2e/recipientPickerPhone.spec.mjs`, `tests/recipientPickerPhone.test.mjs`.
 - The switch lives in the grid (`initPhoneList()`, `setPhone()`): the list is one more item of the neo grid
   container and the class `go-grid-phone` hides the other items (`list/PhoneList.scss`), so the grid keeps its store,
   selection model, events and references; module code keeps talking to the grid. `watchPhone(component, fn)` in
@@ -3716,3 +3745,21 @@ with Odoo semantics (shown if any configuring group shows it). Presentation only
 - Not done yet (follow-up cards): group layer; hiding fields in dialogs (owner: hidden fields should not be fillable
   either); grid default columns; keys on the other details' cells; live update of other open clients (they get a
   saved layout with their next session load).
+
+## Layout gap classes and min-height default (2026-12-19)
+
+Repeat-fix finding #6 (owner remarks, "the same thing fixed many times"): ~120 `style: {gap: '8px'}` and ~50
+`style: {minHeight: 0}` set by hand. theme-go (`resources/scss/go/shared/_layout.scss`) now carries both:
+
+- **Gap**: `cls: ['go-gap-sm']`; the sizes `go-gap-xs`, `-sm`, `-md`, `-lg` are 4 / 8 / 12 / 16px (tokens `--go-gap-*`,
+  px not dp, so swept screens stay pixel-equal). `!important`, because the inline style it replaces beat the theme's
+  ~200 component `gap` rules (it also beats an inline `gap` or `layout: {gap}` on the same element: use one or the other). Other values ('0 8px', 20/24px, the 1.6rem fieldset step via `layout: {gap}`) stay as
+  they are. In a class's static config add the class to its existing `cls` array (an instance `cls` replaces the
+  class's own `cls`; `baseCls` stays).
+- **min-height: 0**: a flex item that scrolls itself (`go-scroll`, inline `overflow`) needs none: the automatic
+  minimum of a scroll container is 0 by the CSS spec, so delete such `minHeight: 0`. A growing fit-layout item of a
+  vbox (inline `flex: <n> 1 0%`; not one with a `height`, which gets no inline flex) gets it from the theme. Any other item that must shrink (a plain vbox holding a grid or scroller): `cls:
+  ['go-shrink']`. Not a default for every growing item: neo's Flexbox gives each item of an `align: 'stretch'` vbox
+  `flex: 1 1 0%`, and rows of a scrolling form must keep their content height.
+- Guard: `tests/layoutGapClasses.test.mjs` fails on an inline 4/8/12/16px gap or `minHeight: 0` in core src or a core
+  module; e2e `e2e/layoutGapMinHeight.spec.mjs`. sf/amd modules are swept by their own cards.

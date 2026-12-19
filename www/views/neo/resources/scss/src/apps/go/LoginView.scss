@@ -136,7 +136,7 @@
 
 // Phone: the window fills the width, centred like on the desktop; with a login message the footer flows below it,
 // window and message could reach the footer's place
-@media (max-width: 576px) {
+@include go.phone {
     .neo-theme-go .go-login {
         padding-inline: go.dp(8);
 

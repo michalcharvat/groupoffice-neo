@@ -37,7 +37,7 @@ Neo.overwrites = Neo.merge(Neo.overwrites || {}, {
                 ntype    : 'container',
                 reference: 'target',
                 layout   : {ntype: 'hbox', align: 'center'},
-                style    : {gap: '8px'},
+                cls      : ['go-gap-sm'],
                 items    : [{
                     module : Button,
                     ui     : 'secondary',

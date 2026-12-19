@@ -153,10 +153,10 @@ test('calendar: the event detail saves its reminder at once, edits, downloads th
 	// row 177: ⋮ Download ICS
 	await page.locator('#' + await component(app, {reference: 'moreButton'}, {rootId: dialogId})).click();
 	const [request] = await Promise.all([
-		page.context().waitForEvent('request', r => r.url().includes('community/calendar/ics/')),
+		page.context().waitForEvent('request', r => decodeURIComponent(r.url()).includes('community/calendar/ics/')),
 		menu(page, 'Download ICS')
 	]);
-	expect(request.url()).toContain('community/calendar/ics/' + id);
+	expect(decodeURIComponent(request.url())).toContain('community/calendar/ics/' + id);
 	page.context().pages().filter(p => p !== page).forEach(p => p.close().catch(() => {}));
 
 	// row 176: the toolbar's Edit opens the editor of the event

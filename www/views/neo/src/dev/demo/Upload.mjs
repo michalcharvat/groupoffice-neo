@@ -20,14 +20,15 @@ class UploadDemo extends Container {
     static config = {
         className: 'GO.dev.demo.Upload',
         layout   : {ntype: 'vbox', align: 'start'},
-        style    : {padding: '16px', gap: '16px', overflow: 'auto'},
+        cls      : ['go-gap-lg'],
+        style    : {padding: '16px', overflow: 'auto'},
         items    : [{
             module   : Component,
             reference: 'intro'
         }, {
             module: Container,
             layout: {ntype: 'hbox', wrap: 'wrap'},
-            style : {gap: '8px'},
+            cls   : ['go-gap-sm'],
             items : [{
                 module    : UploadButton,
                 reference : 'choose',

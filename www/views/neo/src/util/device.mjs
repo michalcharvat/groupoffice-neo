@@ -52,9 +52,9 @@ export function watchPhone(component, fn) {
           },
           onResize = ({rect}) => rect?.width && report(rect.width),
           bind     = async mounted => {
-              // a dialog's component has no viewport above it: the viewport of its window
+              // a floating dialog hangs off document.body: the viewport of its window
               const found = mounted && (component.up({ntype: 'viewport'}) ||
-                  Neo.manager.Component.find({ntype: 'viewport', windowId: component.windowId})[0]);
+                  Neo.manager.Component.find({ntype: 'viewport', windowId: component.windowId}, null, true));
 
               if (!found || found === viewport) return;
 
@@ -77,4 +77,19 @@ export function watchPhone(component, fn) {
         viewport?.un('resize', onResize);
         viewport = null
     }
+}
+
+/**
+ * @summary Keeps `go-phone` on the body of a viewport's window while that window is at most PHONE_WIDTH wide: the
+ * phone breakpoint for module CSS, which has no go.phone mixin (docs/neo-phone-breakpoint.md). On the body, so it
+ * reaches dialogs too. GO.view.Viewport and GO.view.PopupView (a popped-out window) call it.
+ * @param {Neo.container.Viewport} viewport
+ * @returns {Function} stops; call it in the viewport's destroy()
+ */
+export function watchPhoneBodyCls(viewport) {
+    return watchPhone(viewport, phone => Neo.applyDeltas(viewport.windowId, {
+        id : 'document.body',
+        cls: {[phone ? 'add' : 'remove']: ['go-phone']}
+    // the window closed meanwhile
+    }).catch(() => {}))
 }

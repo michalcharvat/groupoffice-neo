@@ -136,7 +136,7 @@ test('My account: enable asks the password (again when wrong), checks the code, 
 		  secret   = (await app.getComponent(await component(app, {name: 'secret'}, {rootId: enableId}), ['value'])).value;
 
 	expect(secret).toMatch(/^[A-Z2-7]{32}$/);
-	await expect(enable.locator('.go-otp-qr img')).toHaveAttribute('src', /blob=community\/otp\/qr/);
+	await expect(enable.locator('.go-otp-qr img')).toHaveAttribute('src', /blob=community%2Fotp%2Fqr&_dc=/);
 	// not enforced: no administrator remark, "Setup later" at once
 	await expect(enable.locator('.go-otp-info')).toBeHidden();
 	expect((await app.getComponent(await component(app, {reference: 'laterButton'}, {rootId: enableId}), ['disabled'])).disabled).toBe(false);

@@ -153,9 +153,8 @@ function operatorField(operators, op, parts, saved) {
 
     return {
         module : Container,
-        cls    : ['go-filter-value'],
+        cls    : ['go-filter-value', 'go-gap-sm'],
         layout : {ntype: 'hbox', align: 'center'},
-        style  : {gap: '8px'},
         goSaved: saved,
         // what the fields show now, see unchangedParts()
         goShown: partsState({items}),

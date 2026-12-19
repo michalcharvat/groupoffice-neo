@@ -1,5 +1,5 @@
 import {LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
-import {escapeHtml, formatDate, textToHtml, userFormat} from '../../../../../../../views/neo/src/Format.mjs';
+import {blobUrl, escapeHtml, formatDate, textToHtml, userFormat} from '../../../../../../../views/neo/src/Format.mjs';
 import {parseYmd}  from '../../../../../../../views/neo/src/DateUtil.mjs';
 import Card          from '../../../../../../../views/neo/src/detail/Card.mjs';
 import {iconListHtml, nameHeaderHtml} from '../../../../../../../views/neo/src/detail/cells.mjs';
@@ -12,7 +12,7 @@ import {showComposer} from '../../../../../../../views/neo/src/Mail.mjs';
 import {notify, notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {phoneClick} from '../../../../../../../views/neo/src/phoneMenu.mjs';
 import {streetAddress} from '../../../../../../../views/neo/src/util.mjs';
-import {contactAvatarHtml, downloadUrl, t, transformUrl, typeName} from '../util.mjs';
+import {contactAvatarHtml, t, transformUrl, typeName} from '../util.mjs';
 
 const GENDERS = {M: 'Male', F: 'Female', N: 'Non-binary', P: "Won't say"};
 
@@ -238,7 +238,7 @@ class ContactDetail extends Panel {
         GENDERS[c.gender] && !c.isOrganization && other.push({value: t(GENDERS[c.gender]), label: t('Gender')});
 
         this.getReference('contactCard').setHtml(nameHeaderHtml({
-            avatar  : c.photoBlobId ? `<a href="${e(downloadUrl(c.photoBlobId, true))}" target="_blank" rel="noopener">${avatar}</a>` : avatar,
+            avatar  : c.photoBlobId ? `<a href="${e(blobUrl(c.photoBlobId, {inline: true}))}" target="_blank" rel="noopener">${avatar}</a>` : avatar,
             title   : {html: `<span${color}>${e([c.prefixes, c.name, c.suffixes].filter(Boolean).join(' '))}</span>`},
             subtitle: [c.jobTitle, c.department].filter(Boolean).join(' - ') || null,
             aside   : urls

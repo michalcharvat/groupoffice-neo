@@ -1,0 +1,137 @@
+<?php
+namespace go\core\webclient;
+
+use go\core\webclient\neo\HomeScreen;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The neo client as a home screen app: manifest, page head, icons and iOS startup images
+ */
+class HomeScreenTest extends TestCase
+{
+	private ?string $primary = null;
+
+	protected function setUp(): void
+	{
+		$this->primary = go()->getSettings()->primaryColor;
+	}
+
+	protected function tearDown(): void
+	{
+		go()->getSettings()->primaryColor = $this->primary;
+	}
+
+	public function testManifestMeetsChromeInstallability(): void
+	{
+		$manifest = json_decode(json_encode(HomeScreen::manifest('/go/')), true, 512, JSON_THROW_ON_ERROR);
+
+		foreach (['id', 'name', 'short_name', 'start_url', 'scope', 'display', 'background_color', 'theme_color', 'icons'] as $key) {
+			$this->assertNotEmpty($manifest[$key] ?? null, $key);
+		}
+		$this->assertSame('standalone', $manifest['display']);
+		// the installation's path: its own app, the neo client inside the scope
+		$this->assertSame('/go/', $manifest['id']);
+		$this->assertSame('/go/', $manifest['scope']);
+		$this->assertSame('/go/?webclient=neo', $manifest['start_url']);
+
+		$icons = [];
+		foreach ($manifest['icons'] as $icon) {
+			$this->assertSame('image/png', $icon['type']);
+			$this->assertStringStartsWith('icon.php?', $icon['src']);
+			$icons[] = $icon['sizes'] . ' ' . $icon['purpose'];
+		}
+		$this->assertEqualsCanonicalizing(['192x192 any', '512x512 any', '512x512 maskable'], $icons);
+	}
+
+	public function testHeadHasManifestIosTagsAndStartupImages(): void
+	{
+		$head = HomeScreen::head('/', 'light');
+
+		$this->assertStringContainsString('<link rel="manifest" href="/views/neo/manifest.php">', $head);
+		$this->assertStringContainsString('<link rel="apple-touch-icon" sizes="180x180" href="/views/neo/icon.php?k=icon&amp;s=180x180&amp;c=', $head);
+		$this->assertStringContainsString('<meta name="apple-mobile-web-app-capable" content="yes">', $head);
+		$this->assertStringContainsString('<meta name="mobile-web-app-capable" content="yes">', $head);
+		$this->assertStringContainsString('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">', $head);
+		$this->assertStringContainsString('<meta name="apple-mobile-web-app-title" content="', $head);
+		// portrait and landscape of every screen, all of them sizes icon.php draws
+		preg_match_all('/rel="apple-touch-startup-image" media="[^"]+" href="[^"]+k=splash&amp;s=(\d+)x(\d+)/', $head, $m, PREG_SET_ORDER);
+		$this->assertCount(count(HomeScreen::SCREENS) * 2, $m);
+		foreach ($m as [, $w, $h]) {
+			$this->assertTrue(HomeScreen::validImage('splash', (int) $w, (int) $h), "$w x $h");
+		}
+		// independent examples: iPhone 14 (390 x 844 @3) and iPad Pro 12.9" (1024 x 1366 @2)
+		$this->assertStringContainsString('media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/views/neo/icon.php?k=splash&amp;s=1170x2532&amp;', $head);
+		$this->assertStringContainsString('media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="/views/neo/icon.php?k=splash&amp;s=2532x1170&amp;', $head);
+		$this->assertStringContainsString('media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)" href="/views/neo/icon.php?k=splash&amp;s=2732x2048&amp;', $head);
+	}
+
+	public function testNeoPageHeadCarriesTheTags(): void
+	{
+		ob_start();
+		try {
+			Neo::get()->render();
+		} finally {
+			$page = ob_get_clean();
+		}
+		$head = substr($page, 0, strpos($page, '</head>'));
+
+		$this->assertStringContainsString('<link rel="manifest" href="', $head);
+		$this->assertStringContainsString('<link rel="apple-touch-icon"', $head);
+		$this->assertStringContainsString('<meta name="apple-mobile-web-app-capable" content="yes">', $head);
+		$this->assertSame(count(HomeScreen::SCREENS) * 2, substr_count($head, 'rel="apple-touch-startup-image"'));
+		// the boot screen of the installed app has the splash colour
+		$this->assertStringContainsString('@media (display-mode: standalone)', $head);
+		$this->assertStringContainsString('.go-boot { background: #' . HomeScreen::color() . ';', $head);
+	}
+
+	public function testHeadFollowsColourScheme(): void
+	{
+		go()->getSettings()->primaryColor = 'AA0011';
+
+		$this->assertStringContainsString('<meta name="theme-color" content="#aa0011">', HomeScreen::head('/', 'light'));
+		$dark = HomeScreen::head('/', 'dark');
+		$this->assertStringContainsString('<meta name="theme-color" content="#' . HomeScreen::DARK . '">', $dark);
+		$this->assertStringContainsString('&amp;c=' . HomeScreen::DARK . '&amp;', $dark);
+		$system = HomeScreen::head('/', 'system');
+		$this->assertStringContainsString('content="#aa0011" media="(prefers-color-scheme: light)"', $system);
+		$this->assertStringContainsString('content="#' . HomeScreen::DARK . '" media="(prefers-color-scheme: dark)"', $system);
+	}
+
+	public function testBrandingColourIsUsedOnlyWhenValid(): void
+	{
+		go()->getSettings()->primaryColor = '0a0b0c';
+		$this->assertSame('0a0b0c', HomeScreen::color());
+		$this->assertSame('#0a0b0c', HomeScreen::manifest('/')['background_color']);
+		$this->assertTrue(HomeScreen::validColor('0a0b0c'));
+		$this->assertTrue(HomeScreen::validColor(HomeScreen::DARK));
+		$this->assertFalse(HomeScreen::validColor('123456'));
+
+		go()->getSettings()->primaryColor = 'red;}body{';
+		$this->assertSame(HomeScreen::LIGHT, HomeScreen::color());
+		$this->assertSame(HomeScreen::DARK, HomeScreen::color(true));
+	}
+
+	public function testOnlyKnownImageSizes(): void
+	{
+		$this->assertTrue(HomeScreen::validImage('icon', 180, 180));
+		$this->assertTrue(HomeScreen::validImage('maskable', 512, 512));
+		$this->assertTrue(HomeScreen::validImage('splash', 1290, 2796));
+		$this->assertTrue(HomeScreen::validImage('splash', 2796, 1290));
+		$this->assertFalse(HomeScreen::validImage('icon', 9999, 9999));
+		$this->assertFalse(HomeScreen::validImage('icon', 180, 192));
+		$this->assertFalse(HomeScreen::validImage('splash', 9000, 9000));
+		$this->assertFalse(HomeScreen::validImage('other', 180, 180));
+	}
+
+	public function testImageIsPngOfTheSizeOnTheColour(): void
+	{
+		$png = HomeScreen::image('splash', 1170, 2532, '1652a1');
+		$img = imagecreatefromstring($png);
+
+		$this->assertStringStartsWith("\x89PNG", $png);
+		$this->assertSame([1170, 2532], [imagesx($img), imagesy($img)]);
+		// corner: background; centre: the white mark
+		$this->assertSame(0x1652a1, imagecolorat($img, 0, 0) & 0xffffff);
+		$this->assertSame(0xffffff, imagecolorat($img, 585, 1266 - (int) (1170 * .25 / 2) + 3) & 0xffffff);
+	}
+}

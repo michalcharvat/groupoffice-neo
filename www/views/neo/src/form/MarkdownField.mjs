@@ -1,6 +1,6 @@
 import HtmlEditor                       from './HtmlEditor.mjs';
 import UploadButton                     from '../component/UploadButton.mjs';
-import client                          from '../jmap/Client.mjs';
+import {blobUrl} from '../Format.mjs';
 import uploader, {Uploader}            from '../jmap/Uploader.mjs';
 import {addImageSize, markdownToHtml}  from '../Markdown.mjs';
 import {notifyError}                   from '../Notify.mjs';
@@ -268,7 +268,7 @@ class MarkdownField extends HtmlEditor {
 
         try {
             const [blob, size] = await Promise.all([uploader.upload(file, {component: me}), MarkdownField.getImageSize(file)]);
-            let url = client.apiUrl + 'download.php?blob=' + encodeURIComponent(blob.blobId || blob.id);
+            let url = blobUrl(blob.blobId || blob.id);
 
             size && (url = addImageSize(url, size.width, size.height));
 

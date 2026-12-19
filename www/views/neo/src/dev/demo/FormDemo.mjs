@@ -18,9 +18,9 @@ import {escapeHtml}  from '../../Format.mjs';
 class FormDemo extends Container {
     static config = {
         className: 'GO.dev.demo.FormDemo',
-        cls      : ['go-dev-formdemo'],
+        cls      : ['go-dev-formdemo', 'go-gap-lg'],
         layout   : {ntype: 'vbox', align: 'stretch'},
-        style    : {padding: '16px', gap: '16px', overflow: 'auto'},
+        style    : {padding: '16px', overflow: 'auto'},
         // a vbox shrinks its items to fit: let the page scroll instead
         itemDefaults: {flex: 'none'},
         /**
@@ -71,7 +71,7 @@ class FormDemo extends Container {
             }, {
                 ntype : 'container',
                 layout: {ntype: 'hbox', wrap: 'wrap'},
-                style : {gap: '8px'},
+                cls   : ['go-gap-sm'],
                 items : [
                     ['getValues()', 'onGetValues'],
                     ['setValues()', 'onSetValues'],

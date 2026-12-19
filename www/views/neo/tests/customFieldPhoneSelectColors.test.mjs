@@ -7,21 +7,19 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {cellHtml, getType} = await import('../src/customfields/types.mjs'),
-      {PHONE_WIDTH}       = await import('../src/util/device.mjs');
+const {cellHtml, getType} = await import('../src/customfields/types.mjs');
 
 // ExtJS customfields/FormFieldSet.js:9-11: one column on a mobile device. A CSS rule, so it holds in a dialog too
 // (watchPhone() needs a viewport above the component) and follows a rotated phone.
 describe('GO.customfields.FormFieldSet in a phone-wide window', () => {
-    it('stacks the columns (go-cf-columns) at the phone width of util/device.mjs', () => {
+    it('stacks the columns (go-cf-columns) at the phone width of util/device.mjs (go.phone)', () => {
         const scss  = fs.readFileSync(new URL('../resources/scss/src/apps/go/customfields/FormFieldSet.scss', import.meta.url), 'utf8'),
-              media = scss.match(/@media \(max-width: (\d+)px\) \{([^}]*)\}/);
+              media = scss.match(/@include go\.phone \{([^}]*)\}/);
 
-        assert.ok(media, 'a max-width media query');
-        assert.equal(Number(media[1]), PHONE_WIDTH);
-        assert.match(media[2], /\.go-cf-columns \{/);
-        assert.match(media[2], /flex-direction\s*:\s*column;/);
-        assert.match(media[2], /align-items\s*:\s*stretch;/)
+        assert.ok(media, 'a go.phone block (tests/phoneBreakpoint.test.mjs: go.phone is PHONE_WIDTH)');
+        assert.match(media[1], /\.go-cf-columns \{/);
+        assert.match(media[1], /flex-direction\s*:\s*column;/);
+        assert.match(media[1], /align-items\s*:\s*stretch;/)
     });
 });
 

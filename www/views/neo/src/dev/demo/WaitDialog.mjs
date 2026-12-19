@@ -51,7 +51,8 @@ class WaitDialogDemo extends Page {
             {
                 module: Toolbar,
                 layout: {ntype: 'hbox', align: 'center', wrap: 'wrap'},
-                style : {padding: 0, gap: '8px'},
+                cls   : ['go-gap-sm'],
+                style : {padding: 0},
                 items : [
                     button('Wait: success', () => WaitDialog.run({...cfg(), title: 'Install', text: 'Installing...', icon: 'download', successText: 'Installed'}, () => fakeCall({output: ['line 1', 'line 2']}))),
                     button('Wait: no success state', () => WaitDialog.run({...cfg(), title: 'Status', text: 'Reading status...', icon: 'info', successText: null}, () => fakeCall('active (running)'))),

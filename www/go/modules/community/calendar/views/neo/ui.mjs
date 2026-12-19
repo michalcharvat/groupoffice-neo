@@ -1,4 +1,4 @@
-import client from '../../../../../../views/neo/src/jmap/Client.mjs';
+import {blobUrl} from '../../../../../../views/neo/src/Format.mjs';
 import {download} from '../../../../../../views/neo/src/download.mjs';
 import {showComposer} from '../../../../../../views/neo/src/Mail.mjs';
 import {notifyError} from '../../../../../../views/neo/src/Notify.mjs';
@@ -37,7 +37,7 @@ export function windowUi(owner) {
         mask    : () => {},
         unmask  : () => {},
         // a blob id or a download route ('community/calendar/ics/<id>')
-        download: blobId => download(base.windowId, (client.session?.downloadUrl || client.baseUrl + 'api/download.php?blob={blobId}').replace('{blobId}', blobId))
+        download: blobId => download(base.windowId, blobUrl(blobId))
             .catch(e => notifyError(base, e)),
         mailTo  : to => showComposer({...base, to}),
         openExceptions: async (item, overrides) => {

@@ -5,6 +5,7 @@ import UploadButton from '../../component/UploadButton.mjs';
 import ExportDialog from '../../pdf/PdfPageExportDialog.mjs';
 import Viewer       from '../../pdf/PdfViewer.mjs';
 import client       from '../../jmap/Client.mjs';
+import {blobUrl} from '../../Format.mjs';
 import Page, {code, output, p} from './Page.mjs';
 
 // a 14 page PDF that comes with the community/pdfeditor module, enough for the preview limit and page lists
@@ -31,7 +32,7 @@ class PdfViewerDemo extends Page {
             {
                 module: Container,
                 layout: {ntype: 'hbox', align: 'center', wrap: 'wrap'},
-                style : {gap: '8px'},
+                cls   : ['go-gap-sm'],
                 items : [{
                     module : Button,
                     ui     : 'secondary',
@@ -77,7 +78,7 @@ class PdfViewerDemo extends Page {
             output(),
             code(`{module: PdfViewer, reference: 'preview', toolbarItems: [{module: Button, text: t('Analyze'), handler: 'up.onAnalyze'}]}
 
-preview.setSource(client.apiUrl + 'download.php?blob=' + blobId, 'application/pdf'); // or 'pdf', 'image/png', 'jpg' …; null clears
+preview.setSource(blobUrl(blobId), 'application/pdf'); // or 'pdf', 'image/png', 'jpg' …; null clears
 preview.pages = [3, 4, 5];                                    // null: the preview again
 preview.on('load', ({numPages, title}) => …);                 // also 'loadError {error}'
 
@@ -101,7 +102,7 @@ Neo.create(PdfPageExportDialog, {appName, windowId, src, numPages,
             const blob = blobs[0];
 
             me.getReference('exportButton').disabled = true;
-            blob && me.getReference('viewer').setSource(client.apiUrl + 'download.php?blob=' + encodeURIComponent(blob.id), blob.type)
+            blob && me.getReference('viewer').setSource(blobUrl(blob.id), blob.type)
         })
     }
 

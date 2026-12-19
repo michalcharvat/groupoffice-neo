@@ -1,6 +1,5 @@
 import {marked}       from '../node_modules/marked/lib/marked.esm.js';
-import client         from './jmap/Client.mjs';
-import {sanitizeHtml} from './Format.mjs';
+import {blobUrl, sanitizeHtml} from './Format.mjs';
 
 /**
  * Markdown utilities (GOUI groupoffice-core util/Markdown). Runs in the App worker:
@@ -64,7 +63,7 @@ export function blobImages(html) {
             return tag
         }
 
-        return tag.replace(/\ssrc\s*=\s*"[^"]*"/i, '').replace(/^<img/i, `<img src="${client.apiUrl}download.php?blob=${blobId}"`)
+        return tag.replace(/\ssrc\s*=\s*"[^"]*"/i, '').replace(/^<img/i, `<img src="${blobUrl(blobId)}"`)
     })
 }
 

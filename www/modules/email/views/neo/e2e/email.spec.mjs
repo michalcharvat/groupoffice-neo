@@ -81,6 +81,33 @@ async function swipe(page, locator, dx) {
 	await cdp.detach()
 }
 
+/**
+ * Sends a plain message from the alias of the account to its own address, through the App worker's client.
+ * @param {import('@playwright/test').Browser} browser
+ * @param {import('@playwright/test').Page} page
+ * @param {String|Number} accountId the open account, so the message arrives in the INBOX shown
+ * @param {String} subject
+ */
+async function sendToSelf(browser, page, accountId, subject) {
+	const worker = await until(() => attachPageSharedAppWorker({browser, page}), 'the App worker');
+
+	try {
+		await worker.evaluate(async ([subject, accountId]) => {
+			const {default: client} = await import(new URL('../../../../src/jmap/Client.mjs', self.location.href).href),
+				  {results} = await client.legacy('email/alias/store', {limit: 0}),
+				  alias = results.find(a => String(a.account_id) === String(accountId));
+
+			// the in-memory dev server may have no Sent folder yet: the message went out, only its copy failed
+			await client.legacy('email/message/send', {alias_id: alias.id, to: alias.email, subject, content_type: 'plain', plainbody: 'swipe'})
+				.catch(e => {
+					if (!/folder "Sent"/.test(e.message)) throw e
+				})
+		}, [subject, accountId])
+	} finally {
+		await worker.close()
+	}
+}
+
 test.describe('email on a phone', () => {
 	test.use({viewport: {width: 390, height: 844}, hasTouch: true});
 
@@ -139,24 +166,7 @@ test.describe('email on a phone', () => {
 
 		const accountId = await until(async () => (await app.getComponent(viewId, ['accountId'])).accountId, 'an open account');
 
-		const worker = await until(() => attachPageSharedAppWorker({browser, page}), 'the App worker');
-
-		try {
-			await worker.evaluate(async ([subject, accountId]) => {
-				const {default: client} = await import(new URL('../../../../src/jmap/Client.mjs', self.location.href).href),
-					  {results} = await client.legacy('email/alias/store', {limit: 0}),
-					  // an alias of the open account, so the message arrives in the INBOX shown
-					  alias = results.find(a => String(a.account_id) === String(accountId));
-
-				// the in-memory dev server may have no Sent folder yet: the message went out, only its copy failed
-				await client.legacy('email/message/send', {alias_id: alias.id, to: alias.email, subject, content_type: 'plain', plainbody: 'swipe'})
-					.catch(e => {
-						if (!/folder "Sent"/.test(e.message)) throw e
-					})
-			}, [subject, accountId])
-		} finally {
-			await worker.close()
-		}
+		await sendToSelf(browser, page, accountId, subject);
 
 		// delivery takes a moment: reload until it is there (newest first; GreenMail's TEXT search finds nothing)
 		await until(async () => {
@@ -210,6 +220,81 @@ test.describe('email on a phone', () => {
 			await until(async () => await seen() === !read, action);
 			await expect(unreadMark).toHaveCount(read ? 1 : 0)
 		}
+	});
+
+	// neo 14.2 on iOS Safari (no `touch-action: pan-down`, emulated here) let no row of a list at its top swipe
+	// (src/main/Gesture.mjs): the first row, a middle row and both again after a reload run their read / unread action.
+	// Each row is marked twice, so the messages end as they were.
+	test('email on a phone, iOS: the first row, a middle row and rows after a reload swipe', async ({browser, neuralLink, page}) => {
+		await page.addInitScript(() => {
+			const supports = CSS.supports.bind(CSS);
+
+			CSS.supports = (...args) => !/pan-down/.test(args.join(' ')) && supports(...args)
+		});
+		await login(page);
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'email'),
+			  gridId = await component(app, {className: 'GO.legacy.email.view.MessagesGrid'}, {rootId: viewId}),
+			  grid   = page.locator('#' + gridId),
+			  count  = async () => (await records(app, gridId)).length;
+
+		const accountId = await until(async () => (await app.getComponent(viewId, ['accountId'])).accountId, 'an open account');
+
+		// GreenMail keeps mail in memory only: a fresh one may hold too few messages
+		await until(async () => await count() > 0, 'messages in the list', 5000).catch(() => {});
+
+		if (await count() < 4) {
+			for (let i = 0; i < 3; i++) {
+				await sendToSelf(browser, page, accountId, `e2e swipe rows ${Date.now()} ${i}`)
+			}
+
+			await until(async () => {
+				await app.callMethod(viewId, 'reload');
+				return await count() >= 3
+			}, 'three messages in the list', 30000)
+		}
+
+		// the row at the index on screen (two messages may share a subject); the list is at its top, so row = record
+		const tileAt = async index => page.locator('#' + await grid.locator('.go-list-tile').evaluateAll((tiles, index) =>
+				  tiles.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[index].id, index)),
+			  seenAt = async index => (await records(app, gridId))[index].seen;
+
+		const markRow = async index => {
+			let read, action;
+
+			// a CDP touch swipe now and then opens nothing (Chrome may take it for a tap, which may open and so read
+			// the message): swipe again, the label read anew each time
+			await expect(async () => {
+				await app.callMethod(viewId, 'activatePanel', ['center']);
+				read   = await seenAt(index);
+				action = read ? 'Mark as unread' : 'Mark as read';
+
+				const tile = await tileAt(index);
+
+				await swipe(page, tile, -240);
+				await page.waitForTimeout(300);
+				await expect(tile.locator('.go-swipe-action', {hasText: action})).toBeVisible({timeout: 500})
+			}).toPass({timeout: 10000});
+			await (await tileAt(index)).locator('.go-swipe-action', {hasText: action}).tap();
+			await until(async () => await seenAt(index) === !read, `row ${index}: ${action}`)
+		};
+
+		await app.callMethod(viewId, 'activatePanel', ['center']);
+		// the list at its top, where the swipe failed
+		expect(await grid.locator('.go-phone-list, .neo-list').first().evaluate(el => el.scrollTop)).toBe(0);
+
+		const middle = Math.min(3, await count() - 1);
+
+		await markRow(0);
+		await markRow(middle);
+
+		// reload() gives null when the load failed (the old rows would stay)
+		expect(await app.callMethod(viewId, 'reload')).not.toBeNull();
+		await until(async () => await count() > middle, 'the reloaded list');
+
+		await markRow(0);
+		await markRow(middle)
 	});
 });
 

@@ -1,6 +1,7 @@
 import AttachmentsField from '../../../../../../views/neo/src/form/AttachmentsField.mjs';
 import {editorButtons}  from '../../../../../../views/neo/src/blobEditors.mjs';
 import client           from '../../../../../../views/neo/src/jmap/Client.mjs';
+import {blobUrl} from '../../../../../../views/neo/src/Format.mjs';
 import {t as coreT}     from '../../../../../../views/neo/src/Translate.mjs';
 import {unescapeHtml}   from '../../util.mjs';
 
@@ -35,7 +36,7 @@ class ComposerAttachmentsField extends AttachmentsField {
      */
     static href(a) {
         if (a.blobId) {
-            return client.apiUrl + 'download.php?blob=' + encodeURIComponent(a.blobId) + '&inline=1'
+            return blobUrl(a.blobId, {inline: true})
         }
 
         // legacy URLs come HTML encoded ("&amp;token=")

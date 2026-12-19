@@ -1,3 +1,4 @@
+import EmptyState   from '../../../../../views/neo/src/component/EmptyState.mjs';
 import TabContainer from '../../../../../views/neo/node_modules/neo.mjs/src/tab/Container.mjs';
 import client       from '../../../../../views/neo/src/jmap/Client.mjs';
 import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
@@ -103,9 +104,9 @@ class FolderBrowserPortlet extends TabContainer {
             store  : {module: FolderStore},
             folderId: folder.id
         })) : [{
-            ntype : 'component',
+            module: EmptyState,
             header: {text: t('Folder')},
-            cls   : ['go-files-folder-portlet-empty'],
+            icon  : 'folder',
             text  : folderId ? t('No items to display') : t('Choose a folder in the settings')
         }]);
 

@@ -10,7 +10,8 @@ class DescriptionListDemo extends Container {
     static config = {
         className: 'GO.dev.demo.DescriptionList',
         layout   : {ntype: 'vbox', align: 'start'},
-        style    : {padding: '16px', gap: '16px', overflow: 'auto'},
+        cls      : ['go-gap-lg'],
+        style    : {padding: '16px', overflow: 'auto'},
         items    : [{
             module   : DescriptionList,
             reference: 'dl',

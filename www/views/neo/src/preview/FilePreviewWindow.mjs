@@ -17,7 +17,7 @@ const OWN_ARROW_KEYS = ['audio', 'video', 'input', 'textarea', 'select'];
  * so paging with the arrow keys through a list never starts sound on its own.
  *
  *     FilePreviewWindow.show({appName, windowId, index: 1, files: [
- *         {src: client.apiUrl + 'download.php?blob=' + blobId, name: 'photo.jpg', contentType: 'image/jpeg'}, ...]})
+ *         {src: blobUrl(blobId), name: 'photo.jpg', contentType: 'image/jpeg'}, ...]})
  *
  * A file with a `blobId` that a registered blob editor opens (ModuleRegistry `blobEditors`, src/blobEditors.mjs)
  * gets an "Open with <editor>" button. The editor opens read-only, unless the caller gives `saveBlob`.

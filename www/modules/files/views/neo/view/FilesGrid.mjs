@@ -1,3 +1,4 @@
+import ColumnRenderers from '../../../../../views/neo/src/grid/ColumnRenderers.mjs';
 import GridPanel   from '../../../../../views/neo/src/grid/GridPanel.mjs';
 import {escapeHtml, fileSize} from '../../../../../views/neo/src/Format.mjs';
 import {translator} from '../../../../../views/neo/src/Translate.mjs';
@@ -10,13 +11,21 @@ const t = translator('legacy', 'files');
 export const dateRenderer = ({value}) => escapeHtml(value || '');
 
 /**
+ * @summary A name cell: the file type icon before the name (core ColumnRenderers.iconText)
+ * @param {String} icon Material Symbols name
+ * @param {String} name HTML encoded name, as the legacy store answers it
+ * @returns {String} HTML
+ */
+export const iconNameHtml = (icon, name) => ColumnRenderers.iconText({value: decodeEntities(name), column: {icon}});
+
+/**
  * @param {Object} record
  * @returns {String} HTML of the name column: icon, name, lock
  */
 export const nameRenderer = ({record}) => {
-    const locked = record.locked_user_id > 0 ? `<i class="go-icon go-files-locked" title="${escapeHtml(t('Locked'))}">lock</i>` : '';
+    const locked = record.locked_user_id > 0 ? `<i class="go-icon go-danger" title="${escapeHtml(t('Locked'))}">lock</i>` : '';
 
-    return `<i class="go-icon go-files-icon">${fileIcon(record)}</i><span class="go-files-name">${escapeHtml(decodeEntities(record.name))}</span>${locked}`
+    return iconNameHtml(fileIcon(record), record.name) + locked
 };
 
 /**

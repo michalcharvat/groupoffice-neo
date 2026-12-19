@@ -130,23 +130,23 @@ class ContactDialog extends Dialog {
                 ntype : 'container',
                 flex  : 'none',
                 layout: {ntype: 'hbox', align: 'start'},
-                style : {gap: '16px'},
+                cls   : ['go-gap-lg'],
                 items : [{
                     ntype : 'container',
                     flex  : 1,
                     layout: {ntype: 'vbox', align: 'stretch'},
-                    style : {gap: '8px'},
+                    cls   : ['go-gap-sm'],
                     items : [{
                         ntype : 'container',
                         flex  : 'none',
                         layout: {ntype: 'hbox', align: 'start'},
-                        style : {gap: '8px'},
+                        cls   : ['go-gap-sm'],
                         items : [{
                             // ExtJS NameField: the name parts show while the name or a part has the focus
                             ntype    : 'container',
                             flex     : 1,
                             layout   : {ntype: 'vbox', align: 'stretch'},
-                            style    : {gap: '8px'},
+                            cls      : ['go-gap-sm'],
                             listeners: {focusLeave: () => this.showNameParts(false)},
                             items    : [
                                 text('name', t('Name'), {
@@ -163,7 +163,7 @@ class ContactDialog extends Dialog {
                         ntype : 'container',
                         flex  : 'none',
                         layout: {ntype: 'hbox', align: 'start'},
-                        style : {gap: '8px'},
+                        cls   : ['go-gap-sm'],
                         items : [
                             text('jobTitle', t('Job title'), {reference: 'jobTitleField', flex: 1}),
                             select('gender', t('Gender'), genders, {reference: 'genderField', width: 160, flex: 'none'})

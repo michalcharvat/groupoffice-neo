@@ -48,7 +48,6 @@ class DownloadLinkDialog extends Window {
         me.items = [{
             module   : FormContainer,
             reference: 'form',
-            cls      : ['go-files-link-form'],
             keys     : {Enter: () => me.onOk()},
             items    : [{
                 module       : DateField,

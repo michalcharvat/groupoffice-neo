@@ -16,7 +16,8 @@ class LinksDemo extends Container {
     static config = {
         className: 'GO.dev.demo.Links',
         layout   : {ntype: 'vbox', align: 'stretch'},
-        style    : {padding: '16px', gap: '12px', overflow: 'auto'},
+        cls      : ['go-gap-md'],
+        style    : {padding: '16px', overflow: 'auto'},
         items    : [{
             module: Toolbar,
             flex  : 'none',
