@@ -122,9 +122,8 @@ class CalendarData {
         if (!me.listening) {
             me.listening = true;
             client.watch(['Calendar', 'CalendarCategory', 'CalendarView', 'ResourceGroup', 'User']);
+            // also the user's own preference save (My account) at once: the client fires stateChange for own sets
             client.on('stateChange', ({changed}) => me.onStateChange(changed));
-            // the user's own preference save (My account) shows at once, not only with the push
-            client.on('change', ({entity, changes}) => entity === 'User' && changes?.updated?.includes(String(client.user?.id)) && me.onStateChange(['User']));
             client.on('logout', () => me.#initPromise = null)
         }
 

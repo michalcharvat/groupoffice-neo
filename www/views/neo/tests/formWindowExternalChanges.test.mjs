@@ -154,6 +154,62 @@ describe('GO.form.Dialog loadExternalChanges', () => {
         assert.equal(gets, 1);
     });
 
+    it('an own set made from inside the dialog asks nothing: the new values are the baseline, its push asks nothing either', async () => {
+        const win = Object.assign(fakeDialog({modified: true}), {id: 'd1'});
+        client.get = async () => [{id: '5', name: 'Old', modifiedAt: '2', publishKey: 'k'}];
+
+        // a field of the dialog that saves at once (the calendar's publish switch) passes the dialog or itself as origin
+        await win.onExternalChange(win);
+        assert.equal(asked, 0);
+        assert.deepEqual(win.form.loaded, [], 'the user\'s edits stay');
+
+        // the push of that set
+        await win.onExternalChange();
+        assert.equal(asked, 0);
+
+        // an own set from elsewhere (another window) asks
+        client.get = async () => [{id: '5', name: 'Other', modifiedAt: '3'}];
+        await win.onExternalChange({id: 'elsewhere'});
+        assert.equal(asked, 1)
+    });
+
+    it('a pending check asks nothing only when every change it covers came from inside', async () => {
+        const win = Object.assign(fakeDialog({isLoading: true}), {id: 'd1'});
+        client.get = async () => [{id: '5', name: 'New', modifiedAt: '2'}];
+
+        await win.onExternalChange(win);
+        win.isLoading = false;
+        win.checkPendingExternalChange();
+        await new Promise(resolve => setTimeout(resolve, 10));
+        assert.equal(asked, 0);
+
+        win.isLoading = true;
+        client.get = async () => [{id: '5', name: 'Newer', modifiedAt: '3'}];
+        await win.onExternalChange(win);
+        await win.onExternalChange();
+        win.isLoading = false;
+        win.checkPendingExternalChange();
+        await new Promise(resolve => setTimeout(resolve, 10));
+        assert.equal(asked, 1)
+    });
+
+    it('an inner change during a running foreign check does not make the check it defers inner', async () => {
+        const win = Object.assign(fakeDialog(), {id: 'd1'});
+        let release;
+        client.get = () => new Promise(resolve => release = () => resolve([{id: '5', name: 'Foreign', modifiedAt: '2'}]));
+
+        const running = win.onExternalChange();      // a foreign push: its get runs
+        await win.onExternalChange(win);              // an inner one meanwhile: pending
+        win.isLoading = true;                         // a save starts before the get answers: the foreign check defers
+        release();
+        await running;
+        win.isLoading = false;
+        client.get = async () => [{id: '5', name: 'Foreign', modifiedAt: '2'}];
+        win.checkPendingExternalChange();
+        await new Promise(resolve => setTimeout(resolve, 10));
+        assert.equal(asked, 1, 'the foreign revision is asked about')
+    });
+
     it('a push during a save is checked after the save', async () => {
         const win = fakeDialog({isLoading: true});
         client.get = async () => [{id: '5', name: 'New', modifiedAt: '1'}];

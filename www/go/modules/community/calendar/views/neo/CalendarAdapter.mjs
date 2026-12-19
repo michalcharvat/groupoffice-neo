@@ -91,23 +91,12 @@ export default class CalendarAdapter {
         };
 
         client.watch(['CalendarEvent', ...me.decorators.flatMap(d => d.entities || [])]);
-        me.removeStateListener  = client.on('stateChange', ({changed}) => onChanged(changed));
-        me.removeChangeListener = client.on('change', event => CalendarAdapter.changedAnything(event) && onChanged([event.entity]))
+        me.removeStateListener = client.on('stateChange', ({changed}) => onChanged(changed))
     }
 
     destroy() {
         this.#destroyed = true;
-        this.removeStateListener?.();
-        this.removeChangeListener?.()
-    }
-
-    /**
-     * @summary The client 'change' of an own set changed a record: a set refused for all its records changed nothing
-     * @param {Object} event client 'change': {entity, changes: {created, updated, destroyed}}
-     * @returns {Boolean}
-     */
-    static changedAnything({changes}) {
-        return ['created', 'updated', 'destroyed'].some(k => changes?.[k]?.length)
+        this.removeStateListener?.()
     }
 
     byType(type) {

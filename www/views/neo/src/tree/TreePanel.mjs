@@ -338,21 +338,11 @@ class TreePanel extends List {
         if (watched?.length) {
             // the push stream sends only watched types
             client.watch(watched);
-            const offState = client.on('stateChange', ({changed = []} = {}) => {
-                    const hits = changed.filter(name => watched.includes(name));
-                    hits.length && me.onEntityChanges(hits)
-                }),
-                // an own set answers long before its push on a loaded host: reload now (its push reloads once more,
-                // the push state cannot tell a foreign ACL change from the own set)
-                offChange = client.on('change', ({entity, changes} = {}) => {
-                    watched.includes(entity) && (changes?.created?.length || changes?.updated?.length || changes?.destroyed?.length) &&
-                        me.onEntityChanges([entity])
-                });
-
-            me.offStateChange = () => {
-                offState();
-                offChange()
-            }
+            // also own sets at once: the client fires stateChange for them (Client #followOwnSet())
+            me.offStateChange = client.on('stateChange', ({changed = []} = {}) => {
+                const hits = changed.filter(name => watched.includes(name));
+                hits.length && me.onEntityChanges(hits)
+            })
         }
 
         if (me.nodeMenu) {

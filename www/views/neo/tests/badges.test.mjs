@@ -63,16 +63,17 @@ describe('Badges', () => {
         assert.equal(badges.get('inbox'), 2)
     });
 
-    it('counts a module again after an own set of one of its entities, without a push', async () => {
+    it('counts once per own set: by the stateChange the client fires for it, not by its change event too', async () => {
         badges.start();
         await tick();
         await tick();
 
-        client.fire('change', {entity: 'Unrelated', changes: {}});
+        // the client fires change, then stateChange for an own set (Client #followOwnSet())
+        client.fire('change', {entity: 'BadgeItem', changes: {}});
         await tick();
         assert.equal(counts.inbox, 1);
 
-        client.fire('change', {entity: 'BadgeItem', changes: {}});
+        client.fire('stateChange', {changed: ['BadgeItem'], states: {BadgeItem: 'b2'}});
         await tick();
         assert.equal(badges.get('inbox'), 2)
     });

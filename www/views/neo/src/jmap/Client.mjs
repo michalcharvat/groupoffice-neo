@@ -72,7 +72,14 @@ class Client {
     }
 
     fire(event, data) {
-        this.#listeners[event]?.forEach(fn => fn(data))
+        this.#listeners[event]?.forEach(fn => {
+            // one failing listener must not keep the others from it: a stateChange is not sent twice
+            try {
+                fn(data)
+            } catch (e) {
+                console.error(event, e)
+            }
+        })
     }
 
     /**
@@ -818,9 +825,10 @@ class Client {
      * @param {Boolean} [push] from the push connection: the sent state moves with the next Entity/get answer, the
      * state of a push can differ from the one a JMAP request gives (the SSE process keeps an old ACL part of an ACL
      * entity's state, GO core `PushDispatcher::checkChanges()`), and the server compares ifInState with the latter
+     * @param {Object|null} [origin] the origin of the own set that moved the states (#followOwnSet()), in the event
      * @returns {String[]} the changed types
      */
-    #applyStates(states, push = false) {
+    #applyStates(states, push = false, origin = null) {
         const changed = [];
 
         // only pushes and checks move known states (see #baseState()); a type never fetched yet
@@ -828,11 +836,17 @@ class Client {
         Object.entries(states).forEach(([entity, state]) => {
             // the lists reload on stateChange: the client's data is at this state now, unless an own set
             // already moved past it (a push or check that answered late)
+            // a state an own set moved past (a push or check that answered late): the lists followed the set already,
+            // taking it would fire stateChange for it and for the set's state again
+            if (this.#passedStates[entity]?.has(state)) {
+                return
+            }
+
             if (push) {
                 // no state known yet (no get since the login): the push's is better than none
                 entity in this.#setStates || (this.#setStates[entity] = state)
             } else {
-                this.#passedStates[entity]?.has(state) || (this.#setStates[entity] = state)
+                this.#setStates[entity] = state
             }
 
             if (!(entity in this.#states)) {
@@ -843,7 +857,7 @@ class Client {
             }
         });
 
-        changed.length && this.fire('stateChange', {changed, states});
+        changed.length && this.fire('stateChange', origin ? {changed, states, origin} : {changed, states});
         return changed
     }
 
@@ -969,7 +983,8 @@ class Client {
         }
 
         if (!failed) {
-            if (args?.newState !== undefined && args.oldState === this.#setStates[entity]) {
+            // a set that changed nothing (all refused per record) moved past no state
+            if (args?.newState !== undefined && args.newState !== args.oldState && args.oldState === this.#setStates[entity]) {
                 const passed = this.#passedStates[entity] ??= new Set();
 
                 // the last 50 (a Set keeps insertion order), enough for the pushes still on their way
@@ -980,6 +995,28 @@ class Client {
         } else if (args?.type === 'stateMismatch') {
             this.checkState([entity]).catch(e => console.warn('checkState', e))
         }
+    }
+
+    /**
+     * @summary Moves the known state of the type to the one an own Entity/set left and fires 'stateChange' as its push
+     * would (GOUI DataSourceStore reloads on its data source's change): the lists show an own create, destroy or
+     * update right away, also while the push connection is down. A store that patched the change (#fireChange()) is
+     * at that state already and reloads nothing, and the push of it brings no change. The sent state moves as with a
+     * push: by #afterSet() only, when the set started from it. A type with no known state yet takes the set's oldState
+     * first: a first load in the same request as the set may have read before it, and is told so. The event carries the
+     * set's `origin` when it has one: a GO.form.Dialog takes a change made from inside it without asking.
+     * @param {Object} call the queued call
+     * @param {Object} args the answer
+     */
+    #followOwnSet(call, args) {
+        const entity = /^(\w+)\/set$/.exec(call.method)?.[1];
+
+        if (!entity || args?.newState === undefined) {
+            return
+        }
+
+        entity in this.#states || args.oldState === undefined || (this.#states[entity] = args.oldState);
+        this.#applyStates({[entity]: args.newState}, true, call.origin || null)
     }
 
     /**
@@ -1248,6 +1285,7 @@ class Client {
                 this.#afterSet(c.method, r.args, false);
                 this.#afterGet(c, r.args);
                 this.#fireChange(c, r.args);
+                this.#followOwnSet(c, r.args);
                 c.resolve(r.args)
             }
         });

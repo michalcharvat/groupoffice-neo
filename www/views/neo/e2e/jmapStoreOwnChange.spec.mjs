@@ -1,4 +1,4 @@
-import {apiSession, cleanUp, component, credentials, expect, jmap, login, openModule, records, test, until} from './neuralLink.mjs';
+import {apiSession, attachPageSharedAppWorker, cleanUp, component, credentials, expect, jmap, login, openModule, records, stopPush, test, until} from './neuralLink.mjs';
 
 // GO.data.JmapStore (docs/neo-core-components.md, "JmapStore: own changes patch, hidden lists wait"): an own grid save
 // of a field the list does not sort or filter by patches its row, and the push of that save reloads nothing; a save of
@@ -91,4 +91,47 @@ test('JmapStore: an own grid save patches, a hidden list reloads once when shown
 	} finally {
 		await other.dispose()
 	}
+});
+
+// Without a push connection (a card's websocket and SSE workers taken, a phone asleep): an own create and destroy still
+// reach the list right away, GO.jmap.Client fires stateChange for its own Entity/set (#followOwnSet()).
+test('JmapStore: an own create and destroy show in the list while the push is down', async ({neuralLink, page, browser}) => {
+	test.setTimeout(90000);
+	await login(page);
+
+	const [[, {created: {b: {id: bookId}}}]] = await jmap(page, [['NoteBook/set', {create: {b: {name}}}, 'b']]);
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'notes'),
+		  gridId = await component(app, {reference: 'grid'}, {rootId: viewId});
+
+	await app.callMethod(viewId, 'initialLoad.then');
+	await app.callMethod(await component(app, {reference: 'noteBookList'}, {rootId: viewId}), 'setCheckedIds', [[String(bookId)]]);
+	await stopPush(browser, page);
+
+	// the app's own client, as a dialog's save uses it
+	const set = async args => {
+		const worker = await attachPageSharedAppWorker({browser, page});
+
+		try {
+			return await worker.evaluate(async args => {
+				const {default: client} = await import(new URL('../../../../src/jmap/Client.mjs', self.location.href).href);
+
+				return client.set('Note', args)
+			}, args)
+		} finally {
+			await worker.close()
+		}
+	};
+
+	const ids  = async () => (await records(app, gridId)).map(r => String(r.id)),
+		  // well below a push's latency (up to 6 s on a card), and there is none
+		  fast = 5000;
+
+	const {created: {n: {id}}} = await set({create: {n: {name, noteBookId: bookId, content: ''}}});
+
+	await until(async () => (await ids()).includes(String(id)), 'the created note in the list', fast);
+
+	await set({destroy: [id]});
+	await until(async () => !(await ids()).includes(String(id)), 'the destroyed note gone from the list', fast)
 });

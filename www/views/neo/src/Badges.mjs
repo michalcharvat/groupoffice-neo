@@ -52,9 +52,8 @@ class Badges {
               recount  = changed => modules.forEach(m => m.badge.entities?.some(entity => changed.includes(entity)) && me.refresh(m.name));
 
         me.#off.push(
+            // also own changes (Foo/set) at once: the client fires stateChange for them (Client #followOwnSet())
             client.on('stateChange', ({changed = []}) => recount(changed)),
-            // own changes (Foo/set) at once, without waiting for the push (GOUI: the store's "changes" event)
-            client.on('change', ({entity}) => recount([entity])),
             client.on('logout', () => me.stop()),
             // the session expired: the login screen shows, a new login starts again
             client.on('unauthorized', () => me.stop())
