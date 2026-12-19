@@ -4,6 +4,7 @@
 // defined twice. Also runs the rename script
 // (buildScripts/renameModuleNamespaces.mjs) on a fixture.
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import fs     from 'node:fs';
 import os     from 'node:os';
 import path   from 'node:path';
@@ -138,6 +139,23 @@ describe('renameModuleNamespaces.mjs', function () {
         assert.deepEqual(files.map(file => path.relative(dir, file)), [path.join('docs', 'later.md')]);
         assert.equal(moves.size, 0);
         assert.equal(read('docs/later.md'), 'GO.pkgx.tasksx.view.Main\n')
+    });
+
+    it('in a git checkout changes only tracked files, not ignored or untracked ones', function () {
+        const git = (...args) => execFileSync('git', ['-C', dir, ...args], {stdio: 'ignore'});
+
+        write('.gitignore', 'test-results/\n');
+        write('test-results/trace.md', 'GO.oldtasksx.view.Main\n');
+        write('docs/.hidden.md', 'GO.oldtasksx.view.Main\n'); // a tracked dot file (only dot folders are skipped)
+        git('init', '-q');
+        git('add', '-A');
+        write('docs/draft.md', 'GO.oldtasksx.view.Main\n'); // untracked
+        run([dir], quiet);
+
+        assert.equal(read('test-results/trace.md'), 'GO.oldtasksx.view.Main\n');
+        assert.equal(read('docs/draft.md'), 'GO.oldtasksx.view.Main\n');
+        assert.match(read('docs/notes.md'), /^GO\.pkgx\.tasksx\.view\.Main,/);
+        assert.equal(read('docs/.hidden.md'), 'GO.pkgx.tasksx.view.Main\n')
     });
 
     it('changes nothing in a dry run', function () {

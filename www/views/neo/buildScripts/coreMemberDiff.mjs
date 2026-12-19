@@ -521,7 +521,8 @@ const extractFixtures = () => Object.fromEntries(fixtureFiles().map(f => [f, ext
 
 function selftest() {
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cmd-'));
-	try { selftestIn(dir); } finally { fs.rmSync(dir, {recursive: true}); }
+	// diffRow indexes every neo file: one batched ast-grep run, not one per file (minutes under load)
+	try { scan(neoAll); selftestIn(dir); } finally { fs.rmSync(dir, {recursive: true}); }
 	// the rules against the fixtures (one ExtJS, one GOUI, one neo file); after a deliberate rule change rewrite
 	// expected.json with --update-fixtures and review its diff
 	assert.deepEqual(extractFixtures(), JSON.parse(fs.readFileSync(FIXTURES + '/expected.json', 'utf8')), 'fixtures: tools/member-diff/fixtures/expected.json');
