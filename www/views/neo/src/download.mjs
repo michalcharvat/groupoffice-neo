@@ -2,7 +2,7 @@
  * Downloads a file in a window without leaving the page, see src/main/addon/Download.mjs.
  * Use it instead of Neo.Main.redirectTo() for attachment URLs (download.php, vCards).
  *
- *     await download(this.windowId, client.baseUrl + 'api/download.php?blob=' + encodeURIComponent(blobId))
+ *     await download(this.windowId, blobUrl(blobId))
  *
  * Content built in the App worker (a JSON export) goes through downloadContent():
  *

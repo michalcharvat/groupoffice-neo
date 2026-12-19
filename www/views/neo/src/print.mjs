@@ -6,7 +6,7 @@
  *
  * A document by URL (a PDF shown inline):
  *
- *     await printUrl(me.windowId, goUrl(client.apiUrl + 'download.php?blob=' + blobId + '&inline=1'))
+ *     await printUrl(me.windowId, goUrl(blobUrl(blobId, {inline: true})))
  */
 import ComponentManager from '../node_modules/neo.mjs/src/manager/Component.mjs';
 import {escapeHtml}    from './Format.mjs';

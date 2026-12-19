@@ -4,15 +4,6 @@ import {translator} from '../../../../../../views/neo/src/Translate.mjs';
 export const t = translator('community', 'bookmarks');
 
 /**
- * Download URL of a logo blob (GOUI client.downloadUrl())
- * @param {String|null} blobId
- * @returns {String|null}
- */
-export function logoUrl(blobId) {
-    return blobId ? client.apiUrl + 'download.php?blob=' + encodeURIComponent(blobId) : null
-}
-
-/**
  * The bookmark's URL if it is a web address. Bookmarks are written by other users:
  * a "javascript:" URL in a link or an iframe would run in GO's origin.
  * @param {String|null} url

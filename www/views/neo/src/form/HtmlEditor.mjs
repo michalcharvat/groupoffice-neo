@@ -7,7 +7,7 @@ import UploadButton         from '../component/UploadButton.mjs';
 import client               from '../jmap/Client.mjs';
 import uploader, {Uploader} from '../jmap/Uploader.mjs';
 import {notifyError}        from '../Notify.mjs';
-import {escapeHtml}         from '../Format.mjs';
+import {blobUrl, escapeHtml}         from '../Format.mjs';
 import {canSelectFiles, IMAGE_EXTENSIONS, selectFileBlobs} from './fileBlobs.mjs';
 import MenuList             from '../menu/List.mjs';
 import {t}                  from '../Translate.mjs';
@@ -934,7 +934,7 @@ class HtmlEditor extends Field {
             const blobs = await pick;
 
             blobs && !me.isDestroyed && await me.insertHtml(blobs.map(({blobId, name}) => '<img style="max-width: 100%" src="'
-                + escapeHtml(client.apiUrl + 'download.php?blob=' + encodeURIComponent(blobId)) + '" data-blob-id="'
+                + escapeHtml(blobUrl(blobId)) + '" data-blob-id="'
                 + escapeHtml(blobId) + '" alt="' + escapeHtml(name || '') + '">').join(''))
         } catch (e) {
             me.isDestroyed || notifyError(me, e)

@@ -2,6 +2,7 @@ import Toolbar       from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button        from '../button/Button.mjs';
 import {download}    from '../download.mjs';
 import client        from '../jmap/Client.mjs';
+import {blobUrl} from '../Format.mjs';
 import ActionTable   from '../list/ActionTable.mjs';
 import {notifyError} from '../Notify.mjs';
 import {t}           from '../Translate.mjs';
@@ -83,7 +84,7 @@ class ExportDialog extends Window {
             const {blobId} = await client.call('FieldSet/exportToJson', {entity: me.forEntity, fieldSetIds});
 
             if (!me.isDestroyed) {
-                await download(me.windowId, client.apiUrl + 'download.php?blob=' + encodeURIComponent(blobId));
+                await download(me.windowId, blobUrl(blobId));
                 me.close()
             }
         } catch (e) {

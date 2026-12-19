@@ -5,7 +5,7 @@ import Button       from '../../../../../../../views/neo/src/button/Button.mjs';
 import PasteButtonField from '../../../../../../../views/neo/src/form/PasteButtonField.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import Window, {headerTools} from '../../../../../../../views/neo/src/Window.mjs';
-import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
+import {blobUrl, escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import {saveWithPassword, sentences} from '../otp.mjs';
 
@@ -87,7 +87,7 @@ class EnableAuthenticatorDialog extends Window {
             }, {
                 ntype: 'component',
                 cls  : ['go-otp-qr'],
-                html : `<img alt="QR" width="200" height="200" src="${escapeHtml(client.baseUrl + 'api/download.php?blob=community/otp/qr&_dc=' + Date.now())}">`
+                html : `<img alt="QR" width="200" height="200" src="${escapeHtml(blobUrl('community/otp/qr') + '&_dc=' + Date.now())}">`
             }, {
                 module       : TextField,
                 name         : 'secret',

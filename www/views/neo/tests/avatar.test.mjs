@@ -6,7 +6,7 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {avatarColor, avatarHtml, avatarVdom, thumbUrl} = await import('../src/Format.mjs'),
+const {avatarColor, avatarHtml, avatarVdom, blobUrl, thumbUrl} = await import('../src/Format.mjs'),
       {default: client}                               = await import('../src/jmap/Client.mjs'),
       {contactAvatarHtml}                             = await import('../../../go/modules/community/addressbook/views/neo/util.mjs');
 
@@ -24,6 +24,18 @@ describe('GO avatar (avatarVdom / avatarHtml)', () => {
         assert.equal(thumbUrl('x', 200, 200, false), '/go/api/thumb.php?blob=x&w=200&h=200&zc=0');
         assert.equal(thumbUrl('x', 200, 200, 0), '/go/api/thumb.php?blob=x&w=200&h=200&zc=0');
         assert.equal(thumbUrl('x', 200, 0, false), '/go/api/thumb.php?blob=x&w=200&h=0&zc=0');
+    });
+
+    it('blobUrl() encodes the id and adds inline and name', () => {
+        assert.equal(blobUrl('a b&c'), '/go/api/download.php?blob=a%20b%26c');
+        // module download routes keep working with their slashes encoded (download.php gets them decoded)
+        assert.equal(blobUrl('core/moduleIcon/legacy/x'), '/go/api/download.php?blob=core%2FmoduleIcon%2Flegacy%2Fx');
+        assert.equal(blobUrl('x', {inline: true}), '/go/api/download.php?blob=x&inline=1');
+        assert.equal(blobUrl('x', {inline: true, name: 'a b.webm'}), '/go/api/download.php/a%20b.webm?blob=x&inline=1');
+        assert.equal(blobUrl('x', {name: '..'}), '/go/api/download.php?blob=x');
+        assert.equal(blobUrl('x', {name: '.'}), '/go/api/download.php?blob=x');
+        assert.equal(blobUrl(null), null);
+        assert.equal(blobUrl(''), null);
     });
 
     it('a photo wins over initials and icon', () => {
