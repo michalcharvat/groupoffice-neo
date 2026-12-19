@@ -52,6 +52,8 @@ test('portlets: recent files, expired files and Show folder', async ({browser, n
 		// Show folder: without a folder it says so; the gear picks one in the folder dialog
 		const folderId = await add('portlet-folder-browser', 'Show folder');
 		await expect(page.locator('#' + folderId)).toContainText('Choose a folder in the settings');
+		// the core empty state (GO.component.EmptyState), not a text of the module's own
+		await component(app, {className: 'GO.component.EmptyState', icon: 'folder'}, {rootId: folderId});
 		await page.locator(`#${folderId} .go-portlet-header`).getByRole('button', {name: 'Settings'}).click();
 		const pickId = await component(app, {className: 'GO.legacy.files.view.SelectFolderDialog'}),
 			  treeId = await component(app, {className: 'GO.legacy.files.view.TreePanel'}, {rootId: pickId}),

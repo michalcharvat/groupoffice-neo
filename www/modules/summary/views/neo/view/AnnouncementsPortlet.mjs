@@ -30,7 +30,7 @@ class AnnouncementsPortlet extends GridPanel {
             flex     : 1,
             // classic row body: the content below the title, as tall as it is
             wrapText : true,
-            renderer : ({record}) => `<div class="go-announcement-title">${escapeHtml(record.title)}</div>`
+            renderer : ({record}) => `<div><b>${escapeHtml(record.title)}</b></div>`
                 + `<div class="go-announcement-content go-html-formatted">${sanitizeHtml(record.content || '')}</div>`
         }]
     }

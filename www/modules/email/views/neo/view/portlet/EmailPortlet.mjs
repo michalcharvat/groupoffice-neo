@@ -1,3 +1,4 @@
+import EmptyState   from '../../../../../../views/neo/src/component/EmptyState.mjs';
 import TabContainer from '../../../../../../views/neo/node_modules/neo.mjs/src/tab/Container.mjs';
 import client       from '../../../../../../views/neo/src/jmap/Client.mjs';
 import {notifyError} from '../../../../../../views/neo/src/Notify.mjs';
@@ -94,9 +95,9 @@ class EmailPortlet extends TabContainer {
                     listeners: {rowDoubleClick: ({record}) => me.openMessage(folder, record)}
                 }
             }) : [{
-                ntype : 'component',
+                module: EmptyState,
                 header: {text: t('E-mail')},
-                cls   : ['go-email-portlet-empty'],
+                icon  : 'mail',
                 text  : t('No folders have been added.')
             }]);
 

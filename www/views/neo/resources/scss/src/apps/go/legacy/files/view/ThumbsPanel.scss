@@ -1,0 +1,70 @@
+// GO.legacy.files.view.ThumbsPanel (ExtJS GO.files.ThumbsPanel): files as wrapping thumbnail tiles
+.neo-theme-go .go-files .go-files-thumbs {
+    align-content: flex-start;
+    display      : flex;
+    flex-wrap    : wrap;
+    gap          : .8rem;
+    list-style   : none;
+    margin       : 0;
+    overflow-y   : auto;
+    padding      : .8rem;
+
+    > .neo-list-item.go-files-thumb {
+        align-items   : center;
+        border-radius : .4rem;
+        cursor        : default;
+        display       : flex;
+        flex-direction: column;
+        padding       : .4rem;
+        width         : 12.8rem;
+
+        &:hover {
+            background: var(--bg-hover);
+        }
+
+        &.neo-selected {
+            background: var(--bg-selected);
+        }
+    }
+
+    > .go-list-empty,
+    > .go-list-more {
+        flex: 1 1 100%;
+    }
+
+    .go-files-thumb-image {
+        align-items    : center;
+        display        : flex;
+        height         : 9rem;
+        justify-content: center;
+        position       : relative;
+        width          : 12rem;
+
+        > img {
+            max-height: 100%;
+            max-width : 100%;
+            object-fit: contain;
+        }
+
+        > .go-icon:not(.go-danger) {
+            color    : var(--fg-secondary-text);
+            font-size: 6.4rem;
+        }
+
+        // the lock (go-danger) in the tile's corner
+        > .go-files-thumb-locked {
+            font-size: 1.8rem;
+            position : absolute;
+            right    : .2rem;
+            top      : .2rem;
+        }
+    }
+
+    .go-files-thumb-name {
+        margin-top   : .4rem;
+        max-width    : 100%;
+        overflow     : hidden;
+        text-overflow: ellipsis;
+        white-space  : nowrap;
+    }
+}

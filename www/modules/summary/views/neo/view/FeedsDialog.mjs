@@ -60,7 +60,7 @@ class FeedsDialog extends Window {
         me.items = [{
             // a scrolling box: the table itself would stretch its rows over the height
             ntype: 'container',
-            cls  : ['go-scroll'],
+            cls  : ['go-scroll', 'go-border-bottom'],
             flex : 1,
             items: [{
                 module   : ActionTable,
@@ -80,7 +80,6 @@ class FeedsDialog extends Window {
         }, {
             module   : FormContainer,
             reference: 'form',
-            cls      : ['go-feeds-form'],
             flex     : 'none',
             items    : [{
                 module       : TextField,

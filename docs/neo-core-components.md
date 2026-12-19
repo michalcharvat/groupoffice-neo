@@ -275,6 +275,8 @@ modules that today carry their own CSS for it. Size: S = a class or a helper, M 
 L = a component. Status: **batch 1** / **batch 2** / **batch 3** = built in those cards (all 2026-12-06), **sf pieces** = 2026-12-15 (section
 "sf pieces and accepted module CSS"), **exists** = core already had it.
 Module code is not switched here; separate cards switch the modules.
+Round 2 (2026-12-19): the allowlist `www/views/neo/module-css-allowlist.json`, its check
+`buildScripts/auditModuleCss.mjs` and the rule-by-rule plans for sf and amd: `docs/neo-module-css-audit.md`.
 
 | Component | Classic counterpart | Users amd | Users sf | Size | Status |
 |---|---|---|---|---|---|
