@@ -1,6 +1,6 @@
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {attachPageSharedAppWorker, until} from 'go-neo-e2e';
+import {attachPageSharedAppWorker, component, credentials, expect, login, openModule, records, until} from 'go-neo-e2e';
 
 /**
  * Helpers of the e-mail, sieve and smime specs. They run on the Dovecot of `dovecot/` (container `go-dovecot` on the
@@ -166,6 +166,14 @@ foreach ($job['ops'] as $op) {
 			preg_match_all('/^\\* LIST \\([^)]*\\) "[^"]*" "?([^"\\r\\n]*)"?/m', $cmd('LIST "" "*"'), $m);
 			$results[] = $m[1];
 			break;
+		case 'lsub':
+			preg_match_all('/^\\* LSUB \\([^)]*\\) "[^"]*" "?([^"\\r\\n]*)"?/m', $cmd('LSUB "" "*"'), $m);
+			$results[] = $m[1];
+			break;
+		case 'getacl':
+			preg_match('/^\\* ACL (?:"[^"]*"|\\S+) ([^\\r\\n]*)/m', $cmd('GETACL "' . $op['mailbox'] . '"'), $m);
+			$results[] = $m[1] ?? '';
+			break;
 		case 'messages':
 			$cmd('SELECT "' . $op['mailbox'] . '"');
 			$out = $cmd('UID FETCH 1:* (FLAGS BODY.PEEK[HEADER.FIELDS (SUBJECT)])');
@@ -266,4 +274,156 @@ export function serverMessages(user, mailbox = 'INBOX') {
 	} catch (e) {
 		return []
 	}
+}
+
+/**
+ * Logs in, adds the account with `messages` in its INBOX, opens the module and the account's INBOX by the tree
+ * @returns {Promise<{account: {id: Number, email: String}, app: Object, viewId: String, gridId: String, panelId: String, prefix: String}>}
+ * Delete `account` in `test.afterEach()` (`deleteAccount()`), also when the test fails: `onAccount` gets it as soon as it exists
+ */
+export async function openInbox({browser, neuralLink, page}, name, messages = [], onAccount = () => {}) {
+	const prefix = `e2e-${name}-${Date.now()}`;
+
+	await login(page, credentials('admin_'));
+	const account = await createAccount(browser, page, prefix);
+
+	onAccount(account);
+	appendMessages(account.email, messages.map(m => ({...m, subject: m.subject && `${prefix} ${m.subject}`})));
+
+	const app     = await neuralLink.connectToApp('go'),
+		  viewId  = await openModule(app, 'email'),
+		  treeId  = await component(app, {reference: 'tree'}, {rootId: viewId}),
+		  gridId  = await component(app, {className: 'GO.legacy.email.view.MessagesGrid'}, {rootId: viewId}),
+		  panelId = await component(app, {className: 'GO.legacy.email.message.MessagePanel'}, {rootId: viewId}),
+		  tree    = page.locator('#' + treeId);
+
+	// the new account in the tree: a click opens it, its INBOX shows the messages
+	await app.callMethod(treeId, 'reload');
+	const accountRow = tree.locator('.neo-list-item').filter({has: page.locator('.go-tree-label', {hasText: prefix})});
+
+	await accountRow.locator('.go-tree-label').click();
+	// the account's first folder: its INBOX
+	const inbox = accountRow.locator('xpath=following-sibling::*[1]');
+
+	// the tree renders again while the account's folders and counts arrive: click until the INBOX is open
+	await expect(async () => {
+		await inbox.locator('.go-tree-label', {hasText: 'Inbox'}).click({timeout: 2000});
+		expect((await app.getComponent(viewId, ['accountId'])).accountId).toBe(account.id)
+	}).toPass({timeout: 30000});
+	await until(async () => (await records(app, gridId)).length === messages.length, 'the messages listed');
+
+	return {account, app, viewId, gridId, panelId, prefix}
+}
+
+/**
+ * The record of the message with this subject in the list
+ */
+export async function row(app, gridId, subject) {
+	return (await records(app, gridId)).find(r => r.subject === subject)
+}
+
+/**
+ * Clicks the item of the open menu whose label is exactly `text` (a plain hasText also matches an icon ligature:
+ * "Delete" would hit "auto_delete Move old mails")
+ * @param {import('@playwright/test').Page} page
+ * @param {String} text
+ * @param {Object} [options] of the click, e.g. `{timeout: 2000}`
+ */
+export async function menu(page, text, options = {}) {
+	await page.locator('.go-menu .neo-list-item').filter({visible: true}).filter({has: page.getByText(text, {exact: true})}).first().click(options)
+}
+
+/**
+ * The label of a folder of one account in a tree (the e-mail tree, the folder picker): its node is
+ * `f:<accountId>:<mailbox>`, the item id `<treeId>__<node id>`, so another account's folder of that name never matches
+ * @param {import('@playwright/test').Locator} scope the tree or a dialog around it
+ * @param {Number} accountId
+ * @param {String} mailbox
+ * @returns {import('@playwright/test').Locator}
+ */
+export function folderLabel(scope, accountId, mailbox) {
+	return scope.locator(`[id$="__f:${accountId}:${mailbox}"] .go-tree-label`)
+}
+
+/**
+ * Picks a folder of the test account in the open GO.legacy.email.FolderPickerDialog: opens the account, clicks the folder, Ok
+ * @param {import('@playwright/test').Page} page
+ * @param {Object} app
+ * @param {{id: Number, email: String}} account
+ * @param {String} folder
+ */
+export async function pickFolder(page, app, account, folder) {
+	const dialogId = await component(app, {className: 'GO.legacy.email.FolderPickerDialog'}),
+		  dialog   = page.locator('#' + dialogId);
+
+	await dialog.locator('.go-tree-label', {hasText: account.email}).click();
+	await folderLabel(dialog, account.id, folder).click();
+	await dialog.getByRole('button', {name: 'Ok'}).click();
+	await until(async () => !(await app.queryComponent({className: 'GO.legacy.email.FolderPickerDialog'})).length, 'the folder picker closed')
+}
+
+/**
+ * The sorted subjects of a mailbox on the server: `subjects(user)(mailbox)`
+ */
+export const subjects = user => (mailbox = 'INBOX') => serverMessages(user, mailbox).map(m => m.subject).sort();
+
+export const MAILPIT = process.env.NEO_MAILPIT || 'http://localhost:8025';
+
+/**
+ * The messages in the shared mailpit sent to `to` with this subject
+ */
+export async function mailpit(page, to, subject) {
+	const response = await page.request.get(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${to}" subject:"${subject}"`)}`);
+
+	return response.ok() ? (await response.json()).messages || [] : []
+}
+
+/**
+ * Closes the open composer (its requestClose(), like the close button); waits until it is gone. With `button`
+ * (`Save draft` or `Discard`) a changed composer must ask and gets that answer; without it an unchanged one may close
+ * right away and a question is answered with Discard
+ * @param {import('@playwright/test').Page} page
+ * @param {Object} app
+ * @param {String} composerId
+ * @param {String|null} [button]
+ */
+export async function closeComposer(page, app, composerId, button = null) {
+	const count = async className => (await app.queryComponent({className})).length,
+		  // requestClose() resolves after the CloseDialog's answer: awaited only after the click
+		  // a rejection is kept and thrown below, not left unhandled while the dialog is answered
+		  closing = app.callMethod(composerId, 'requestClose').then(() => null, e => e);
+
+	await until(async () => await count('GO.legacy.email.composer.CloseDialog') || !await count('GO.legacy.email.composer.ComposerWindow'), 'the composer asked or closed');
+
+	const asked = !!await count('GO.legacy.email.composer.CloseDialog');
+
+	if (button && !asked) {
+		throw new Error('The composer closed without asking')
+	}
+
+	if (asked) {
+		await page.locator('#' + await component(app, {className: 'GO.legacy.email.composer.CloseDialog'})).getByRole('button', {name: button || 'Discard'}).click()
+	}
+
+	const error = await closing;
+
+	if (error) {
+		throw error
+	}
+
+	await until(async () => !await count('GO.legacy.email.composer.ComposerWindow'), 'the composer closed')
+}
+
+/**
+ * Waits for the load of a just opened composer (template, reply, forward, draft): its answer sets the recipients,
+ * subject and body, so text typed before it is lost. The form's "Loading..." veil takes no clicks, but keyboard input
+ * (`pressSequentially()`, `fill()`) reaches the fields under it
+ * @param {Object} app
+ * @param {String} composerId
+ */
+export async function composerLoaded(app, composerId) {
+	const formId = await component(app, {reference: 'form'}, {rootId: composerId});
+
+	await until(async () => (await app.getComponent(composerId, ['loadSeq'])).loadSeq > 0
+		&& (await app.getComponent(formId, ['isLoading'])).isLoading === false, 'the composer loaded')
 }

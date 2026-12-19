@@ -1,5 +1,5 @@
-import {clickRow, component, credentials, expect, login, openModule, records, test, until} from 'go-neo-e2e';
-import {appendMessages, createAccount, deleteAccount, imap, serverMessages} from './emailE2e.mjs';
+import {clickRow, component, expect, records, test, until} from 'go-neo-e2e';
+import {deleteAccount, imap, mailpit, menu, openInbox as open, pickFolder, row, serverMessages, subjects} from './emailE2e.mjs';
 
 // Reading mail in the e-mail module (FEATURES.md "Message list" and "Message view"): every test works in an
 // account of its own on a fresh Dovecot login (emailE2e.mjs), deleted afterwards. The administrator of the
@@ -12,55 +12,7 @@ test.afterEach(async ({browser, page}) => {
 	account = null
 });
 
-/**
- * Logs in, adds the account with `messages` in its INBOX, opens the module and the account's INBOX by the tree
- * @returns {Promise<{app: Object, viewId: String, gridId: String, panelId: String, prefix: String}>}
- */
-async function openInbox({browser, neuralLink, page}, name, messages = []) {
-	const prefix = `e2e-${name}-${Date.now()}`;
-
-	await login(page, credentials('admin_'));
-	account = await createAccount(browser, page, prefix);
-	appendMessages(account.email, messages.map(m => ({...m, subject: m.subject && `${prefix} ${m.subject}`})));
-
-	const app     = await neuralLink.connectToApp('go'),
-		  viewId  = await openModule(app, 'email'),
-		  treeId  = await component(app, {reference: 'tree'}, {rootId: viewId}),
-		  gridId  = await component(app, {className: 'GO.legacy.email.view.MessagesGrid'}, {rootId: viewId}),
-		  panelId = await component(app, {className: 'GO.legacy.email.message.MessagePanel'}, {rootId: viewId}),
-		  tree    = page.locator('#' + treeId);
-
-	// the new account in the tree: a click opens it, its INBOX shows the messages
-	await app.callMethod(treeId, 'reload');
-	const accountRow = tree.locator('.neo-list-item').filter({has: page.locator('.go-tree-label', {hasText: prefix})});
-
-	await accountRow.locator('.go-tree-label').click();
-	// the account's first folder: its INBOX
-	const inbox = accountRow.locator('xpath=following-sibling::*[1]');
-
-	// the tree renders again while the account's folders and counts arrive: click until the INBOX is open
-	await expect(async () => {
-		await inbox.locator('.go-tree-label', {hasText: 'Inbox'}).click({timeout: 2000});
-		expect((await app.getComponent(viewId, ['accountId'])).accountId).toBe(account.id)
-	}).toPass({timeout: 30000});
-	await until(async () => (await records(app, gridId)).length === messages.length, 'the messages listed');
-
-	return {app, viewId, gridId, panelId, prefix}
-}
-
-/**
- * The record of the message with this subject in the list
- */
-async function row(app, gridId, subject) {
-	return (await records(app, gridId)).find(r => r.subject === subject)
-}
-
-/**
- * Clicks an item of the open menu
- */
-async function menu(page, text) {
-	await page.locator('.go-menu .neo-list-item', {hasText: text}).filter({visible: true}).first().click()
-}
+const openInbox = (fixtures, name, messages) => open(fixtures, name, messages, a => account = a);
 
 test('email: the INBOX lists the messages, a click shows one and marks it read', async ({browser, neuralLink, page}) => {
 	const {app, viewId, gridId, panelId, prefix} = await openInbox({browser, neuralLink, page}, 'read', [
@@ -89,23 +41,6 @@ test('email: the INBOX lists the messages, a click shows one and marks it read',
 	await until(async () => (await row(app, gridId, `${prefix} html`)).seen, 'the message read');
 	await until(() => serverMessages(account.email).find(m => m.subject === `${prefix} html`)?.flags.includes('\\Seen'), '\\Seen on the server')
 });
-
-/**
- * Picks a folder of the test account in the open GO.legacy.email.FolderPickerDialog: opens the account, clicks the folder, Ok
- */
-async function pickFolder(page, app, prefix, folder) {
-	const dialogId = await component(app, {className: 'GO.legacy.email.FolderPickerDialog'}),
-		  dialog   = page.locator('#' + dialogId),
-		  label    = text => dialog.locator('.go-tree-label', {hasText: text});
-
-	await label(prefix).click();
-	// the folder under the test account: the account's row is followed by its folders (other accounts stay closed)
-	await label(new RegExp('^' + RegExp.escape(folder) + '$')).first().click();
-	await dialog.getByRole('button', {name: 'Ok'}).click();
-	await until(async () => !(await app.queryComponent({className: 'GO.legacy.email.FolderPickerDialog'})).length, 'the folder picker closed')
-}
-
-const subjects = user => (mailbox = 'INBOX') => serverMessages(user, mailbox).map(m => m.subject).sort();
 
 test('email: the message menus mark, flag, filter, move and delete, on the server too', async ({browser, neuralLink, page}) => {
 	const {app, viewId, gridId, panelId, prefix} = await openInbox({browser, neuralLink, page}, 'menu', [
@@ -152,7 +87,7 @@ test('email: the message menus mark, flag, filter, move and delete, on the serve
 	// the row menu (right click) of b: Move email to... Archive
 	await page.locator(`#${gridId} .neo-grid-row`, {hasText: `${prefix} b`}).click({button: 'right'});
 	await menu(page, 'Move email to...');
-	await pickFolder(page, app, prefix, 'Archive');
+	await pickFolder(page, app, account, 'Archive');
 	await until(() => onServer('Archive').join() === `${prefix} b`, 'b in Archive on the server');
 	await until(async () => !(await row(app, gridId, `${prefix} b`)), 'b gone from the list');
 
@@ -162,17 +97,6 @@ test('email: the message menus mark, flag, filter, move and delete, on the serve
 	await until(() => onServer('Trash').join() === `${prefix} c`, 'c in the Trash on the server');
 	expect(onServer()).toEqual([`${prefix} a`])
 });
-
-const MAILPIT = process.env.NEO_MAILPIT || 'http://localhost:8025';
-
-/**
- * The messages in the shared mailpit sent to `to` with this subject
- */
-async function mailpit(page, to, subject) {
-	const response = await page.request.get(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${to}" subject:"${subject}"`)}`);
-
-	return response.ok() ? (await response.json()).messages || [] : []
-}
 
 test('email: Reply sends to the sender with "Re:", keeps a copy in Sent and marks the message answered', async ({browser, neuralLink, page}) => {
 	const {app, gridId, panelId, prefix} = await openInbox({browser, neuralLink, page}, 'reply', [
