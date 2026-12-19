@@ -36,7 +36,14 @@
 
     // bbar: "Forgot login credentials?" ... Next
     .go-login-buttons {
-        gap    : go.dp(8);
-        padding: go.dp(8) go.dp(12) go.dp(16);
+        // neo's toolbar/Base.css cuts toolbar button padding to 5px under 600px: keep GO's dp(18) on phones
+        --neo-button-padding: var(--neo-toolbar-button-padding);
+        gap                 : go.dp(8);
+        padding             : go.dp(8) go.dp(12) go.dp(16);
+
+        // the step's main action (Next, Send, Save, Verify) never shrinks to its text
+        > .neo-button-primary {
+            --neo-button-min-width: #{go.dp(96)};
+        }
     }
 }
