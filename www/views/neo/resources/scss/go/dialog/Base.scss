@@ -108,6 +108,11 @@
             width        : 100% !important;
 
             @include safe-area-dialog;
+
+            // full screen already: nothing to maximize or pop out, only close
+            .neo-header-toolbar :is(.go-tool-popout, .go-tool-maximize) {
+                display: none;
+            }
         }
     }
 

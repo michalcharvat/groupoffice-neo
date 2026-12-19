@@ -155,3 +155,14 @@
         min-width: 0;
     }
 }
+
+// a phone-wide window (util/device.mjs PHONE_WIDTH): one field per line, even when two would fit their minimum width
+@media (max-width: 576px) {
+    .neo-theme-go .go-field-row {
+        flex-direction: column;
+
+        > * {
+            flex: none;
+        }
+    }
+}
