@@ -1,3 +1,4 @@
+- Start page: in the new web client the News feeds dialog lists all of the user's feeds; with more feeds than one page (the user's list size) it showed only the first page, and Save then deleted the others
 - Calendar: in the new web client holidays and tasks no longer go missing when events change while a period loads, and a selected event stays selected after the events reload, so Delete still deletes it
 - Calendar: in the new web client the event's title field shows its hint "Enter a title, name or place", and a calendar's empty Owner field shows "Shared"
 - Calendar: in the new web client a calendar preference saved in My account (e.g. multiline event blocks) shows in the calendar at once; it could take up to half a minute

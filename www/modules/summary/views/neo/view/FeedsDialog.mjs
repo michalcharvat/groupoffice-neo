@@ -148,7 +148,7 @@ class FeedsDialog extends Window {
 
         try {
             // ExtJS WebFeedsGrid loadMask
-            const {results = []} = await withMask(me.getReference('table'), coreT('Loading...'), () => client.legacy('summary/rssFeed/store'));
+            const {results = []} = await withMask(me.getReference('table'), coreT('Loading...'), () => client.legacy('summary/rssFeed/store', {limit: 0}));
 
             me.feeds = results.map((feed, i) => ({id: feed.id, title: feed.title, url: feed.url, summary: !!Number(feed.summary), key: i + 1}));
             me.isDestroyed || me.showFeeds()
