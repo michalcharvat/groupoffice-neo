@@ -32,3 +32,13 @@ $updates['202611291200'][] = "CREATE TABLE IF NOT EXISTS `neo_state` (
 	PRIMARY KEY (`userId`, `name`),
 	CONSTRAINT `neo_state_user` FOREIGN KEY (`userId`) REFERENCES `core_user` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+
+// layout of a neo view for everyone (src/ViewLayout.mjs): hidden and ordered detail cards, hidden fields
+$updates['202612191200'][] = "CREATE TABLE IF NOT EXISTS `neo_view_layout` (
+	`viewKey` VARCHAR(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+	`layout` TEXT NOT NULL,
+	`modifiedBy` INT(11) NULL DEFAULT NULL,
+	`modifiedAt` DATETIME NOT NULL,
+	PRIMARY KEY (`viewKey`),
+	CONSTRAINT `neo_view_layout_user` FOREIGN KEY (`modifiedBy`) REFERENCES `core_user` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";

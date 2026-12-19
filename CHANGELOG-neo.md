@@ -1,5 +1,6 @@
 - Email: in the new web client a message from an unknown sender shows the default avatar again; its image failed to load
 - Core: in the new web client every list and tree shows an item you just added, changed or deleted at once, also when the connection for live updates is down; it could keep a deleted item or miss a new one for a minute or more
+- Core: in the new web client administrators, and managers of a module that has the "manage" right, can hide and reorder the cards of a detail view and hide single fields for everyone through ⋮ Customize layout (first view with hideable fields: the contact's Company card). It only hides data from view: hidden data is still available through exports, the API and AI assistants
 - Core: in the new web client the header search (Ctrl+Shift+F) puts the cursor in its field also while a module is still opening; the typing could go nowhere
 - Core: in the new web client a name or other text you type right after opening a new item's dialog (a note, a dashboard board) is kept; it could be cleared when the dialog finished preparing the new item
 - Core: in the new web client a folder you expand in a tree that follows changes (e.g. project folders) opens even when the tree reloads at that moment, as after adding a sub-folder; it stayed closed

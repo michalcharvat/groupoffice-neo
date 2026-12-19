@@ -46,13 +46,15 @@ function fakePanel(config = {}) {
               getReference: name => refs[name],
               fire        : (name, data) => panel.fired.push({name, data}),
               renderRecord: record => panel.rendered.push(record),
+              viewLayout  : {},
+              editingLayout: false,
               cls         : new Set(['go-detail-no-record', 'go-detail-nothing-selected']),
               toggleCls   : (cls, add) => add ? panel.cls.add(cls) : panel.cls.delete(cls),
               ...config
           };
 
     ['load', 'hideLoadMask', 'reload', 'fetchRecord', 'getEntityName', 'getCustomFieldValues', 'setRecord', 'showRecord', 'canEdit', 'canDelete', 'getTitle', 'getDownloadUrl',
-        'createMoreMenu', 'rebuildMoreMenu', 'onEdit', 'onDelete', 'deleteRecord', 'onCopyLink'].forEach(name => panel[name] ??= proto[name]);
+        'createMoreMenu', 'rebuildMoreMenu', 'isLayoutHidden', 'createLayoutMenuItems', 'onEdit', 'onDelete', 'deleteRecord', 'onCopyLink'].forEach(name => panel[name] ??= proto[name]);
     return panel
 }
 

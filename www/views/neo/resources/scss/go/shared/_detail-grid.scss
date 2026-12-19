@@ -328,3 +328,14 @@
         &:last-child  { padding-right: 0; }
     }
 }
+
+// GO.ViewLayout: an item the layout of the view hides (a card, a field cell); dimmed while the layout is edited
+.neo-theme-go {
+    .go-detail-panel:not(.go-layout-editing) .go-layout-hidden {
+        display: none !important;
+    }
+
+    .go-layout-editing .go-layout-hidden {
+        opacity: .45;
+    }
+}

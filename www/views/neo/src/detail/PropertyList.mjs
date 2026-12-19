@@ -1,5 +1,6 @@
 import DescriptionList from '../component/DescriptionList.mjs';
 import Card            from './Card.mjs';
+import {cellsHtml}     from './cells.mjs';
 
 /**
  * @summary A collapsible detail section of label / value lines (a classic go.detail.Panel
@@ -13,6 +14,7 @@ import Card            from './Card.mjs';
  *     card.setLines(null)   // hides it
  *     card.setHtml('<table>…</table>')   // trusted HTML instead (escape the data)
  *     card.setHtml(cellsHtml([['s6 pad', t('Vessel'), name]]))   // classic grid cells (detail/cells.mjs)
+ *     card.setCells([['s6 pad', t('IMO'), imo, {field: 'imo'}]])   // cells; a `field` key lets the layout hide it
  * @class GO.detail.PropertyList
  * @extends GO.detail.Card
  */
@@ -46,6 +48,32 @@ class PropertyList extends Card {
         this.getReference('lines').records = lines || [];
         this.getReference('html').html = '';
         this.hidden = !lines?.length
+    }
+
+    /**
+     * @summary Shows cells (detail/cells.mjs cellsHtml()), hides the card without any. A cell with a `field` key in its
+     * options can be hidden by the layout of the detail (GO.ViewLayout `hiddenFields`); while the layout is edited it
+     * shows dimmed. Cells without a key always show.
+     * @param {Array<Array|Object>} cells [cls, label, value, {field, id, action}] each, or {heading}; falsy ones are left out
+     */
+    setCells(cells) {
+        const panel = this.up({isDetailPanel: true});
+
+        this.setHtml(cellsHtml((cells || []).map(cell => {
+            const field = Array.isArray(cell) && cell[3]?.field;
+
+            if (!field || !panel) {
+                return cell
+            }
+
+            panel.registerLayoutField(field, cell[1]);
+
+            if (panel.isLayoutHidden(field, 'hiddenFields')) {
+                return null
+            }
+
+            return panel.viewLayout.hiddenFields?.includes(field) ? [cell[0] + ' go-layout-hidden', ...cell.slice(1)] : cell
+        })))
     }
 
     /**

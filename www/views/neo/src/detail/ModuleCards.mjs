@@ -43,6 +43,18 @@ class ModuleCards extends Container {
     cards = []
 
     /**
+     * ClassNames of the cards the layout of the detail hides (GO.ViewLayout): they do not load
+     * @member {String[]} hiddenCards=[]
+     */
+    hiddenCards = []
+
+    /**
+     * True while the layout of the detail is edited: hidden cards load too
+     * @member {Boolean} editingLayout=false
+     */
+    editingLayout = false
+
+    /**
      * @summary Loads the cards the modules register for entityName.
      * @param {Object} config
      */
@@ -73,7 +85,8 @@ class ModuleCards extends Container {
 
         classes.filter(Boolean).forEach(module => {
             try {
-                me.cards.push(me.add({module, flex: 'none'}))
+                me.cards.push(me.add({module, flex: 'none'}));
+                me.cards.at(-1).toggleCls('go-layout-hidden', me.hiddenCards.includes(me.cards.at(-1).className))
             } catch (e) {
                 console.error('detailCards', me.entityName, e);
                 return
@@ -90,6 +103,15 @@ class ModuleCards extends Container {
      * @protected
      */
     updateCard(card) {
+        // a hidden card loads once it is shown (setLayout())
+        if (card.layoutSkipped = !this.editingLayout && this.hiddenCards.includes(card.className)) {
+            // lets go of the record shown before it was hidden
+            try {
+                Promise.resolve(card.setEntity(null, null, null)).catch(() => {})
+            } catch (e) {}
+            return
+        }
+
         const {entity = null, entityId = null, record = null} = this.current || {},
               failed = e => {
                   console.error('detailCards', this.entityName, e);
@@ -101,6 +123,21 @@ class ModuleCards extends Container {
         } catch (e) {
             failed(e)
         }
+    }
+
+    /**
+     * @summary Hides the cards of the detail's layout, by className; a card shown again loads.
+     * @param {String[]} hidden keys the layout hides
+     * @param {Boolean} editing the layout is edited: hidden cards load too
+     */
+    setLayout(hidden, editing) {
+        this.hiddenCards   = hidden;
+        this.editingLayout = editing;
+
+        this.cards.forEach(card => {
+            card.toggleCls('go-layout-hidden', hidden.includes(card.className));
+            card.layoutSkipped && this.updateCard(card)
+        })
     }
 
     /**

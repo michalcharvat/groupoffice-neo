@@ -18,6 +18,7 @@ import {goUrl}         from '../pdf/PdfViewer.mjs';
 import {print}         from '../print.mjs';
 import relations       from '../Relations.mjs';
 import {t}             from '../Translate.mjs';
+import {getLayout, mayEditLayout, orderKeys} from '../ViewLayout.mjs';
 import CommentsPanel from './CommentsPanel.mjs';
 import CreateModifyPanel from './CreateModifyPanel.mjs';
 import FilesPanel    from './FilesPanel.mjs';
@@ -78,6 +79,10 @@ const CARDS = {
  * With nothing selected it shows a GO.component.EmptyState of `emptyIcon` and `emptyText`.
  * Below the custom fields card (else below the body) come the cards other modules register for entityName
  * (ModuleRegistry `detailCards`, GO.detail.ModuleCards).
+ * The layout set for everyone (GO.ViewLayout, keyed by className; ⋮ Customize layout for admins and managers of the
+ * module, GO.detail.LayoutWindow) hides and orders the items of the scroller by their `reference` (`layoutTitle` or
+ * `title` names them in the editor), other modules' cards by their className, and the cells of GO.detail.PropertyList
+ * setCells() by their `field` key. A hidden standard card does not load. Items without a reference keep their place.
  * References: toolbar, editButton, addLinkButton, linkBrowseButton, filesButton (with a files card), moreButton, empty, scroller, notFound,
  * moduleCards, and customFields, comments, files, links, history for the cards in `cards`.
  * @class GO.detail.Panel
@@ -186,6 +191,24 @@ class Panel extends Container {
     hostRecord = null
 
     /**
+     * The layout shown (GO.ViewLayout getLayout(className), or the draft of the layout editor)
+     * @member {Object} viewLayout={}
+     */
+    viewLayout = {}
+
+    /**
+     * True while the layout editor is open: hidden items show dimmed and load
+     * @member {Boolean} editingLayout=false
+     */
+    editingLayout = false
+
+    /**
+     * Keyed fields the detail has shown (GO.detail.PropertyList setCells()): key => label, for the layout editor
+     * @member {Map<String, String>} layoutFields
+     */
+    layoutFields = new Map()
+
+    /**
      * @summary Builds the toolbar, the scroller with the body and the cards, and the bottom items.
      * @param {Object} config
      */
@@ -201,6 +224,7 @@ class Panel extends Container {
             {module: ModuleCards, entityName: me.entityName, reference: 'moduleCards', flex: 'none'});
 
         me.addCls(['go-detail-no-record', 'go-detail-nothing-selected']);
+        me.viewLayout = getLayout(me.className);
 
         me.items = [{
             module   : Toolbar,
@@ -256,10 +280,10 @@ class Panel extends Container {
             flex     : 1,
             layout   : {ntype: 'vbox', align: 'stretch'},
             reference: 'scroller',
-            items    : [
+            items    : me.arrangeItems([
                 ...me.createBody().map(item => ({flex: 'none', ...item})),
                 ...cards
-            ]
+            ])
         }, ...me.createBottomItems()];
 
         const watched  = me.watch || (me.entityName ? [me.entityName] : []),
@@ -301,6 +325,7 @@ class Panel extends Container {
         }
 
         me.scrollToTop && me.getReference('scrollToTopButton').setScroller(me.getReference('scroller'));
+        me.applyViewLayout();
 
         if (me.loadMoreMenu !== Panel.prototype.loadMoreMenu) {
             more.beforeShowMenu = () => me.rebuildMoreMenu()
@@ -315,6 +340,107 @@ class Panel extends Container {
         this.removeStateListener?.();
         clearTimeout(this.loadMaskTimer);
         super.destroy(...args)
+    }
+
+    /**
+     * @summary Item configs of the scroller in the order of the layout, each with its `layoutKey`: the reference, or
+     * '#<index>' for an item without one (it keeps its place after the item before it).
+     * @param {Object[]} items
+     * @returns {Object[]}
+     * @protected
+     */
+    arrangeItems(items) {
+        const keyed = items.map((item, i) => ({layoutKey: item.reference || '#' + i, ...item}));
+
+        // the default order: a layout without an order (Reset) goes back to it
+        this.defaultLayoutKeys = keyed.map(item => item.layoutKey);
+
+        return orderKeys(keyed.map(item => item.layoutKey), this.viewLayout.order).map(key => keyed.find(item => item.layoutKey === key))
+    }
+
+    /**
+     * @summary Orders and hides the items of the scroller and the module cards by `viewLayout`.
+     * @protected
+     */
+    applyViewLayout() {
+        const me       = this,
+              scroller = me.getReference('scroller'),
+              hidden   = me.viewLayout.hidden || [];
+
+        orderKeys(me.defaultLayoutKeys, me.viewLayout.order).forEach((key, i) => {
+            const item = scroller.items.find(it => it.layoutKey === key);
+
+            if (item && scroller.items.indexOf(item) !== i) {
+                scroller.remove(item, false);
+                scroller.insert(i, item)
+            }
+        });
+
+        scroller.items.forEach(item => item.toggleCls?.('go-layout-hidden', hidden.includes(item.layoutKey)));
+        me.getReference('moduleCards')?.setLayout(hidden, me.editingLayout)
+    }
+
+    /**
+     * @summary Whether the layout hides an item (a reference, a module card's className or a field key) from view:
+     * hidden and not being edited.
+     * @param {String} key
+     * @param {String} [list='hidden'] 'hiddenFields' for a field
+     * @returns {Boolean}
+     */
+    isLayoutHidden(key, list = 'hidden') {
+        return !this.editingLayout && !!this.viewLayout[list]?.includes(key)
+    }
+
+    /**
+     * @summary Shows a layout (the editor's draft, or the stored one again) and the record in it.
+     * @param {Object} layout {order, hidden, hiddenFields}
+     */
+    previewLayout(layout) {
+        const me = this;
+
+        me.viewLayout = layout || {};
+        me.applyViewLayout();
+        me.record && me.showRecord(me.record)
+    }
+
+    /**
+     * @summary Starts or ends editing the layout: hidden items show dimmed (CSS `go-layout-editing`) and load.
+     * @param {Boolean} editing
+     */
+    setEditingLayout(editing) {
+        this.editingLayout = editing;
+        this.toggleCls('go-layout-editing', editing);
+        this.previewLayout(this.viewLayout)
+    }
+
+    /**
+     * @summary Opens the layout editor (⋮ Customize layout).
+     * @returns {Promise<void>}
+     */
+    async editLayout() {
+        const {default: LayoutWindow} = await import('./LayoutWindow.mjs');
+
+        this.isDestroyed || LayoutWindow.show(this)
+    }
+
+    /**
+     * @summary The ⋮ Customize layout item, for users who may change the layout (GO.ViewLayout mayEditLayout()).
+     * @returns {Object[]}
+     * @protected
+     */
+    createLayoutMenuItems() {
+        return mayEditLayout(this.className)
+            ? [{id: 'customizeLayout', text: t('Customize layout'), icon: 'dashboard_customize', handler: () => this.editLayout()}]
+            : []
+    }
+
+    /**
+     * @summary Remembers a keyed field the detail shows, for the layout editor.
+     * @param {String} key
+     * @param {String|Object} label text, or {html} (the key names it then)
+     */
+    registerLayoutField(key, label) {
+        this.layoutFields.set(key, typeof label === 'string' && label ? label : key)
     }
 
     /**
@@ -372,6 +498,7 @@ class Panel extends Container {
             ...me.getDownloadUrl === Panel.prototype.getDownloadUrl ? [] : [
                 {id: 'download', text: t('Download PDF'), icon: 'cloud_download', handler: () => me.onDownload()}
             ],
+            ...me.createLayoutMenuItems(),
             {separator: true},
             {id: 'delete', text: t('Delete'), icon: 'delete', handler: () => me.onDelete()}
         ]
@@ -416,7 +543,11 @@ class Panel extends Container {
         more.menuList.hidden = false;
 
         try {
-            items = await me.loadMoreMenu(record, me.createMoreMenu())
+            items = await me.loadMoreMenu(record, me.createMoreMenu());
+
+            // a menu of the host's own items (ContactDetail menuItems) gets Customize layout too
+            const layoutItems = items && !items.some(item => item.id === 'customizeLayout') ? me.createLayoutMenuItems() : [];
+            layoutItems.length && (items = [...items, {separator: true}, ...layoutItems])
         } catch (e) {
             !stale() && notifyError(me, e);
             items = null
@@ -654,6 +785,13 @@ class Panel extends Container {
 
             const card = me.getReference(name);
 
+            // a card the layout hides does not load and lets go of its record (its own push reloads would follow it);
+            // files does load: the toolbar's folder button follows its access
+            if (name !== 'files' && me.isLayoutHidden(name)) {
+                card.current && card.setEntity(null, null, null);
+                return
+            }
+
             if (name === 'customFields' || card instanceof CreateModifyPanel) {
                 // also for the same record: this follows a reload (e.g. after editing)
                 name === 'customFields' && (card.editable = !!record && me.canEdit(record));
@@ -677,7 +815,8 @@ class Panel extends Container {
             }
         });
 
-        me.getReference('moduleCards')?.setEntity(entity, id, record);
+        // a hidden group clears its cards like the standard cards above: they don't keep loading the old record
+        me.getReference('moduleCards')?.setEntity(...me.isLayoutHidden('moduleCards') ? [null, null, null] : [entity, id, record]);
 
         me.renderRecord(record)
     }

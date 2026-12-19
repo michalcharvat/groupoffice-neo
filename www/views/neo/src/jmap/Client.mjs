@@ -1137,7 +1137,7 @@ class Client {
     }
 
     /**
-     * @summary Takes a new session: its user, neo component state and installed modules (core/Webclient/getState), then fires login.
+     * @summary Takes a new session: its user, neo component state, installed modules and view layouts (core/Webclient/getState), then fires login.
      * @param {Object} session
      * @returns {Promise<void>}
      */
@@ -1153,7 +1153,8 @@ class Client {
         // the same user again (another tab): keep the old copy until the new one is read
         if (previousUserId === session.userId) {
             session.neoState         = this.session.neoState;
-            session.installedModules = this.session.installedModules
+            session.installedModules = this.session.installedModules;
+            session.viewLayouts      = this.session.viewLayouts
         }
         this.session = session;
         // another tab of the same user keeps the data of this one: keep its states, or the first push would
@@ -1173,6 +1174,8 @@ class Client {
 
         session.neoState         = webclientState.state ?? {};
         session.installedModules = webclientState.installedModules ?? session.installedModules ?? [];
+        // layouts of views for everyone (src/ViewLayout.mjs)
+        session.viewLayouts      = webclientState.viewLayouts ?? session.viewLayouts ?? {};
         this.setUser(user);
 
         // another tab of this browser logged in as someone else (shared worker)
