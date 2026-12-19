@@ -119,8 +119,6 @@ class Main extends ModulePanel {
 
         store.on('load', me.onDomainsLoad, me);
 
-        // GOUI createCenter(): back to the list on a phone
-        detail.getReference('toolbar').insert(0, me.showCenterButton());
         detail.on('change', () => store.load({keepCount: true}).catch(() => {}));
         detail.on('deleted', () => {
             me.activatePanel('center');

@@ -155,9 +155,6 @@ class Main extends ModulePanel {
         grid.view.selectionModel.on('selectionChange', () => me.onSelectionChange());
         grid.on('rowDoubleClick', ({record}) => record && me.edit(record.id));
         grid.store.on('load', () => me.onSelectionChange());
-        // phone: back from the device to the list
-        me.getReference('detail').getReference('toolbar').insert(0, me.showCenterButton());
-
         me.load()
     }
 

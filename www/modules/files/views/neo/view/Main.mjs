@@ -331,7 +331,6 @@ class Main extends ModulePanel {
         store.on('load', me.onFolderLoad, me);
         store.on('loadError', ({error}) => me.showError(error));
 
-        detail.getReference('toolbar').insert(0, me.showCenterButton());
         detail.on('action', event => me.onDetailAction(event));
         // the detail's ⋮ is the item menu of its row
         detail.menuItems = (record, target) => me.itemMenuItems([record], target);
