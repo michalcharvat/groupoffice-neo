@@ -68,7 +68,7 @@ test('addressbook contact menu: star, add to and remove from a group, move to an
 	await until(async () => (await contact(ids.p)).starred === true, 'Paul starred');
 	await until(async () => (await ab.gridRecords()).find(r => r.firstName === 'Paul')?.starred === true, 'the grid has the star');
 	await (await ab.gridRow('Paul ' + prefix)).click({button: 'right'});
-	await expect(ab.menuItem('Unstar')).toBeVisible();
+	await expect(ab.menuItem('Unstar')).toBeVisible({timeout: 15000});
 	await ab.menuItem('Unstar').click();
 	await until(async () => (await contact(ids.p)).starred === false, 'Paul unstarred');
 
@@ -209,6 +209,8 @@ test('addressbook grid: drag contacts onto a book (move) and a group (add); Send
 	await expect(ab.treeRow(prefix + ' G')).toBeVisible();
 	await drag(await ab.gridRow('Gina ' + prefix), ab.treeRow(prefix + ' G'));
 	await until(async () => (await getContacts(page, [ids.g])).byId[ids.g].groups.map(String).includes(groupId), 'Gina in the group');
+	// the grid reloads after the drop: select once it has, or the reload lands between the clicks
+	await until(async () => (await ab.gridRecords()).find(r => r.firstName === 'Gina')?.groups?.length === 1, 'the grid has the group');
 
 	// row 44: two selected, the contact menu's Send e-mail: the composer to both
 	await (await ab.gridRow('Mira ' + prefix)).click();

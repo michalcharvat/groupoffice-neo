@@ -995,6 +995,14 @@ class Main extends ModulePanel {
         }))
     }
 
+    /**
+     * @summary Reloads the contacts grid after a Contact/set made here: without an origin the grid would wait for the
+     * push, seconds later on a busy server (ExtJS go.Db updates its stores at once).
+     */
+    reloadContacts() {
+        this.isDestroyed || this.getReference('grid').store.load({keepCount: true}).catch(() => {})
+    }
+
     async setStarred(records, starred) {
         if (!records.length) {
             return
@@ -1002,6 +1010,7 @@ class Main extends ModulePanel {
 
         try {
             await client.set('Contact', {update: Object.fromEntries(records.map(r => [r.id, {starred}]))});
+            this.reloadContacts()
         } catch (e) {
             this.showError(e)
         }
@@ -1088,7 +1097,8 @@ class Main extends ModulePanel {
         }
 
         try {
-            await client.set('Contact', {update})
+            await client.set('Contact', {update});
+            me.reloadContacts()
         } catch (e) {
             me.showError(e)
         }
@@ -1114,7 +1124,8 @@ class Main extends ModulePanel {
         }
 
         try {
-            await client.set('Contact', {update: Object.fromEntries(moving.map(r => [r.id, {addressBookId, groups: []}]))})
+            await client.set('Contact', {update: Object.fromEntries(moving.map(r => [r.id, {addressBookId, groups: []}]))});
+            me.reloadContacts()
         } catch (e) {
             me.showError(e)
         }
@@ -1134,7 +1145,8 @@ class Main extends ModulePanel {
         }
 
         try {
-            await client.set('Contact', {update})
+            await client.set('Contact', {update});
+            this.reloadContacts()
         } catch (e) {
             this.showError(e)
         }
@@ -1164,8 +1176,8 @@ class Main extends ModulePanel {
 
             if (Object.keys(update).length) {
                 await client.set('Contact', {update});
-                // an own change patches the records, it does not requery: shown group, they leave its list (ExtJS store.remove())
-                this.isDestroyed || String(this.groupFilter?.id) !== groupId || this.getReference('grid').store.load({keepCount: true}).catch(() => {})
+                // shown group: they leave its list (ExtJS store.remove())
+                this.reloadContacts()
             }
 
             return true
