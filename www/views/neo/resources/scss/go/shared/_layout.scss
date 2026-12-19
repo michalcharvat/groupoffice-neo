@@ -127,6 +127,12 @@
         padding: 1.6rem;
     }
 
+    // an error line (go-form-error) directly in a GO.Window body, below a tree or list: in line with the form's
+    // fields; empty it takes no room
+    .go-dialog-body > .go-form-error:not(:empty) {
+        padding: 0 1.6rem;
+    }
+
     .go-hidden {
         display: none !important;
     }

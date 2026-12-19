@@ -1,0 +1,38 @@
+// GO.legacy.summary.StartPage (classic portal): the toolbar, then two columns of portlets, one column when the
+// page is narrow (also a narrow workspace panel: the page's own width counts)
+.neo-theme-go .go-start-page {
+    background-color: var(--bg-low);
+    container-type  : inline-size;
+
+    .go-start-page-tbar {
+        background-color: var(--bg-low);
+        border-bottom   : 1px solid var(--fg-line);
+        padding         : .8rem 1.6rem;
+    }
+
+    .go-start-columns {
+        align-content        : start;
+        align-items          : start;
+        box-sizing           : border-box;
+        display              : grid;
+        gap                  : 1.6rem;
+        grid-template-columns: 1fr 1fr;
+        // rows as tall as their column: auto rows would share the page's height, so in one column the second
+        // column overlapped the end of the first
+        grid-auto-rows       : max-content;
+        overflow-y           : auto;
+        padding              : 1.6rem;
+    }
+
+    .go-start-column {
+        gap       : 1.6rem;
+        min-height: 4rem;
+        min-width : 0;
+    }
+}
+
+@container (max-width: 800px) {
+    .neo-theme-go .go-start-page .go-start-columns {
+        grid-template-columns: 1fr;
+    }
+}

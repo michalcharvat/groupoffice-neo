@@ -1,3 +1,4 @@
+import EmptyState    from '../../../../../views/neo/src/component/EmptyState.mjs';
 import TabContainer  from '../../../../../views/neo/node_modules/neo.mjs/src/tab/Container.mjs';
 import client        from '../../../../../views/neo/src/jmap/Client.mjs';
 import {notifyError} from '../../../../../views/neo/src/Notify.mjs';
@@ -59,9 +60,9 @@ class RssPortlet extends TabContainer {
                 header: {text: feed.title || feed.url},
                 feed
             })) : [{
-                ntype : 'component',
+                module: EmptyState,
                 header: {text: t('News')},
-                cls   : ['go-rss-portlet-empty'],
+                icon  : 'rss_feed',
                 text  : t('No RSS feeds have been added.<br />Click the settings button in the top right corner of this window to add feeds.').replace(/<br\s*\/?>/g, ' ')
             }]);
 

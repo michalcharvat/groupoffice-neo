@@ -2,6 +2,7 @@ import GridPanel   from '../../../../../views/neo/src/grid/GridPanel.mjs';
 import {escapeHtml, formatUserDateTime, smartDateTime} from '../../../../../views/neo/src/Format.mjs';
 import {translator} from '../../../../../views/neo/src/Translate.mjs';
 import FolderStore from '../data/FolderStore.mjs';
+import {iconNameHtml} from './FilesGrid.mjs';
 import {decodeEntities, fileIcon} from '../util.mjs';
 
 const t = translator('legacy', 'files');
@@ -29,7 +30,7 @@ class TrashGrid extends GridPanel {
             text     : t('Name'),
             width    : 280,
             hideable : false,
-            renderer : ({record}) => `<i class="go-icon go-files-icon">${record.entity === 'd' ? 'folder' : fileIcon({extension: String(record.name).split('.').pop()})}</i><span class="go-files-name">${escapeHtml(decodeEntities(record.name))}</span>`
+            renderer : ({record}) => iconNameHtml(record.entity === 'd' ? 'folder' : fileIcon({extension: String(record.name).split('.').pop()}), record.name)
         }, {
             dataField: 'fullPath',
             text     : t('Location'),

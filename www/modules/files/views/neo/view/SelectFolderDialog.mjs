@@ -82,7 +82,6 @@ class SelectFolderDialog extends Window {
         }, {
             module   : FormContainer,
             reference: 'form',
-            cls      : ['go-files-select-name'],
             flex     : 'none',
             hidden   : !withName,
             keys     : {Enter: () => me.onOk()},
