@@ -44,9 +44,10 @@ test('phone 390: settings Save/Cancel keep their padding, no toolbar overflows (
 	// no visible toolbar of a module view is wider than its box: the address book's grid toolbar, once it shows
 	await page.goto('/#addressbook');
 	await expect(page.locator('.neo-toolbar.go-bg-mid').first()).toBeVisible({timeout: 20000});
-	const overflowing = await page.evaluate(() => [...document.querySelectorAll('.neo-toolbar')]
-		.filter(el => el.offsetParent && el.scrollWidth > el.clientWidth + 1).map(el => el.className));
-	expect(overflowing, 'overflowing toolbars').toEqual([]);
+	// polled: the grid's column header shows for a frame before the phone list hides it
+	await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.neo-toolbar')]
+		.filter(el => el.offsetParent && el.scrollWidth > el.clientWidth + 1).map(el => el.className)),
+		{message: 'overflowing toolbars'}).toEqual([]);
 
 	const app = await neuralLink.connectToApp('go');
 
