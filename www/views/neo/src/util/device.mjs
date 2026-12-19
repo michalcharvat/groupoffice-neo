@@ -51,7 +51,9 @@ export function watchPhone(component, fn) {
           },
           onResize = ({rect}) => rect?.width && report(rect.width),
           bind     = async mounted => {
-              const found = mounted && component.up({ntype: 'viewport'});
+              // a floating dialog hangs off document.body: the viewport of its window
+              const found = mounted && (component.up({ntype: 'viewport'}) ||
+                  Neo.manager.Component.find({ntype: 'viewport', windowId: component.windowId}, null, true));
 
               if (!found || found === viewport) return;
 
