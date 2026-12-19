@@ -293,3 +293,73 @@ test('calendar: the Exceptions button of a series lists its exceptions and undoe
 	expect((await stored()).recurrenceOverrides['2027-02-03T10:00:00']).toBeTruthy();
 	await until(async () => (await records(app, gridId)).length === 1, 'one exception left in the list')
 });
+
+// a reload of the events (push, own change) while the period loads keeps the other providers of that load
+test('calendar: a reload while the period loads keeps the holidays of that load', async ({neuralLink, page}) => {
+	// several API calls around a month with holidays: slow on a busy server
+	test.setTimeout(90_000);
+	await login(page);
+
+	const calendarId = await writableCalendar(page);
+	test.skip(!calendarId, 'the test user needs a shown calendar to write in');
+
+	const {userId} = await (await page.request.get('/api/jmap.php')).json(),
+		  [[, {list: [user]}]] = await jmap(page, [['User/get', {ids: [userId], properties: ['holidayset', 'calendarPreferences']}, 'g']]),
+		  restore = {holidayset: user.holidayset, calendarPreferences: {holidaysAreVisible: user.calendarPreferences?.holidaysAreVisible ?? null}},
+		  title = prefix + ' christmas',
+		  shown = text => page.locator('.go-cal [data-uid]', {hasText: text}).first();
+
+	// British holidays (Christmas Day on 2027-12-25), hidden at first
+	await jmap(page, [['User/set', {update: {[userId]: {holidayset: 'en_gb', calendarPreferences: {holidaysAreVisible: false}}}}, 's']]);
+
+	try {
+		await createEvent(page, {calendarId, title, start: '2027-12-15T10:00:00'});
+
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar/month/2027-12-01');
+
+		await app.callMethod(viewId, 'initialLoad.then');
+		await expect(shown(title)).toBeVisible();
+
+		// "Holidays" checked loads the period again (goto()); a reload of the events starts while it loads
+		await Promise.all([app.callMethod(viewId, 'setProviderEnabled', ['holiday', true]), app.callMethod(viewId, 'adapter.reload', [['event']])]);
+
+		const holidays = await until(async () => {
+			const {'adapter.providers.holiday.list': list} = await app.getComponent(viewId, ['adapter.providers.holiday.list']);
+			return list?.some(h => h.start === '2027-12-25') && list
+		}, 'the holidays of December loaded');
+		await expect(shown(holidays.find(h => h.start === '2027-12-25').title)).toBeVisible();
+		await expect(shown(title)).toBeVisible()
+	} finally {
+		await jmap(page, [['User/set', {update: {[userId]: restore}}, 's']])
+	}
+});
+
+// the selection follows the event to its new item after a reload: Delete still deletes it
+test('calendar: the selected event stays selected after a reload, Delete removes it', async ({neuralLink, page}) => {
+	await login(page);
+
+	const calendarId = await writableCalendar(page);
+	test.skip(!calendarId, 'the test user needs a shown calendar to write in');
+
+	const title = prefix + ' selected';
+	await createEvent(page, {calendarId, title, start: '2027-02-03T10:00:00'});
+
+	const app    = await neuralLink.connectToApp('go'),
+		  viewId = await openModule(app, 'calendar/week/2027-02-01');
+
+	await app.callMethod(viewId, 'initialLoad.then');
+	const item = page.locator('.go-cal [data-uid]', {hasText: title}).first(),
+		  uid  = await item.getAttribute('data-uid');
+
+	await item.click();
+	await expect(item).toHaveClass(/\bselected\b/);
+
+	await app.callMethod(viewId, 'adapter.reload', [['event']]);
+	await until(async () => await item.getAttribute('data-uid') !== uid, 'the reload drew a new item');
+	await expect(item).toHaveClass(/\bselected\b/);
+
+	await page.keyboard.press('Delete');
+	await yes(page, app);
+	await until(async () => !(await eventsTitled(page, title)).length, 'the event deleted')
+});

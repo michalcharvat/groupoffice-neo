@@ -175,6 +175,8 @@ class CalendarView extends Component {
      * @param {CalendarItem} item
      */
     registerItem(item) {
+        // a reload makes new items: the selection follows the event (its key) to the new one, so Delete still finds it
+        item.key && item.key === this.selectedKey && (this.selectedUid = item.uid);
         this.itemsByUid.set(item.uid, item)
     }
 
