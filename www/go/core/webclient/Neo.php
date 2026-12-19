@@ -455,7 +455,7 @@ class Neo {
 <html lang="<?= htmlspecialchars($iso) ?>"<?= $theme['compact'] ? ' class="compact"' : '' ?>>
 <head>
 	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 	<title><?= htmlspecialchars(GO::config()->title) ?></title>
 	<base href="<?= $neo ?>apps/go/">
 	<link rel="icon" href="<?= $root ?>favicon.ico">

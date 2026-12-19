@@ -10,6 +10,8 @@
         background-color       : rgba(0, 0, 0, .68);
         color                  : #fff;
         inset                  : 0;
+        // full screen: its logo and tiles clear the phone's status bar, notch and home indicator
+        padding                : go.safe(top) go.safe(right) go.safe(bottom) go.safe(left);
         position               : fixed;
         // covers everything like the 6.8 start menu: dialogs (1000), their menus (1100) and
         // the HtmlEditor popups (1200); below uploads (9000) and tooltips

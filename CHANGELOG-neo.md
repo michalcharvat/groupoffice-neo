@@ -1,3 +1,4 @@
+- Core: in the new web client on phones with rounded corners, a notch or a home indicator (iPhone), the buttons at the bottom of full-screen dialogs (Save, Cancel, System settings) and the header stay clear of them; they could sit under the home indicator or the status bar
 - Core: in the new web client the login window's Next, Send and Save buttons are as wide as elsewhere (on phones they had shrunk to their text), and on a phone the login window is centred on the screen instead of sitting at the top
 - Email: in the new web client a message from an unknown sender shows the default avatar again; its image failed to load
 - Core: in the new web client every list and tree shows an item you just added, changed or deleted at once, also when the connection for live updates is down; it could keep a deleted item or miss a new one for a minute or more

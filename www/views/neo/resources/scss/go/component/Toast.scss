@@ -5,7 +5,15 @@
     .neo-toast-bottom-start,
     .neo-toast-bottom-center,
     .neo-toast-bottom-end {
-        top: auto;
+        margin-bottom: go.safe(bottom);
+        top          : auto;
+    }
+
+    // clear of the phone's status bar and home indicator (neo positions the stack with an inline offset)
+    .neo-toast-top-start,
+    .neo-toast-top-center,
+    .neo-toast-top-end {
+        margin-top: go.safe(top);
     }
 
     // above the app launcher (AppLauncher.scss, 1300): a toast must not expire hidden behind it
