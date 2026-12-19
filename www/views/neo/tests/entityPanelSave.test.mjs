@@ -53,6 +53,23 @@ describe('GO.form.EntityPanel submit()', () => {
         assert.equal(result.id, '5')
     });
 
+    it('the saved entity goes through beforeload before the fields take it (Apply)', async () => {
+        (await nameField()).value = 'new';
+        stored = {id: '5', name: 'new', notes: 'from the server'};
+
+        const loads = [];
+        panel.on('beforeload', ({data}) => {
+            loads.push(data.notes);
+            data.notes = 'prepared'
+        });
+
+        await panel.submit();
+
+        assert.deepEqual(loads, ['from the server']);
+        assert.equal((await panel.getField('notes')).value, 'prepared');
+        assert.equal(panel.originalValues.notes, 'prepared', 'the unmodified state is the prepared one')
+    });
+
     it('a beforesave listener that sets cancel stops the save', async () => {
         (await nameField()).value = 'new';
         panel.on('beforesave', event => event.cancel = true);

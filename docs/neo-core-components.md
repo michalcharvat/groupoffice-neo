@@ -193,6 +193,7 @@ still inside the field: the first Tab lands there).
 | Real-time channel (sf/rtm `views/extjs3/Module.js`, Pusher protocol over Sockudo) | GO.neo (`src/Rtm.mjs`, one per App worker, `rtm.start()` from every main view): own minimal Pusher client (no pusher-js; its browser build needs `window`), only while `go:sf:rtm` is available and its settings have `appKey` + `host`; URL as pusher-js (`wss` when `forceTls` or the page is https), signs `private-user.<id>` through `go/modules/sf/rtm/auth.php` with the session CSRF token, answers `pusher:ping`, pings after the activity timeout and drops the socket without pong; reconnects with `retryDelays` (none on close codes 4001-4099; 4000 retries over wss; also when auth.php fails), messages only while the session is still that user's, stops on logout, starts again on `userChanged`. Messages `[package, module, method, args]` go to the registry key `rtm: {method: args => …}` of a module the user has access to (`rtm.dispatch()`); `module` is the module's folder, so a module registered under another name sets the registry key `module: '<folder>'` (amd/tasks registers as `amdtasks` with `module: 'tasks'`; `folderOf()` in `ModuleRegistry.mjs`, which also orders it by its folder's entry point and keeps it out of the classic apps). sf/rtm's own messages are built in (`rtm.builtIns`): `sendEntityChange [entityName, data]` fires `rtm.on('entityChange', ({entityName, data}) => …)` (no client entity cache like `go.Db`: a module view merges the pushed record itself, and removes its listener on destroy; these entities send no JMAP `stateChange`), `download {path|url}` saves a JMAP download path or a same-origin http(s) `url` with the download addon and opens another origin in a new tab with `noopener` (no user gesture: a popup blocker may stop it, as in classic), other schemes are refused (`rtm.downloadUrl()`); a built-in only takes its own methods, others still go to a registered `sf/rtm` `rtm` key; both run once per App worker, in its first window (classic: every tab). Not ported: the pong → `go.ActivityWatcher.activity()` keepalive. Tests `tests/rtm.test.mjs`, Dev demo `#dev/core/Rtm` |
 | Upload (`client.upload()`, ExtJS `go.Uploader`) | GO.neo (`jmap/Uploader.mjs`: XHR with progress, queue of `maxConcurrentUpload`, `maxSizeUpload` check, abort; `component/UploadPanel.mjs` shows the uploads of a window bottom right; used by `UploadButton` `autoUpload`, `BlobField`, `AttachmentsField` (`blobToItem(blob)`: the item of an uploaded file, a subclass keeps more of the blob; calendar event links map), `ImageField`, `MarkdownField`, `FilesPanel`, imports; folder upload (ExtJS `go.util.openFileDialog({directory: true})`, `DnDFileUpload.js`): `UploadButton` `directory: true` (folder chooser, `webkitRelativePath`) and folders dropped through `enableDragDrop(…, {files: true})` (main thread `src/main/droppedFiles.mjs` reads them recursively, each dropped File gets `subfolder`); the blob then carries `subfolder` (array of folder names, `subfolderOf(file)`), what `processUploadQueue` reads from `[{id, name, subfolder}]`; an icon-only `UploadButton` (`buttonText: ''`, `tooltip`) is named by its tooltip; `UploadButton` is a focusable `role=button` label (tabindex 0, -1 when disabled) whose Enter and Space click the input through `WS/FileChooser` `open`, and the input is emptied after each choice (an input that keeps its files fires no `change` for the same file again) by `WS/FileChooser` on the main thread: a `change` listener on the document clears every `.go-upload-input` once `Neo.main.DomEvents` on the body has posted its files (postMessage copies them at once), so there is no round trip that a quick second choice or a replacement input under the same id could race; the addon is loaded on mount, and when it loads it empties the upload inputs that already hold files (chosen before it was there); the Space registration (`registerPreventDefaultKeys`) is dropped on unmount in the window it was made in; an upload belongs to the account that started it: a queued one is dropped when the session's `userId` changed by its turn, running ones are aborted on the client's `userChanged` and `logout`, `uploadMany()` returns no blobs when the account changed before the whole batch settled (AbortError, tests `tests/editorUploaderRaces.test.mjs`, which pass only in the full `mocha tests/` run, after `htmlEditorChat.test.mjs` loaded the addon; an `Uploader` other than the default one calls `destroy()` to drop its client listeners); demo `#dev/core/Upload`, tests `tests/folderUpload.test.mjs`) |
 | Kanban board (GOUI has none; ExtJS business/kanban) | GO.neo (`GO.board.Board`, see "GO.board.Board" below; first user: tasks board view) |
+| Gantt chart (GOUI and ExtJS have none) | GO.neo (`GO.gantt.Gantt`, see "GO.gantt.Gantt" below; demo `#dev/core/Gantt`; first user: sf/projects plan view) |
 | Resource scheduler / timeline (vis-timeline in amd/crew) | GO.neo (`GO.scheduler.Scheduler`, see "GO.scheduler.Scheduler" below; first user: crew planning) |
 | PDF / image preview (ExtJS amd/libs `PdfViewPanel`; GOUI has none) | GO.neo (`GO.pdf.PdfViewer`, see "GO.pdf.PdfViewer" below; demo `#dev/core/PdfViewer`; users: crew certificate verification, later dms and invoices) |
 | PDF page export: range, thumbnails, print, download, save, e-mail (ExtJS amd/libs `PdfPageExportDialog`; GOUI has none) | GO.neo (`GO.pdf.PdfPageExportDialog`, see "GO.pdf.PdfPageExportDialog" below; demo `#dev/core/PdfViewer`; users: dms document detail, later invoices) |
@@ -1029,6 +1030,98 @@ strings that become HTML: a renderer's return value, vdom `html`, a template str
 
 Not built yet: drag and resize writing a JMAP patch (with the first user that edits on the scheduler). Dev demo:
 `#dev/core/Scheduler` (bands, zoom buttons, slot click, growing range).
+
+## GO.gantt.Gantt (2026-12-18)
+
+`src/gantt/Gantt.mjs`, a layer over neo 14.2 `Neo.gantt.Container` (`node_modules/neo.mjs/src/gantt/`; examples
+`examples/gantt/*`), with `src/gantt/DragZone.mjs` and `src/gantt/Column.mjs`. Generic like `GO.scheduler.Scheduler`:
+the caller maps its records to tasks and links. **No neo.mjs patch**: every gap is closed in these subclasses. Demo
+`#dev/core/Gantt` (SfProjectTask-shaped records, a finish-to-start stand-in scheduler, a "server" that saves after
+600 ms or refuses). First user: sf/projects plan view.
+
+| Config | What |
+|---|---|
+| `tasks` | a `GO.data.JmapStore` (not loaded by the gantt; reprojected on `load`, `loadMore`, `recordChange`) or an array |
+| `taskFields` | `{id, parentId, sortOrder, name, start, finish, percentDone, isMilestone, manual}`: a field name or `record => value`; defaults are those names. `start`/`finish` are instants, `finish` the exclusive end. A record without a valid start is left out with its descendants; a missing parent makes a root task; a `parentId` cycle is left out |
+| `dependencies` | `record => [{fromId, toId, type, lag}]` (`type` FS/SS/FF/SF, else FS; `lag` in minutes); links whose ends are not rows are dropped, one per pair |
+| `taskColumns` | neo task columns; the first `type: 'tree'`. `column` and `tree` escape (GO.grid.Column, GO.grid.TreeColumn) |
+| `scheduler` | `{preview(records, change) => {id: {start, finish}}, analyse(records) => {critical, deadlineMissed}}` (Sets or arrays of ids). `preview()` runs on each new snapped position **while dragging** and on the drop (`change` = `{id, start, finish}`); the returned tasks are drawn there. `analyse()` runs on each projection. Either may be absent |
+| `nonWorking` | `{days: [0, 6], dates: ['2027-01-01']}` (Sunday 0, dates in the axis zone): the shading; null: neo's weekend |
+| `canEditTask(record)` | false: no drag cursor, resize handles or link terminal on the bar, no pointer drag, keyboard or code move, no link from or to it |
+| `readOnly` | all of that for every task; `taskOpen` and `taskSelect` still fire. Off again restores the caller's `barDraggable` / `resizableBars` |
+| `showCritical`, `deadlines(record)`, `projectDeadline` | red critical bars; a task's deadline tick in its row; a dashed project deadline line in every row. A missed deadline (`analyse().deadlineMissed`) underlines the bar |
+| `zoom` | `day` (day ticks, hour snap), `week` (week ticks, day snap), `month` (month ticks, day snap); `Gantt.zoomPresets` |
+| `timeAxis` | without `start`+`end` the axis grows to the tasks (a week before, two after) and to at least 2560 px at the current zoom, never shrinking (a push does not move the view); with both the range is the caller's. A `GO.scheduler.TimeAxis` in `timeZone` (or the user's) |
+
+Events: `taskMove {record, start, finish, proposal}`, `taskResize {record, start, finish, edge, proposal}`, `linkCreate {fromId, toId, from,
+to}`, `linkRemove {fromId, toId, from, to, type, lag}` (Delete on a selected link), `taskOpen {record}` (double click,
+Enter), `taskSelect {record|null}` (row selection). `record`/`from`/`to` are source records, ids the mapped
+`taskFields.id`. A title-only edit fires nothing. **The gantt never writes its source**: the caller sends JMAP, the push changes the source, and that ends the
+preview. A request that fails without changing the source: call `gantt.clearPreview(proposal)` with the event's
+`proposal`; it clears only while the preview still shows that proposal, so a refused earlier save leaves the preview of
+a later drag or a later pending save. `clearPreview()` without an id clears whatever is drawn.
+
+Task keys: neo's stores key a row by `Gantt.taskKey(sourceId)`: the id as a string, `'root'` (neo's synthetic tree root)
+and ids starting with `~` escaped with a leading `~` (`Gantt.taskIdOf()` reverses it). `getSourceRecord()`,
+`selectRow()` and `drawnSpans` take keys; events carry source records and mapped ids. Link ids are
+`JSON.stringify([fromKey, toKey])`, so no two pairs share one.
+
+Gestures belong to their source: `sourceGeneration` grows when `tasks` is replaced or its store fires `load` (another
+plan may reuse task ids), which cancels a drag, resize or link gesture in progress and a link endpoint armed with the
+L key, and a drop whose gesture started before proposes nothing. A drag's own cleanup calls `clearDragPreview()`, which
+leaves a preview that shows a proposal sent meanwhile (a keyboard move). `readOnly` cancels the gesture before neo's drag zone goes (its teardown skips the GO drag end,
+which clears the preview). neo's gantt drag zone awaits the main thread before it has a snapshot and ignores a release
+meanwhile: `GO.gantt.DragZone` remembers that release (or Escape) and ends the gesture with its proxy once the start is
+back, without a preview; a start that settles after a newer gesture began leaves that gesture alone, and one whose
+zone was destroyed meanwhile only removes its proxy and the chart's `neo-is-dragging`. neo's structural writers (`addTask`, `deleteTask`, `indentTask`, `outdentTask`,
+`convertTaskToMilestone`) return `{status: 'refused', reason: 'projection'}` and `canIndentTask()` etc. false.
+
+How it sits on neo (the spike, 2026-12-18; line numbers neo 14.2.0, `N` = `node_modules/neo.mjs`):
+
+- Every date edit (drag, resize, keyboard ArrowLeft/Right, code) goes `moveTask` → `isServiceTask` → `consultScheduleService`
+  (`N/src/gantt/Container.mjs` 1320, 1251, 963) when `schedule` has `moveTask`. The wrapper sets `schedule = {moveTask,
+  linkTasks}` and overrides `consultScheduleService()`: the edit-lock check, the hold, the event, `{status: 'pending'}`.
+  `commitTimelineEdit()` then returns false and nothing is written. A resize proposal carries only the changed date key.
+- Drawn links (drag terminal or the L key) reach `schedule.linkTasks(edge)` → `proposeLink()` → `linkCreate`. neo draws
+  FS/0 only; the pointer checks `DependencyStore.getFinishToStartRefusal` (self, duplicate, cycle) but the L key does not,
+  so `proposeLink()` runs it for both. Type and lag are the caller's dialog. `dependencyCreation` is the wrapper's
+  function (both ends editable). Without `schedule.unlinkTasks` neo's Delete on a selected link removes it from the
+  store, and a later projection with the same links would not bring it back: `proposeUnlink()` fires `linkRemove` instead.
+- **Live preview**: neo computes no successors during a drag. The hook is `chart.drawnSpans` (Map task key →
+  `[startMs, endMs]`, read by the gantt Column's `getDrawnSpan()` and the DependencyLayer); mutate it, never replace it,
+  and repaint as `CascadeMotion.paint()` does (`dependencyLayer.project()` + `view.onStoreRowsChange({fields, keys})`).
+  `GO.gantt.DragZone.dragMove()` passes neo's snapped `pendingDrop` to `previewDrag()`; the same span runs
+  `preview()` once. The drop keeps the drawn spans ("pending" alone would put the bar back) until `syncTasks()`
+  or `clearPreview()`.
+- Escape: neo's `onDragCancel` → `dragEnd({cancelled: true})`, no edit; the GO zone clears the preview.
+- Per-task lock: `getBarDragContext()` (null refuses move, resize and link drags), `consultScheduleService()` (keyboard,
+  code), `canLinkTasks()` via `dependencyCreation`, `GO.gantt.Column.buildBarVdom()` drops `neo-draggable`, the handles
+  and the terminal.
+- Double click / Enter: `openEventEditor()` fires `taskOpen` and returns null; `editable` stays true (neo checks it before).
+- Off: `taskContextMenu` (neo's add/delete/indent write the store), `cellEditing`, `headerMenu`, `addColumnControl`,
+  `barTooltip`, and `animateCascade` (forced: its `CascadeMotion.end()`, also run on zoom, clears all of `drawnSpans`). `useWorkingTime` stays off (it rewrites every task); the caller's scheduler owns working time.
+- Projection: neo's `TaskStore` (a TreeStore) gets the rows in tree order on the first load, later record by record:
+  `insertNode(row, {parentId, afterId|index: 0})` and `moveNode({nodeOrKey, targetParentId, options})` placed after the
+  previous wanted sibling, then `remove` (deepest first; inserts and moves go first, so a child leaving a removed parent
+  keeps its row), then one `updateRows()` of changed values. Every projection re-renders the mounted rows (a lock,
+  deadline or critical change has no row value). Rows keep their expansion and the view its scroll
+  (browser-checked). The wanted children of each parent are read once per projection and kept in step with the moves
+  (a push on a plan of thousands of roots stays linear). `insertNode()` costs about a pass over the store each, so more
+  than `Gantt.maxRowInserts` (20) new rows next to kept ones replace the rows at once (expansion reset). New TaskStore nodes default to `collapsed: true`: rows set false. The store keeps `isLeaf`.
+  Links are rebuilt only when their signature changed.
+- Markers live in the row track (`GO.gantt.Column.cellRenderer()`, `getRowMarkers()`): neo's bars clip their content
+  (`overflow: hidden`). Critical and missed-deadline classes come from the wrapper's `barRenderer`.
+
+Theme: `resources/scss/go/gantt/Container.scss` maps `--neo-gantt-*` to GO tokens (links `--fg-secondary-text`, summaries
+`--fg-text` mix, milestones `--hue-orange`); `--neo-timeline-*` come from `go/timeline/Column.scss`. Critical, late and
+deadline styles: `src/apps/go/gantt/Gantt.scss`; the marker box: `src/apps/go/gantt/Column.scss`. Dark mode checked.
+
+Tests: `tests/gantt.test.mjs` (projection, links, in-place updates, insert/move/remove, lock, readOnly, events, drag
+preview and cancel, analysis, markers, refused structural writers, proposal ids, gestures across a source load, read-only
+and a late start, reserved and ambiguous ids). Browser (demo, 2026-12-18): drag preview moves the successors before the drop,
+the "server" save replaces it, a refusal puts the bars back, Escape fires nothing, a locked bar does not move, a push
+keeps a collapsed row and the horizontal scroll, dark mode, month zoom fills the width. Synthetic `left_click_drag` does
+not start neo's drag (it needs a pause after `pointerdown`); a stepped PointerEvent sequence does.
 
 ## Time zones other than the user's (2026-11-28)
 
