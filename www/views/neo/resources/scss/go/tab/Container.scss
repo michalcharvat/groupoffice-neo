@@ -18,3 +18,19 @@
         flex-shrink: 0;
     }
 }
+
+/* tabs that don't fit: the edge fades where more tabs are (classes from the main-thread addon WS/TabScroll,
+   src/tab/tabScroll.mjs); the pressed tab scrolls into view */
+.neo-theme-go .neo-tab-container > .neo-tab-header-toolbar.go-tabs-overflow {
+    --go-tabs-fade-start: 0px;
+    --go-tabs-fade-end  : 0px;
+    mask-image: linear-gradient(to right, transparent, #000 var(--go-tabs-fade-start), #000 calc(100% - var(--go-tabs-fade-end)), transparent);
+
+    &:not(.go-tabs-at-start) {
+        --go-tabs-fade-start: #{go.dp(48)};
+    }
+
+    &:not(.go-tabs-at-end) {
+        --go-tabs-fade-end: #{go.dp(48)};
+    }
+}

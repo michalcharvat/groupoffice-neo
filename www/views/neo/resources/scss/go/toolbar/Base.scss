@@ -9,3 +9,8 @@
     --neo-toolbar-button-padding  : 0 #{go.dp(18)};
     --neo-toolbar-button-font-size: #{go.sp(15)};
 }
+
+// a button that doesn't fit is in the toolbar's ⋮ menu (src/toolbar/overflow.mjs); the main thread still knows its width
+.neo-theme-go .neo-toolbar > .go-tb-overflowed {
+    display: none !important;
+}
