@@ -176,10 +176,23 @@ class DayList extends PhoneList {
     setRows(rows) {
         const me = this;
 
+        // a reload makes new items: the selected one is its new item with the same key (on the same day for an item
+        // over several days), else no longer shown
+        const key      = me.selectedItem?.key,
+              // the marked row: the rows of an item over several days share it
+              marked   = me.selectionModel?.items?.[0],
+              row      = marked == null ? null : me.rows.get(me.getItemRecordId(marked)),
+              day      = key && (row?.item === me.selectedItem ? row : [...me.rows.values()].find(r => r.item === me.selectedItem))?.day,
+              same     = key ? rows.filter(row => row.item?.key === key) : [],
+              selected = same.find(row => +row.day === +day) || same[0];
+
         me.rows = new Map(rows.map(row => [row.id, row]));
-        // a reload makes new items: the selected one is no longer shown
-        me.selectedItem = null;
+
+        me.selectedItem = selected?.item || null;
         me.store.data = rows.map(row => ({id: row.id}));
+        // a row id is day and position: the highlight follows the item, another one may have taken its row (Delete)
+        me.selectionModel?.deselectAll?.(true);
+        selected && me.selectionModel?.select(me.getItemId(selected.id));
         // a row id that stays may show another item now
         me.refreshTiles()
     }
