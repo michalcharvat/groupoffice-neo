@@ -362,6 +362,19 @@ class Neo {
 		return $css;
 	}
 
+	/**
+	 * $config['favicon'] (as in the classic Layout.php) or GroupOffice's; a relative path is relative to the
+	 * installation, not to the page's <base>
+	 */
+	private function favicon(string $root): string
+	{
+		$favicon = (string) (go()->getConfig()['favicon'] ?? '');
+		if ($favicon === '') {
+			return $root . 'favicon.ico';
+		}
+		return preg_match('#^([a-z][a-z0-9+.-]*:|/)#i', $favicon) ? $favicon : $root . $favicon;
+	}
+
 	private function theme(): array
 	{
 		$user = go()->getAuthState() && go()->getAuthState()->isAuthenticated()
@@ -458,7 +471,8 @@ class Neo {
 	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 	<title><?= htmlspecialchars(GO::config()->title) ?></title>
 	<base href="<?= $neo ?>apps/go/">
-	<link rel="icon" href="<?= $root ?>favicon.ico">
+	<link rel="icon" href="<?= htmlspecialchars($this->favicon($root)) ?>">
+	<?= neo\HomeScreen::head($root, $theme['scheme']) ?>
 <?php /* neo 14.1 puts its sheets in cascade layers, and an unlayered sheet beats every layer. Font Awesome and
 	the modules' sheets join neo's `neo.rules`, like theme-go (buildScripts/layerGoTheme.mjs), so they compete
 	with neo's rules by selector weight and order as before 14.1 */ ?>
@@ -477,6 +491,12 @@ class Neo {
 		body:has(> .neo-viewport) > .go-boot { display: none; }
 		@keyframes go-boot-spin { to { transform: rotate(360deg); } }
 		@media (prefers-reduced-motion: reduce) { .go-boot::before { animation: none; } }
+		/* the home screen app: the splash screen's colour (neo\HomeScreen) until the app shows, no white flash */
+		@media (display-mode: standalone) {
+			.go-boot { background: #<?= neo\HomeScreen::color() ?>; color: #fff; }
+			body.dark .go-boot { background: #<?= neo\HomeScreen::DARK ?>; }
+			.go-boot::before { border-color: #fff5; border-top-color: #fff; }
+		}
 	</style>
 </head>
 <body class="<?= $theme['scheme'] ?>">
