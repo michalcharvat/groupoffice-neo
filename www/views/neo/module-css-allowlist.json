@@ -193,17 +193,9 @@
             "max": 110,
             "reason": "owner decision 2026-12-15 keeps chat content and composer; its rules on core widgets go (not split yet); only lower max"
         },
-        "sf/dashboard/views/neo/style.css": {
-            "max": 102,
-            "reason": "round 2 sweep card (rule-by-rule plan: docs/neo-module-css-audit.md); only lower max"
-        },
         "sf/pohoda/views/neo/style.css": {
             "max": 1,
             "reason": "not audited yet (round 3); only lower max"
-        },
-        "sf/presenter/views/neo/style.css": {
-            "max": 28,
-            "reason": "round 2 sweep card (rule-by-rule plan: docs/neo-module-css-audit.md); only lower max"
         },
         "sf/projects/views/neo/style.css": {
             "max": 6,
@@ -212,10 +204,6 @@
         "sf/sqlmanager/views/neo/style.css": {
             "max": 5,
             "reason": "not audited yet (round 3); only lower max"
-        },
-        "sf/tours/views/neo/style.css": {
-            "max": 4,
-            "reason": "round 2 sweep card (rule-by-rule plan: docs/neo-module-css-audit.md); only lower max"
         }
     }
 }

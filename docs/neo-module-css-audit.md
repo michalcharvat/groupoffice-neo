@@ -38,8 +38,10 @@ acceptance, a swept sheet lowers its `max`.
 | sf (16 sheets) | 522 | 233 kept, 289 pending | dashboard 27 / presenter 9 / tours 10 + tour-player 23 kept after the sweep |
 | amd (13 sheets) | 278 | 46 kept, 232 pending | resthours 30, formbuilder 9, iot 7 kept after the sweep |
 
-The core piece "Portlet" (sf plan N1) is done here: the portlet look is the theme's `legacy/summary/Portlet.scss`
+The core piece "Portlet" (sf plan N1) is done here: the portlet look is the theme-wide `go/shared/_portlet.scss`
 (`go-portlet`, `go-portlet-header`, `go-portlet-title`, `go-portlet-body`), sf/dashboard widgets take those classes.
+It sat in `legacy/summary/Portlet.scss` first, which neo loads only with the summary module's Portlet class: a board
+opened before the start page drew its widgets without the card (moved by the sf sweep, 2026-12-20).
 
 ## Order of work
 
