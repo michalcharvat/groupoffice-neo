@@ -27,6 +27,9 @@ import {cellsHtml}     from './cells.mjs';
  * orders and removes them, the editor offers no columns or widths for it:
  *
  *     {module: PropertyList, reference: 'card', look: 'lines', fields: ['start', 'due', 'description']}
+ *
+ * In the lines look a field whose value is an array shows one label with a value each (setLines([[label, ...values]])),
+ * e.g. several {email} values that each open the composer.
  * @class GO.detail.PropertyList
  * @extends GO.detail.Card
  */
@@ -37,7 +40,8 @@ class PropertyList extends Card {
          * @protected
          */
         className: 'GO.detail.PropertyList',
-        cls      : ['go-detail-property-list'],
+        // a `cls` of the caller adds to these (first, so a list without a cls renders as before)
+        baseCls  : ['go-detail-property-list', 'go-detail-card', 'go-card', 'neo-container'],
         hidden   : true,
         /**
          * Field card: the declared fields it shows by default, keys or {key, span 1-12, rowStart}; null: content set by

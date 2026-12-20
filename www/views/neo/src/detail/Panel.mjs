@@ -60,6 +60,14 @@ const FIELD_FORMATS = {
 };
 
 /**
+ * @summary The HTML of one of a declared field's values: text escaped, {html} as it is, {email} its address.
+ * @param {String|Number|Object} value
+ * @returns {String}
+ */
+const valueHtml = value => typeof value === 'object' ? ('html' in value ? String(value.html ?? '') : escapeHtml(String(value.email ?? '')))
+    : escapeHtml(String(value));
+
+/**
  * @summary Whether a declared field's value shows no cell: nothing, '', false or {html: ''}.
  * @param {*} value
  * @returns {Boolean}
@@ -650,7 +658,8 @@ class Panel extends Container {
                 // cellLabel: the cell's own label (false: none, {html: '&nbsp;'}: a blank one); `label` still names the field
                 const cellLabel = typeof field.cellLabel === 'function' ? field.cellLabel() : field.cellLabel;
 
-                return cellHtml(cls, cellLabel === false ? null : cellLabel ?? label, value)
+                // several values (a field of the lines look moved here): a line each, an {email} as its text
+                return cellHtml(cls, cellLabel === false ? null : cellLabel ?? label, Array.isArray(value) ? {html: value.map(valueHtml).join('<br>')} : value)
             } catch (e) {
                 // a bad value leaves out its own cell, not the card
                 console.error('detailFields', key, e);
@@ -666,34 +675,40 @@ class Panel extends Container {
      * @param {Object} record
      * @param {Map<String, Object>} catalogue the declared fields
      * @param {Object} defaults {cardKey: {columns, fields}} of the detail's field cards
-     * @returns {Promise<Array[]>} [label, value] pairs
+     * @returns {Promise<Array[]>} [label, ...values]: a value each, several for an array value
      * @protected
      */
     async fieldCardLines(cardKey, record, catalogue, defaults) {
-        return (await this.fieldCardValues(cardKey, record, catalogue, defaults)).filter(v => !v.hidden).map(v => [v.label, v.value])
+        return (await this.fieldCardValues(cardKey, record, catalogue, defaults)).filter(v => !v.hidden).map(v => [v.label, ...[].concat(v.value)])
     }
 
     /**
-     * @summary The value of a declared field for a record, formatted by its `type`: text, or {html} (trusted); null when
+     * @summary The value of a declared field for a record, formatted by its `type`: text, {html} (trusted) or an array
+     * of them (several values: in the lines look one label with each value, GO.component.DescriptionList); null when
      * it shows nothing (show() false, an empty value; '' for an empty value of a `keepEmpty` field). The layout editor
      * shows it on the field's tile.
      * @param {Object} field a declared field (ModuleRegistry `detailFields`)
      * @param {Object} record
-     * @returns {Promise<String|Object|null>}
+     * @returns {Promise<String|Object|Array|null>}
      */
     async fieldValue(field, record) {
         if (field.show && !field.show(record, this)) {
             return null
         }
 
-        const value = await field.value?.(record, this);
+        const format = FIELD_FORMATS[field.type],
+              value  = await field.value?.(record, this),
+              // several values (one line, a value each in the lines look); empty ones are left out
+              values = Array.isArray(value) ? value.filter(v => field.type === 'boolean' ? v != null : !isEmptyValue(v)) : null;
 
-        if (field.type === 'boolean' ? value == null : isEmptyValue(value)) {
+        if (values ? !values.length : field.type === 'boolean' ? value == null : isEmptyValue(value)) {
             // keepEmpty: the classic template showed the cell with an empty value
             return field.keepEmpty ? '' : null
         }
 
-        return FIELD_FORMATS[field.type] && !(typeof value === 'object' && 'html' in value) ? FIELD_FORMATS[field.type](value) : value
+        const formatted = v => format && !(typeof v === 'object' && 'html' in v) ? format(v) : v;
+
+        return values ? values.map(formatted) : formatted(value)
     }
 
     /**
@@ -1108,7 +1123,8 @@ class Panel extends Container {
         me.getReference('moduleCards')?.setEntity(...me.isLayoutHidden('moduleCards') ? [null, null, null] : [entity, id, record]);
 
         me.renderRecord(record);
-        me.renderFields(record);
+        // onPrint() waits for it (lookup values)
+        me.fieldsReady = me.renderFields(record);
         // a popped-out layout editor shows the values of the record shown now
         me.fire('showRecord', {record})
     }
@@ -1253,10 +1269,28 @@ class Panel extends Container {
     }
 
     /**
-     * @summary Prints the body with its cards.
+     * @summary Prints the body with its cards once the field cards of the shown record are filled (renderFields(),
+     * lookup values); not when another record is shown meanwhile.
+     * @returns {Promise<void>}
      */
-    onPrint() {
-        this.record && print(this.getReference('scroller'), {title: this.getTitle(this.record)})
+    async onPrint() {
+        const me     = this,
+              record = me.record;
+
+        if (record) {
+            const scroller = me.getReference('scroller');
+
+            // a failed lookup still prints the rest
+            await me.fieldsReady?.catch(() => null);
+
+            // the print copies the DOM: the cards' content must have reached it (a card shown updates the scroller);
+            // an unmounted one would wait for its mount
+            await Promise.all([scroller, ...scroller.items.filter(item => item.isFieldCard)
+                .flatMap(card => [card.getReference('lines'), card.getReference('html')])]
+                .filter(item => item?.mounted).map(item => item.promiseUpdate().catch(() => null)));
+
+            !me.isDestroyed && me.record === record && await print(scroller, {title: me.getTitle(record)})
+        }
     }
 
     /**
