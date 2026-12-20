@@ -6,7 +6,8 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {computeOverflow} = await import('../src/toolbar/overflow.mjs');
+const {computeOverflow, movable} = await import('../src/toolbar/overflow.mjs');
+const {default: Button}           = await import('../src/button/Button.mjs');
 
 // the Sync card's module packages toolbar on a 390px phone (widths measured there)
 const sync = [
@@ -55,5 +56,31 @@ describe('computeOverflow (src/toolbar/overflow.mjs)', () => {
 
         computeOverflow({items, width: 150, gap: 4, menuWidth: 48});
         assert.deepEqual(items.map(item => item.id), sync.map(item => item.id))
+    })
+});
+
+describe('movable (src/toolbar/overflow.mjs)', () => {
+    const button = config => Neo.create({module: Button, ...config});
+
+    it('pins the phone navigation: the detail back button and the sidebar button', () => {
+        assert.equal(movable(button({icon: 'chevron_left', cls: ['small', 'go-for-small-device', 'go-show-center']})), false);
+        assert.equal(movable(button({icon: 'menu', cls: ['small', 'go-show-west']})), false);
+        assert.equal(movable(button({icon: 'chevron_left', cls: ['small', 'go-hide-west']})), false)
+    });
+
+    it('lets a plain action go', () => {
+        assert.equal(movable(button({text: 'Edit', icon: 'edit'})), true)
+    });
+
+    it('keeps the back button when the detail toolbar is too narrow (sf instances on a 390px phone)', () => {
+        // InstanceDetail: back, a wide title, actions, no spacer; without the pin the back button would go last
+        const items = [
+            {id: 'back',   width: 36, movable: movable(button({cls: ['go-show-center']}))},
+            {id: 'title',  width: 300, movable: false},
+            {id: 'edit',   width: 48},
+            {id: 'delete', width: 48}
+        ];
+
+        assert.deepEqual(computeOverflow({items, width: 354, gap: 4, menuWidth: 48}), ['delete', 'edit'])
     })
 });

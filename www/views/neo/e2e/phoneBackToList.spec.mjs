@@ -90,6 +90,27 @@ test.describe('phone', () => {
 			await expect(page.locator('#' + await component(app2, {reference: 'grid'}, {rootId: view}))).toBeVisible()
 		});
 	}
+	test('notes on a phone: the back button stays when the detail toolbar overflows', async ({neuralLink, page}) => {
+		const {app, detail, id, shown} = await setUp(page, neuralLink, 'notes', () => modules.notes.create(page));
+
+		await routeTo(app, modules.notes.route(id));
+		await until(async () => String((await app.getComponent(detail, ['record'])).record?.id) === id, 'the record in the detail');
+
+		// an item that has to stay and takes the whole row: every movable button goes to ⋮ (sf InstanceDetail's title)
+		const toolbarId = await component(app, {reference: 'toolbar'}, {rootId: detail}),
+			  toolbar   = page.locator('#' + toolbarId),
+			  back      = toolbar.locator('> .go-show-center');
+
+		await app.callMethod(toolbarId, 'insert', [1, {ntype: 'component', cls: ['e2e-wide'], flex: 'none', width: 400, html: name}]);
+		await expect(toolbar.locator('> .go-tb-overflow-button')).toBeVisible();
+		await expect(toolbar.locator('> .go-tb-overflowed')).not.toHaveCount(0);
+		await expect(back).toBeVisible();
+		await expect(back).not.toHaveClass(/go-tb-overflowed/);
+
+		await back.tap();
+		await expect(shown).toBeHidden();
+		await expect(page).toHaveURL(/#notes$/)
+	});
 });
 
 test('notes on a desktop: the back button is hidden, a record and the list show side by side', async ({neuralLink, page}) => {
