@@ -86,6 +86,18 @@
         }
     }
 
+    // a plugin's checkbox after an address (emailMessagePanelPlugins addressItems)
+    .go-email-addressitem-label {
+        color      : var(--fg-secondary-text);
+        cursor     : pointer;
+        white-space: nowrap;
+
+        input {
+            margin        : 0 .2rem 0 .4rem;
+            vertical-align: middle;
+        }
+    }
+
     .go-email-avatar {
         cursor  : pointer;
         position: absolute;
