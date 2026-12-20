@@ -272,7 +272,7 @@ describe('GO.legacy.email.message.MessagePanel addressItems', () => {
             {email: 'jan@example.com', checked: false, text: 'Jan'}
         ]});
 
-        assert.match(html, /p-address-1"[^>]*>Petr@Example\.com<\/a>&gt; <label class="go-email-addressitem-label"><input type="checkbox" class="go-email-addressitem" data-item="0" data-render="0" checked>Petr &lt;b&gt;<\/label>;/);
+        assert.match(html, /p-address-1"[^>]*>Petr@Example\.com<\/a>&gt; <label class="go-email-addressitem-label"><input type="checkbox" class="go-check go-email-addressitem" data-item="0" data-render="0" checked>Petr &lt;b&gt;<\/label>;/);
         // the sender in From and in CC, not after the avatar
         assert.equal(html.match(/data-item="1" data-render="0">Jan</g).length, 2);
         assert.doesNotMatch(html, /x@example\.com<\/a>&gt; <label/)
