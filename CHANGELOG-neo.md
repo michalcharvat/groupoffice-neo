@@ -1,3 +1,4 @@
+- Tasks: detail fields can be arranged in Customize layout
 - Core: Customize layout - add, remove and drag detail fields, set their width and the columns of a card
 - Files: detail fields can be arranged in Customize layout
 - Mail domains: detail fields can be arranged in Customize layout

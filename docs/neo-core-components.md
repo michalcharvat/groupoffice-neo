@@ -3877,9 +3877,15 @@ and drop, widths, own cards UI) is card B, the module sweeps C-E.
   (12 / its most common span; other spans as `span`, `go-row-start` as `rowStart`). Tables, lists and other block
   content stay hand-built. Pilot: address book `view/contactFields.mjs` + `ContactDetail` (v1 keys kept, the e-mail,
   phone and address actions as field actions; screenshots before / after pixel-identical, light, dark and 390x844).
-- **Sweep notes** (core repo, card 20261220-202624): only grid cells convert; `setLines()` cards write a `<dl>`, so a
-  field card would change their look (tasks, zpushadmin stay v1), and block HTML stays hand-built (calendar event,
-  notes, comments). A record that is no entity (a virtual folder) gets no fields from `renderFields()`: the detail can
+- **Lines look** (`look: 'lines'`, card 20261220-214938): a field card of a detail that shows `setLines()` today. The
+  panel fills it with `setLines()` pairs (`fieldCardLines()`), so it keeps its `<dl>`; the layout orders and removes
+  its fields (a removed field stays out also while editing: a line has no dimmed look), the editor shows its tiles full
+  width without Columns, width button or ⋮ Width. `keepVisible: true`: setLines()/setHtml() leave `hidden` to the
+  detail (a card whose header carries its own content, the task's title and status chip). Converted: tasks
+  `TaskDetail` + `view/taskFields.mjs` (HTML and screenshots before / after identical, light, dark, 390x844).
+- **Sweep notes** (core repo, card 20261220-202624): only grid cells convert (and `setLines()` cards in the lines
+  look, above); zpushadmin `DeviceDetail` stays v1 (devices are Z-Push data, no entity: `renderFields()` never runs for
+  them), and block HTML stays hand-built (calendar event, notes, comments). A record that is no entity (a virtual folder) gets no fields from `renderFields()`: the detail can
   override it and fill its card with `fieldCardHtml(cardKey, record, catalogue, defaults)` (files `FileDetail`).
   Entities that share a detail may share one declaration file (files: File and Folder).
 
@@ -3889,7 +3895,7 @@ Card B of the v2 design (sections 4.1-4.6). `GO.detail.LayoutWindow` (popout, ma
 
 - **Canvas**: field cards show their fields as tiles in a CSS 12-column grid (`go-layout-span-<n>`): label, the shown
   record's value (`Panel.fieldValue()`, the same declaration; inert, in the detail's CSS scope), width, ⋮, remove.
-  A `cell: false` field is a full-width tile without width. A placed key the user's catalogue lacks (a module they
+  A `cell: false` field, and every field of a lines-look card, is a full-width tile without width. A placed key the user's catalogue lacks (a module they
   don't have) is a dimmed "Not available to you" tile: it can move or go, and the draft keeps it. Other cards are one
   row "Fixed content" with show/hide, up/down and drag; v1 keyed cells stay hideable rows under their card
   (`setCells()` registers them with `PropertyList.layoutCardKey()`).
