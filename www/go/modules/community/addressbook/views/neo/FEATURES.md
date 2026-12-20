@@ -102,8 +102,8 @@ from the store), asserted by addressbookContacts.spec "contact menu".
 | 54 | Moving a contact to another book in the dialog drops its groups | `ContactDialog` `beforesave` | ✓ addressbookActions.spec "a move in the dialog" |
 | 55 | The saved new contact shows in the detail (redirectOnSave) and is selected | `Main.openDialog()` `save` | ✓ addressbookDialogDetail.spec |
 | 56 | Detail: name, job, e-mail, phone, addresses, dates, address book, gender; Company card (IBAN, VAT, …); Notes | N`view/ContactDetail.mjs` `renderContact()` | ◐ addressbookDialogDetail.spec "organization" (address, IBAN, VAT, book) (◐: part of the fields) |
-| 57 | Detail: an e-mail address opens the composer | `ContactDetail.onBodyClick()` | ✓ addressbookDialogDetail.spec "person" |
-| 58 | Detail: a phone number calls (phone menu), an address opens the map | `ContactDetail.onBodyClick()` | ✓ addressbookActions.spec "phone and address" |
+| 57 | Detail: an e-mail address opens the composer | `contactFields.mjs` actions | ✓ addressbookDialogDetail.spec "person" |
+| 58 | Detail: a phone number calls (phone menu), an address opens the map | `contactFields.mjs` actions | ✓ addressbookActions.spec "phone and address" |
 | 59 | Detail: action date saved at once | `ContactDetail.onActionDateChange()` | ✓ addressbookDialogDetail.spec "organization" |
 | 60 | Detail: online profile links (bare user names → profile URL) | N`util.mjs` `transformUrl()` | **U** addressbookUtil.test |
 | 61 | Detail ⋮ is the contact menu; edit button; custom fields, links, comments, files, history cards | `Main` `detail.menuItems`, core detail cards | ✓ addressbook.spec (edit button); core cards: C08 |

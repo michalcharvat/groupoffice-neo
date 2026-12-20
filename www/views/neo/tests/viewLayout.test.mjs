@@ -12,7 +12,7 @@ const {default: client}         = await import('../src/jmap/Client.mjs'),
       {default: Panel}          = await import('../src/detail/Panel.mjs'),
       {default: PropertyList}   = await import('../src/detail/PropertyList.mjs'),
       {default: ModuleCards}    = await import('../src/detail/ModuleCards.mjs'),
-      {getLayout, mayEditLayout, orderKeys, saveLayout} = await import('../src/ViewLayout.mjs');
+      {getLayout, mayEditLayout, orderKeys, resolveFields, saveLayout} = await import('../src/ViewLayout.mjs');
 
 const VIEW = 'GO.test.layout.view.Detail';
 
@@ -224,5 +224,310 @@ describe('GO.detail.ModuleCards layout', () => {
         assert.equal(isHid(card), false);
         assert.deepEqual(card.calls.at(-1), ['Contact', '5', {id: 5}]);
         cards.destroy()
+    });
+});
+
+describe('GO.ViewLayout resolveFields()', () => {
+    const defaults = {
+              contactCard: {columns: 1, fields: ['name', 'email']},
+              companyCard: {columns: 2, fields: ['IBAN', 'BIC', {key: 'notes', span: 12}, {key: 'vatNo', rowStart: true}]}
+          },
+          resolve = (card, layout, context = {}) => resolveFields(card, layout, {defaults, ...context}),
+          keysOf  = fields => fields.map(f => f.key),
+          spans   = fields => Object.fromEntries(fields.map(f => [f.key, f.span]));
+
+    it('a v1 layout: the default fields without the hidden ones, with their default spans', () => {
+        const fields = resolve('companyCard', {hiddenFields: ['BIC']});
+
+        assert.deepEqual(keysOf(fields), ['IBAN', 'notes', 'vatNo']);
+        assert.deepEqual(spans(fields), {IBAN: 6, notes: 12, vatNo: 6});
+        assert.deepEqual(fields.map(f => f.rowStart), [false, false, true]);
+        assert.deepEqual(keysOf(resolve('companyCard', {})), ['IBAN', 'BIC', 'notes', 'vatNo']);
+    });
+
+    it('while editing, hidden fields stay, marked hidden', () => {
+        const fields = resolve('companyCard', {hiddenFields: ['BIC']}, {editing: true});
+
+        assert.deepEqual(fields.map(f => [f.key, f.hidden]), [['IBAN', false], ['BIC', true], ['notes', false], ['vatNo', false]]);
+    });
+
+    it('a stored v2 card: its sequence, own spans and row starts', () => {
+        const fields = resolve('companyCard', {cards: {companyCard: {columns: 2, fields: ['vatNo', {key: 'BIC', span: 4, rowStart: true}, 'IBAN', 'notes']}}});
+
+        assert.deepEqual(keysOf(fields), ['vatNo', 'BIC', 'IBAN', 'notes']);
+        assert.deepEqual(spans(fields), {vatNo: 6, BIC: 4, IBAN: 6, notes: 12});
+        assert.deepEqual(fields.map(f => f.rowStart), [true, true, false, false]);
+    });
+
+    it('a new default field the layout does not mention goes after its predecessor', () => {
+        // BIC is new: the stored card was saved before the module added it
+        const fields = resolve('companyCard', {cards: {companyCard: {fields: ['notes', 'IBAN', 'vatNo']}}});
+
+        assert.deepEqual(keysOf(fields), ['notes', 'IBAN', 'BIC', 'vatNo']);
+        // a new first field goes first
+        assert.deepEqual(keysOf(resolve('companyCard', {cards: {companyCard: {fields: ['vatNo', 'notes']}}})), ['IBAN', 'BIC', 'vatNo', 'notes']);
+    });
+
+    it('a removed field is not added back as new', () => {
+        assert.deepEqual(keysOf(resolve('companyCard', {hiddenFields: ['BIC'], cards: {companyCard: {fields: ['IBAN', 'notes', 'vatNo']}}})),
+            ['IBAN', 'notes', 'vatNo']);
+    });
+
+    it('unknown keys are dropped, and a key twice shows once', () => {
+        const known = key => key !== 'gone';
+
+        assert.deepEqual(keysOf(resolve('companyCard', {cards: {companyCard: {fields: ['gone', 'IBAN', 'IBAN', 'BIC', 'notes', 'vatNo']}}}, {known})),
+            ['IBAN', 'BIC', 'notes', 'vatNo']);
+        assert.deepEqual(keysOf(resolve('companyCard', {}, {known: key => key === 'IBAN'})), ['IBAN']);
+    });
+
+    it('a field placed only in its destination leaves its source, whichever card comes first', () => {
+        // the destination before and after the source in the layout and in the detail
+        for (const order of [['contactCard', 'companyCard'], ['companyCard', 'contactCard']]) {
+            const cards   = {contactCard: {fields: ['name', 'email', 'IBAN']}},
+                  ordered = Object.fromEntries(order.map(key => [key, defaults[key]]));
+
+            assert.deepEqual(keysOf(resolveFields('companyCard', {order, cards}, {defaults: ordered})), ['BIC', 'notes', 'vatNo']);
+            assert.deepEqual(keysOf(resolveFields('contactCard', {order, cards}, {defaults: ordered})), ['name', 'email', 'IBAN']);
+        }
+
+        // and the other way round: a company field moved to the contact card, the contact card stored, company not
+        const layout = {cards: {companyCard: {fields: ['IBAN', 'email']}}};
+        assert.deepEqual(keysOf(resolve('contactCard', layout)), ['name']);
+        // the company fields the stored card does not name are new to it: after their predecessor IBAN
+        assert.deepEqual(keysOf(resolve('companyCard', layout)), ['IBAN', 'BIC', 'notes', 'vatNo', 'email']);
+    });
+
+    it('a moved field keeps its place in a default card and in an own card without defaults', () => {
+        const layout = {cards: {
+            contactCard: {fields: ['IBAN', 'name', 'email']},
+            'own-1'    : {title: 'Billing', fields: ['vatNo', {key: 'BIC', span: 12}]}
+        }};
+
+        assert.deepEqual(keysOf(resolve('contactCard', layout)), ['IBAN', 'name', 'email']);
+        // contactCard has 1 column: the moved IBAN is full width there
+        assert.equal(resolve('contactCard', layout)[0].span, 12);
+        assert.deepEqual(resolve('own-1', layout).map(f => [f.key, f.span]), [['vatNo', 6], ['BIC', 12]], 'an own card has 2 columns by default');
+        assert.deepEqual(keysOf(resolve('companyCard', layout)), ['notes']);
+    });
+
+    it('Columns 2 -> 3 turns ordinary s6 fields into s4, a pinned s12 stays', () => {
+        const fields = resolve('companyCard', {cards: {companyCard: {columns: 3, fields: ['IBAN', {key: 'BIC', span: 12}, 'notes', 'vatNo']}}});
+
+        assert.deepEqual(spans(fields), {IBAN: 4, BIC: 12, notes: 12, vatNo: 4});
+        assert.deepEqual(spans(resolve('companyCard', {cards: {companyCard: {columns: 4}}})), {IBAN: 3, BIC: 3, notes: 12, vatNo: 3});
+    });
+
+    it('a layout of only card settings is saved, not sent as null', async () => {
+        const session = client.session,
+              call    = client.call,
+              sent    = [];
+
+        client.session = {viewLayouts: {}};
+        client.call    = async (method, args) => (sent.push(args.layout), {layout: args.layout});
+
+        try {
+            const layout = {cards: {companyCard: {columns: 3}}};
+
+            assert.deepEqual(await saveLayout(VIEW, layout), layout);
+            assert.deepEqual(sent, [layout]);
+            assert.deepEqual(getLayout(VIEW), layout);
+            assert.deepEqual(await saveLayout(VIEW, {cards: {}, order: []}), {});
+            assert.equal(sent.at(-1), null);
+        } finally {
+            client.session = session;
+            client.call    = call
+        }
+    });
+});
+
+class FieldDetail extends Panel {
+    static config = {className: 'GO.test.layoutfields.view.Detail'}
+
+    createBody() {
+        return [
+            {module: PropertyList, reference: 'mainCard', header: false, fields: ['header', 'slow']},
+            {module: PropertyList, reference: 'moneyCard', title: 'Money', columns: 2, fields: ['iban', {key: 'note', span: 12}, 'paid', 'opened']}
+        ]
+    }
+
+    getEntityName() {
+        return 'LayoutThing'
+    }
+}
+Neo.setupClass(FieldDetail);
+
+describe('GO.detail.Panel field cards', () => {
+    const pending = new Map(),
+          actions = [],
+          tick    = () => new Promise(resolve => setTimeout(resolve, 0));
+    let session;
+
+    const FIELDS = [
+        {key: 'header', label: 'Header', cell: false, value: r => ({html: `<h3 class="hdr">${r.name}</h3>`})},
+        // a lookup: resolves when the test says so
+        {key: 'slow', label: () => 'Slow', value: r => new Promise(resolve => pending.set(r.id, resolve))},
+        {key: 'iban', label: 'IBAN', value: r => r.iban},
+        {key: 'note', label: 'Note', value: r => r.note},
+        {key: 'paid', label: 'Paid', type: 'boolean', value: r => r.paid},
+        {key: 'opened', label: 'Opened', type: 'date', value: r => r.opened, show: r => !r.hideOpened},
+        {key: 'link', label: 'Link', value: r => ({html: `<a class="go-field-action" data-field="link" data-index="3">${r.name}</a>`}),
+            action: (r, node) => actions.push([r.id, node.data.index])}
+    ];
+
+    beforeEach(() => {
+        session = client.session;
+        client.session = {userId: 1, capabilities: {'go:test:layoutfields': {mayRead: true}}, viewLayouts: {}};
+        pending.clear();
+        actions.length = 0;
+        ModuleRegistry.register({package: 'test', name: 'layoutfields', capability: 'go:test:layoutfields',
+            detailFields: {LayoutThing: () => Promise.resolve({default: FIELDS})}})
+    });
+
+    afterEach(() => {
+        client.session = session;
+        ModuleRegistry.unregister('layoutfields')
+    });
+
+    const html = (panel, ref) => panel.getReference(ref).getReference('html').html;
+
+    it('fills field cards with the declared fields as today\'s grid cells, and hides cards without values', async () => {
+        const panel = Neo.create(FieldDetail, {appName: 'test'});
+
+        panel.setRecord({id: 1, name: 'Acme', iban: 'NL01', note: 'a <b> note', paid: false, opened: '2026-12-01'});
+        await tick();
+
+        assert.equal(html(panel, 'moneyCard'),
+            '<p class="s6 pad"><label>IBAN</label><span>NL01</span></p>'
+            + '<p class="s12 pad"><label>Note</label><span>a &lt;b&gt; note</span></p>'
+            + '<p class="s6 pad"><label>Paid</label><span>No</span></p>'
+            + `<p class="s6 pad"><label>Opened</label><span>${(await import('../src/Format.mjs')).formatDate(new Date(2026, 11, 1), (await import('../src/Format.mjs')).userFormat.dateFormat)}</span></p>`);
+        assert.equal(panel.getReference('moneyCard').hidden, false);
+        assert.equal(panel.layoutFieldCards.get('iban'), 'moneyCard');
+
+        // show() false and empty values leave their cell out; no value at all hides the card
+        panel.setRecord({id: 2, name: 'Empty', hideOpened: true, opened: '2026-12-01'});
+        await tick();
+        assert.equal(panel.getReference('moneyCard').hidden, true);
+        panel.destroy()
+    });
+
+    it('a late value of a superseded record is dropped, old values are cleared before it resolves', async () => {
+        const panel = Neo.create(FieldDetail, {appName: 'test'});
+
+        panel.setRecord({id: 1, name: 'First'});
+        await tick();
+        pending.get(1)('one');
+        await tick();
+        assert.match(html(panel, 'mainCard'), /First.*one/);
+
+        panel.setRecord({id: 2, name: 'Second'});
+        // at once, before the lookup of the new record resolves: nothing of the old one
+        assert.equal(html(panel, 'mainCard'), '');
+        assert.equal(panel.getReference('mainCard').hidden, true);
+        await tick();
+
+        panel.setRecord({id: 3, name: 'Third'});
+        await tick();
+        pending.get(2)('two');
+        await tick();
+        assert.equal(html(panel, 'mainCard'), '', 'the value of record 2 came after record 3 was shown');
+
+        pending.get(3)('three');
+        await tick();
+        assert.match(html(panel, 'mainCard'), /Third.*three/);
+        assert.doesNotMatch(html(panel, 'mainCard'), /two/);
+        panel.destroy()
+    });
+
+    it('own cards of the layout are created with their title as text, filled, and destroyed when they leave it', async () => {
+        const panel  = Neo.create(FieldDetail, {appName: 'test'}),
+              layout = {order: ['own-1', 'mainCard', 'moneyCard'], hiddenFields: ['note'], cards: {
+                  'own-1'  : {title: 'Billing <b>&', columns: 1, fields: ['iban', 'link']},
+                  moneyCard: {columns: 3}
+              }};
+
+        panel.setRecord({id: 1, name: 'Acme', iban: 'NL01', note: 'n', paid: true});
+        await tick();
+        panel.previewLayout(layout);
+        await tick();
+
+        const own = panel.getReference('scroller').items.find(item => item.layoutKey === 'own-1');
+
+        assert.ok(own?.ownCard);
+        assert.equal(own.title, 'Billing <b>&');
+        assert.equal(own.titleCmp.text, 'Billing <b>&', 'text, not HTML');
+        assert.equal(panel.getReference('scroller').items[0], own, 'ordered by the layout');
+        assert.match(html(panel, 'moneyCard'), /^<p class="s4 pad"><label>Paid/, 'iban moved out, note removed, 3 columns');
+        assert.match(own.getReference('html').html, /^<p class="s12 pad"><label>IBAN<\/label><span>NL01/);
+
+        // the action of a field in any card runs through the panel's one listener
+        const click = card => panel.onFieldAction({path: [{tag: 'a', cls: ['go-field-action'], data: {field: 'link', index: '3'}}, {cls: ['s12']}, {id: card.id}]});
+
+        click(own);
+        assert.deepEqual(actions, [[1, '3']]);
+
+        // a reload of the same record: until its values are shown, the action acts on the record they came from
+        panel.setRecord({id: 1, name: 'Acme reloaded', iban: 'NL01', note: 'n', paid: true});
+        click(own);
+        assert.deepEqual(actions.at(-1), [1, '3']);
+        assert.equal(own.fieldsRecord.name, 'Acme');
+        await tick();
+        assert.equal(own.fieldsRecord.name, 'Acme reloaded');
+
+        panel.previewLayout({});
+        await tick();
+        assert.equal(own.isDestroyed, true);
+        assert.ok(!panel.getReference('scroller').items.some(item => item.ownCard));
+        assert.match(html(panel, 'moneyCard'), /IBAN.*Note/);
+        panel.destroy()
+    });
+
+    it('load() asks for the properties the declared fields need, with the detail\'s own', async () => {
+        const get   = client.get,
+              asked = [];
+
+        FIELDS.push({key: 'extra', label: 'Extra', properties: ['extraProp'], value: r => r.extraProp});
+        client.get = async (entity, ids, properties) => (asked.push(properties), [{id: ids[0]}]);
+        try {
+            const panel = Object.assign(Object.create(Panel.prototype), {entityName: 'LayoutThing', properties: ['id', 'name']});
+
+            await panel.fetchRecord(5);
+            assert.deepEqual(asked, [['id', 'name', 'extraProp']]);
+
+            // without its own list it gets every property
+            panel.properties = null;
+            await panel.fetchRecord(5);
+            assert.equal(asked.at(-1), undefined);
+        } finally {
+            FIELDS.pop();
+            client.get = get
+        }
+    });
+
+    it('an own card key used by a card of the detail is not taken over', () => {
+        const panel = Neo.create(FieldDetail, {appName: 'test'}),
+              warn  = console.warn,
+              warns = [];
+
+        console.warn = (...args) => warns.push(args);
+        try {
+            panel.getReference('moneyCard').layoutKey = 'own-2';
+            panel.previewLayout({order: ['own-2'], cards: {'own-2': {title: 'X'}}});
+            assert.equal(panel.getReference('moneyCard').ownCard, undefined);
+            assert.equal(warns.length, 1);
+        } finally {
+            console.warn = warn;
+            panel.destroy()
+        }
+    });
+
+    it('a detail without declarations keeps v1: no field cards, setCells as before', async () => {
+        const panel = Neo.create(Detail, {appName: 'test'});
+
+        panel.setRecord({id: 1, imo: '9876543', flag: 'NL'});
+        await tick();
+        assert.match(panel.getReference('first').getReference('html').html, /9876543/);
+        panel.destroy()
     });
 });

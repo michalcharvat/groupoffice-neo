@@ -18,13 +18,17 @@ import {goUrl}         from '../pdf/PdfViewer.mjs';
 import {print}         from '../print.mjs';
 import relations       from '../Relations.mjs';
 import {t}             from '../Translate.mjs';
-import {getLayout, mayEditLayout, orderKeys} from '../ViewLayout.mjs';
+import {parseYmd}      from '../DateUtil.mjs';
+import {escapeHtml, formatDate, formatNumber, formatUserDateTime, userFormat} from '../Format.mjs';
+import {getLayout, mayEditLayout, orderKeys, OWN_CARD, resolveFields} from '../ViewLayout.mjs';
+import {cellHtml}      from './cells.mjs';
 import CommentsPanel from './CommentsPanel.mjs';
 import CreateModifyPanel from './CreateModifyPanel.mjs';
 import FilesPanel    from './FilesPanel.mjs';
 import HistoryPanel  from './HistoryPanel.mjs';
 import ModuleCards   from './ModuleCards.mjs';
 import ModuleRegistry from '../ModuleRegistry.mjs';
+import PropertyList  from './PropertyList.mjs';
 import ScrollToTopButton from './ScrollToTopButton.mjs';
 
 /**
@@ -42,6 +46,25 @@ export function moduleOfClass(className) {
 
     return second && ModuleRegistry.getByFolder(first, second)?.name || first
 }
+
+/**
+ * Formats of a declared field's raw value by its `type` (ModuleRegistry `detailFields`)
+ * @type {Object<String, Function>}
+ */
+const FIELD_FORMATS = {
+    date    : v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? formatDate(parseYmd(v), userFormat.dateFormat) : formatUserDateTime(v, null, 'date'),
+    datetime: v => formatUserDateTime(v),
+    number  : v => formatNumber(v, Number.isInteger(v) ? 0 : 2),
+    boolean : v => v ? t('Yes') : t('No')
+};
+
+/**
+ * @summary Whether a declared field's value shows no cell: nothing, '', false or {html: ''}.
+ * @param {*} value
+ * @returns {Boolean}
+ */
+const isEmptyValue = value => value == null || value === '' || value === false
+    || (typeof value === 'object' && 'html' in value && !value.html);
 
 const CARDS = {
     customFields: {module: DetailFieldsets},
@@ -83,6 +106,10 @@ const CARDS = {
  * module, GO.detail.LayoutWindow) hides and orders the items of the scroller by their `reference` (`layoutTitle` or
  * `title` names them in the editor), other modules' cards by their className, and the cells of GO.detail.PropertyList
  * setCells() by their `field` key. A hidden standard card does not load. Items without a reference keep their place.
+ * Field cards (GO.detail.PropertyList `fields`) and the layout's own cards (`own-<n>`) the panel fills itself after
+ * renderRecord() with the fields the entity declares (ModuleRegistry `detailFields`), placed, sized and ordered by
+ * the layout (GO.ViewLayout resolveFields(), layout v2 `cards`); see renderFields(). A field's `action` runs on a
+ * click or Enter on an element of its value with class `go-field-action` and `data-field="<key>"`, in any card.
  * References: toolbar, editButton, addLinkButton, linkBrowseButton, filesButton (with a files card), moreButton, empty, scroller, notFound,
  * moduleCards, and customFields, comments, files, links, history for the cards in `cards`.
  * @class GO.detail.Panel
@@ -209,6 +236,18 @@ class Panel extends Container {
     layoutFields = new Map()
 
     /**
+     * Keyed fields of field cards: key => the key of the card they show in, for the layout editor
+     * @member {Map<String, String>} layoutFieldCards
+     */
+    layoutFieldCards = new Map()
+
+    /**
+     * The fields declared for the shown record's entity (ModuleRegistry loadDetailFields()), for their actions
+     * @member {Map<String, Object>|null} fieldCatalogue=null
+     */
+    fieldCatalogue = null
+
+    /**
      * @summary Builds the toolbar, the scroller with the body and the cards, and the bottom items.
      * @param {Object} config
      */
@@ -327,7 +366,15 @@ class Panel extends Container {
         }
 
         me.scrollToTop && me.getReference('scrollToTopButton').setScroller(me.getReference('scroller'));
+        me.syncOwnCards();
         me.applyViewLayout();
+
+        // one listener for the actions of declared fields, whatever card they are in
+        me.getReference('scroller').addDomListeners([
+            {click: data => me.onFieldAction(data), delegate: '.go-field-action'},
+            // the action elements are role=button: Enter and Space activate them
+            {keydown: data => (data.key === 'Enter' || data.key === ' ') && me.onFieldAction(data), delegate: '.go-field-action'}
+        ]);
 
         if (me.loadMoreMenu !== Panel.prototype.loadMoreMenu) {
             more.beforeShowMenu = () => me.rebuildMoreMenu()
@@ -401,6 +448,7 @@ class Panel extends Container {
         const me = this;
 
         me.viewLayout = layout || {};
+        me.syncOwnCards();
         me.applyViewLayout();
         me.record && me.showRecord(me.record)
     }
@@ -440,9 +488,157 @@ class Panel extends Container {
      * @summary Remembers a keyed field the detail shows, for the layout editor.
      * @param {String} key
      * @param {String|Object} label text, or {html} (the key names it then)
+     * @param {String|null} [cardKey] the field card it shows in (declared fields)
      */
-    registerLayoutField(key, label) {
-        this.layoutFields.set(key, typeof label === 'string' && label ? label : key)
+    registerLayoutField(key, label, cardKey = null) {
+        this.layoutFields.set(key, typeof label === 'string' && label ? label : key);
+        cardKey && this.layoutFieldCards.set(key, cardKey)
+    }
+
+    /**
+     * @summary Creates a field card for every own card of the layout (`cards` key `own-<n>`) and destroys those the
+     * layout no longer has; a card key of the detail itself is never taken over. Runs before the cards are ordered.
+     * @protected
+     */
+    syncOwnCards() {
+        const me       = this,
+              scroller = me.getReference('scroller'),
+              cards    = me.viewLayout.cards || {},
+              keys     = Object.keys(cards).filter(key => OWN_CARD.test(key));
+
+        scroller.items.filter(item => item.ownCard && !keys.includes(item.layoutKey)).forEach(item => scroller.remove(item, true));
+
+        const own = keys.filter(key => {
+            let card = scroller.items.find(item => item.layoutKey === key);
+
+            if (card && !card.ownCard) {
+                console.warn('own-<n> is reserved for own cards of the layout', me.className, key);
+                return false
+            }
+
+            card ||= scroller.add({module: PropertyList, layoutKey: key, ownCard: true, flex: 'none', fields: [], columns: 2});
+            // plain text: the card header shows it as text
+            card.title = String(cards[key]?.title || '');
+            return true
+        });
+
+        me.defaultLayoutKeys = [...(me.defaultLayoutKeys || []).filter(key => !me.ownCardKeys?.includes(key)), ...own];
+        me.ownCardKeys = own
+    }
+
+    /**
+     * @summary Fills the field cards (GO.detail.PropertyList `fields`, own cards) with the fields the record's entity
+     * declares (ModuleRegistry `detailFields`), as the layout places them; showRecord() calls it after renderRecord().
+     * Another record empties them at once (values and actions); a value may be a promise (a lookup): each card shows
+     * when all its values resolved, values of a record or layout no longer shown are dropped. A card without values
+     * hides.
+     * @param {Object|null} record
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async renderFields(record) {
+        const me         = this,
+              cards      = (me.getReference('scroller')?.items || []).filter(item => item.fields),
+              generation = me.fieldsGeneration = (me.fieldsGeneration || 0) + 1,
+              entity     = record ? me.getEntityName(record) : null,
+              recordKey  = entity && record.id != null ? entity + ':' + record.id : null;
+
+        if (recordKey !== me.fieldsRecordKey) {
+            cards.forEach(card => {
+                card.fieldsRecord = null;
+                card.setHtml('')
+            });
+            me.fieldsRecordKey = recordKey
+        }
+
+        if (!cards.length || !recordKey) {
+            return
+        }
+
+        const catalogue = await ModuleRegistry.loadDetailFields(entity),
+              defaults  = Object.fromEntries(cards.map(card => [card.layoutKey, {columns: card.columns, fields: card.fields}]));
+
+        if (me.isDestroyed || generation !== me.fieldsGeneration) {
+            return
+        }
+
+        me.fieldCatalogue = catalogue;
+
+        await Promise.all(cards.map(async card => {
+            const html = await me.fieldCardHtml(card.layoutKey, record, catalogue, defaults);
+
+            if (!me.isDestroyed && generation === me.fieldsGeneration) {
+                // the actions of the card act on the record its values came from (a reload may reorder a list)
+                card.fieldsRecord = record;
+                card.setHtml(html)
+            }
+        }))
+    }
+
+    /**
+     * @summary The cells of a field card: the resolved fields with a value, as grid cells (`s<span> pad`, `go-row-start`)
+     * or, for a field with `cell: false`, its value's HTML as it is (an icon list, a name header).
+     * @param {String} cardKey
+     * @param {Object} record
+     * @param {Map<String, Object>} catalogue the declared fields
+     * @param {Object} defaults {cardKey: {columns, fields}} of the detail's field cards
+     * @returns {Promise<String>} HTML
+     * @protected
+     */
+    async fieldCardHtml(cardKey, record, catalogue, defaults) {
+        const me     = this,
+              fields = resolveFields(cardKey, me.viewLayout, {defaults, known: key => catalogue.has(key), editing: me.editingLayout});
+
+        const cells = await Promise.all(fields.map(async ({key, span, rowStart, hidden}) => {
+            const field = catalogue.get(key),
+                  label = typeof field.label === 'function' ? field.label() : field.label || key;
+
+            me.registerLayoutField(key, label, cardKey);
+
+            try {
+                if (field.show && !field.show(record, me)) {
+                    return ''
+                }
+
+                let value = await field.value?.(record, me);
+
+                if (field.type === 'boolean' ? value == null : isEmptyValue(value)) {
+                    return ''
+                }
+
+                if (FIELD_FORMATS[field.type] && !(typeof value === 'object' && 'html' in value)) {
+                    value = FIELD_FORMATS[field.type](value)
+                }
+
+                if (field.cell === false) {
+                    const html = typeof value === 'object' ? String(value.html ?? '') : escapeHtml(value);
+                    return hidden ? `<div class="go-layout-hidden">${html}</div>` : html
+                }
+
+                return cellHtml(`s${span} pad${rowStart ? ' go-row-start' : ''}${hidden ? ' go-layout-hidden' : ''}`, label, value)
+            } catch (e) {
+                console.error('detailFields', key, e);
+                return ''
+            }
+        }));
+
+        return cells.join('')
+    }
+
+    /**
+     * @summary A click, Enter or Space on an action element of a declared field's value (`go-field-action`,
+     * `data-field`) runs the field's action(record, node, panel, event).
+     * @param {Object} data the DOM event
+     * @protected
+     */
+    onFieldAction(data) {
+        const me     = this,
+              node   = data.path?.find(n => n.cls?.includes('go-field-action')),
+              field  = node && me.fieldCatalogue?.get(node.data?.field),
+              card   = me.getReference('scroller').items.find(item => item.fields && data.path?.some(n => n.id === item.id)),
+              record = card?.fieldsRecord;
+
+        field?.action && record && field.action(record, node, me, data)
     }
 
     /**
@@ -680,7 +876,15 @@ class Panel extends Container {
      * @returns {Promise<Object|null>} null: not found
      */
     async fetchRecord(id) {
-        const [record] = await client.get(this.entityName, [id], this.properties || undefined);
+        let properties = this.properties;
+
+        // the properties the declared fields need (ModuleRegistry `detailFields` `properties`)
+        if (properties) {
+            const fields = await ModuleRegistry.loadDetailFields(this.entityName);
+            properties = [...new Set([...properties, ...[...fields.values()].flatMap(field => field.properties || [])])]
+        }
+
+        const [record] = await client.get(this.entityName, [id], properties || undefined);
         return record || null
     }
 
@@ -820,7 +1024,8 @@ class Panel extends Container {
         // a hidden group clears its cards like the standard cards above: they don't keep loading the old record
         me.getReference('moduleCards')?.setEntity(...me.isLayoutHidden('moduleCards') ? [null, null, null] : [entity, id, record]);
 
-        me.renderRecord(record)
+        me.renderRecord(record);
+        me.renderFields(record)
     }
 
     /**

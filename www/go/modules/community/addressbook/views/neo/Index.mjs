@@ -31,6 +31,8 @@ ModuleRegistry.register({
     quickAdd  : {text: t('Contact'), icon: 'person'},
     // header search results: entity → route below "#addressbook/"
     routes    : {Contact: id => 'contact/' + id},
+    // the fields of the contact detail (GO.detail.Panel field cards, layout v2)
+    detailFields: {Contact: () => import('./view/contactFields.mjs')},
     // the user's address book settings first: the grid's name column and sort follow sortBy
     mainView  : async () => {
         const [view, {settings}] = await Promise.all([import('./view/Main.mjs'), import('./util.mjs')]);
