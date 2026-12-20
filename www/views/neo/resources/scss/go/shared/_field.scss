@@ -1,3 +1,5 @@
+@use "../go";
+
 // GO.form.Field and its subclasses (DateTimeField, DurationField, DateRangeField,
 // ChipsField, RecurrenceField): GOUI .goui-form-field with "no-floating-label", the same
 // box as the neo text fields in theme-go (go/form/field/Text.scss): 1px outline, radius
@@ -157,7 +159,7 @@
 }
 
 // a phone-wide window (util/device.mjs PHONE_WIDTH): one field per line, even when two would fit their minimum width
-@media (max-width: 576px) {
+@include go.phone {
     .neo-theme-go .go-field-row {
         flex-direction: column;
 
