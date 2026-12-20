@@ -541,16 +541,40 @@ export function fillBarHtml(percent, {limit = null, tone = null, title = '', lab
  * `tone` colours the value (success, warning, danger, info). Composes into detail cells, one tile per cell:
  *
  *     cellsHtml([['s4 pad', null, {html: statHtml(formatCount(n), t('Messages'))}], ...])
+ *     statHtml('42', t('Open tickets'), {unit: 'h', note: '+12 %', noteTone: 'success', noteIcon: 'trending_up'})
+ *     card.setHtml(statHtml(value, '', {fill: true}))   // a KPI widget: the tile fills and centres in its body
+ *
+ * `unit` follows the value in secondary text, `note` is a line under the label (a trend, a delta) coloured by
+ * `noteTone` with an optional Material `noteIcon`; `fill` drops the tint and centres the tile in its host's height.
+ * An empty label leaves its line out. Several tiles in a wrapping row: statsHtml().
  * @param {String|Number} value shown, escaped
  * @param {String} label shown, escaped
- * @param {Object} [options] {tone}
+ * @param {Object} [options] {tone, unit, note, noteTone, noteIcon, fill}
  * @returns {String} HTML
  */
-export function statHtml(value, label, {tone = null} = {}) {
-    const cls = statusTones.includes(tone) && tone !== 'neutral' ? ` go-${tone}` : '';
+export function statHtml(value, label, {tone = null, unit = '', note = '', noteTone = null, noteIcon = '', fill = false} = {}) {
+    const cls     = tone => statusTones.includes(tone) && tone !== 'neutral' ? ` go-${tone}` : '',
+          has     = text => text !== null && text !== undefined && text !== '',
+          icon    = noteIcon ? `<i class="go-icon" aria-hidden="true">${escapeHtml(noteIcon)}</i>` : '';
 
-    return `<span class="go-stat"><span class="go-stat-value${cls}">${escapeHtml(value ?? '')}</span>`
-        + `<span class="go-stat-label">${escapeHtml(label ?? '')}</span></span>`
+    return `<span class="go-stat${fill ? ' go-stat-fill' : ''}"><span class="go-stat-value${cls(tone)}">${escapeHtml(value ?? '')}`
+        + (has(unit) ? `<span class="go-stat-unit">${escapeHtml(unit)}</span>` : '') + '</span>'
+        + (has(label) ? `<span class="go-stat-label">${escapeHtml(label)}</span>` : '')
+        + (has(note) || icon ? `<span class="go-stat-note${cls(noteTone)}">${icon}${escapeHtml(note ?? '')}</span>` : '')
+        + '</span>'
+}
+
+/**
+ * @summary Stat tiles in a row that wraps (tiles at least 14rem wide, equal widths): the KPI tiles of a report.
+ *
+ *     statsHtml([{value: '12', label: t('Open')}, {value: '3', label: t('Overdue'), tone: 'danger'}])
+ * @param {Object[]} tiles {value, label, ...statHtml() options}; falsy tiles are left out
+ * @returns {String} HTML, '' without tiles
+ */
+export function statsHtml(tiles) {
+    const html = (tiles || []).filter(Boolean).map(({value, label, ...options}) => statHtml(value, label, options)).join('');
+
+    return html ? `<div class="go-stat-row">${html}</div>` : ''
 }
 
 /**

@@ -38,6 +38,12 @@
         white-space           : nowrap;
     }
 
+    // GO.form.IconButtonTrigger: the icon of its config (data-icon)
+    .neo-input-wrapper .neo-field-trigger.go-trigger-icon-button::before {
+        content  : attr(data-icon);
+        font-size: 2rem;
+    }
+
     .neo-input-wrapper .neo-field-trigger.neo-trigger-clear::before {
         content  : 'close';
         font-size: 2rem;

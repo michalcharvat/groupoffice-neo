@@ -273,7 +273,7 @@ they compose core components. This table merges the two module audits (`docs/neo
 the amd neo branch: proposals 1-19 and A-W; of the sf neo branch: C1-C13) into one list. Users are the
 modules that today carry their own CSS for it. Size: S = a class or a helper, M = a config with logic,
 L = a component. Status: **batch 1** / **batch 2** / **batch 3** = built in those cards (all 2026-12-06), **sf pieces** = 2026-12-15 (section
-"sf pieces and accepted module CSS"), **exists** = core already had it.
+"sf pieces and accepted module CSS"), **round 2** = 2026-12-20 (section "Round 2 pieces"), **exists** = core already had it.
 Module code is not switched here; separate cards switch the modules.
 Round 2 (2026-12-19): the allowlist `www/views/neo/module-css-allowlist.json`, its check
 `buildScripts/auditModuleCss.mjs` and the rule-by-rule plans for sf and amd: `docs/neo-module-css-audit.md`.
@@ -335,6 +335,20 @@ Round 2 (2026-12-19): the allowlist `www/views/neo/module-css-allowlist.json`, i
 | FormGroup row `FormGroup.row(items)` (fields dp(8) apart, wrapping) | – | – | esign (SendDialog `signerRow`), aiemail (PresetListField), aiassistant (`.aia-prompt-list .go-arrayfield-item`) | S | sf pieces |
 | Button / chip row `go-button-row` (keep their width, wrap, dp(8) both ways) | classic aiemail preset chips | – | aiemail (ReplyDialog preset buttons' `margin`) | S | sf pieces |
 | A trigger's `hidden` reaches a rendered field, also by `set()` | – | – | aiassistant (mic `display: none !important`) | S | sf pieces |
+| Stat tile+ `statHtml(value, label, {unit, note, noteTone, noteIcon, fill})`, `statsHtml(tiles)` / `.go-stat-row` | sf-dashboard-kpi, pr-kpi-tiles | – | dashboard, presenter | S | round 2 |
+| Item list `itemListHtml(rows, {cls})` + `itemListListeners()`: headings, lead, sub, trailing, colour accent (hex or hue), clickable rows, action | agenda / tasks / my day lists | – | dashboard, presenter | M | round 2 |
+| Text: `go-pre-line`, `go-ellipsis`, `go-icon-inline`; `.go-form-error`, EmptyState text and grid `emptyText` keep `\n` | pr-pre-line, fints-ellipsis, inline glyph rules | invoices, tasks, crew, iot | presenter, dashboard | S | round 2 |
+| Card row spans `go-card-full` / `-half` / `-third` (stacked when the row is narrower than 720px) | pr-w-* | iot | presenter | S | round 2 |
+| DatePicker `markedDays` (`marked` day) | month widget busy days | – | dashboard | S | round 2 |
+| CheckList `iconBefore` | board list icon before the name | – | dashboard | S | round 2 |
+| `GO.form.IconButtonTrigger` (`icon`, `tipText`, `handler`) | ic-touch-app / ic-pan-tool triggers | – | tours, aiassistant | S | round 2 |
+| `go-hide-phone` (top-bar item and anything else left out on phones) | `body.go-phone … {display: none}` | – | tours, aiassistant, workspaces | S | round 2 |
+| Row tones round 2: `go-row-neutral`, `go-row-muted`, `go-row-text-danger/-warning/-info`; on `tableHtml()` rows also `go-row-bold` | getRowClass text colours | invoices, tasks | – | S | round 2 |
+| GridPanel `rowColor: record => hex` (`go-row-color`, `--go-row-color`) | payment state colours from settings | invoices | – | S | round 2 |
+| Scheduler `backgrounds[]` `tone` / `color` | – | crew | – | S | round 2 |
+| `go-avatar-xsmall` (18px; `principalAvatarHtml(p, ['go-avatar-xsmall'])`) | – | crew | – | S | round 2 |
+| `go-details` (`<details>` disclosure), `go-spinner`, `go-pad` anywhere (gap: existing `go-gap-sm`) | native details, own spin keyframes, own padding | invoices | – | S | round 2 |
+| Comment bubble in `go/shared` + `commentHtml({own, avatar, meta, html, attachments, tone})` | GOUI CommentList | tasks (MessageCard) | – | S | round 2 |
 
 ### Batch 1: what modules write instead of their own CSS
 
@@ -552,6 +566,41 @@ workarounds named in brackets.
 - **Trigger `hidden`** (aiassistant mic `display: none !important` by the field's class `aia-mic-active`): `trigger.hidden
   = true / false` and `trigger.set({hidden})` both reach a rendered field ("Text field triggers" below), so the mic
   can follow the focus by its own `hidden`.
+
+### Round 2 pieces: what modules write instead of their own CSS (2026-12-20)
+
+Plan: `docs/neo-module-css-audit.md` (sf N2-N8, amd N1-N10). Demo `#dev/modulecomponents4`, unit tests
+`tests/coreComponents4.test.mjs`, browser spec `e2e/moduleComponents4.spec.mjs` (`NEO_SCREENSHOTS=<folder>` saves the
+page light and dark). Text is escaped, `{html}` and avatar / attachments markup are trusted; colours of the data are
+hex only (`hexColor()`), so user data never reaches a style.
+
+- **Stat tile+** (sf dashboard KPI, presenter KPI): `statHtml('42', t('Open'), {unit: 'h', note: '+12 %', noteTone:
+  'success', noteIcon: 'trending_up'})`; a KPI widget body `statHtml(v, '', {fill: true})` (no tint, centred in its
+  host's height); a report's tiles `statsHtml([{value, label, ...options}])` wrap at 14rem.
+- **Item list** (dashboard agenda, month day list, tasks, my day; presenter agenda): `el.html = itemListHtml([{heading:
+  t('Today')}, {id, lead: '09:00', title, sub, trailing, color, action: {icon, title, name}}])` and
+  `domListeners: itemListListeners(({id, action}) => …)`. `color` is a hex colour or a theme hue (`purple`, `blue`, …:
+  the My day birthday / mail sections); `cls: 'go-item-list-plain'` drops the lead column's 8.8rem width.
+- **Text**: `go-pre-line` keeps `\n`; `.go-form-error`, `GO.component.EmptyState` text and grid `emptyText` keep them
+  by themselves. `go-ellipsis` (full text in `title`); `<i class="go-icon go-icon-inline go-muted">lock</i>` in a line.
+- **Card row spans**: children `go-card-full` / `go-card-half` / `go-card-third` of a `go-card-row`; a row with spans
+  is a size container (`go-card-row`) and stacks halves and thirds below 720px; no `!important` needed.
+- **DatePicker** `markedDays: ['2026-12-24']` (reactive) marks busy days.
+- **CheckList** `iconBefore: true` puts the `iconField` icon before the name (sf/dashboard board list).
+- **Icon trigger**: `{module: IconButtonTrigger, type: 'pick', icon: 'touch_app', tipText: t('Pick'), handler: field
+  => …}` or a subclass with `onTriggerClick()`. (`GO.form.IconTrigger` of AffixTrigger.mjs is the decorative lead icon.)
+- **Phones**: `cls: ['go-hide-phone']` on a top-bar item (insertTopbarItems) or anything else.
+- **Rows**: `rowCls` / `tableHtml()` row `cls` `go-row-neutral`, `go-row-muted`, `go-row-text-danger|warning|info`,
+  `go-row-bold`; GridPanel `rowColor: record => settings.colorOf(record.state)` tints with 18 % of a data colour (a
+  custom field row colour wins).
+- **Scheduler** `backgrounds: [{resourceId, startDate, endDate, tone: 'warning'}]` or `color: 'E53935'`.
+- **Avatars**: `principalAvatarHtml(p, ['go-avatar-xsmall'])` in a timeline bar.
+- **Markup helpers**: `<details class="go-details"><summary>…</summary>…</details>`; `<span class="go-spinner"></span>`
+  in a `role="status"` host; `go-pad` insets any container (a card and a dialog body's child keep their own); a flex
+  gap is `go-gap-sm`.
+- **Comments** (amd tasks MessageCard): `commentHtml({own, avatar: avatarHtml(name), meta: {html}, html: message,
+  tone: internal ? 'success' : null})`; the message is sanitized there. The bubble rules moved from
+  `CommentsPanel.scss` to `go/shared/_components.scss` unchanged.
 
 ## GO.modules.ModulePanel widths (2026-11-25)
 

@@ -45,6 +45,14 @@ The core piece "Portlet" (sf plan N1) is done here: the portlet look is the them
 
 1. Core card (neo-ui): the new core pieces of both plans below (sf N2–N8, amd N1–N10; deduplicate: `go-ellipsis`,
    `go-icon-inline`, `go-pad` anywhere, item list / stat extras).
+   **Done 2026-12-20**: docs/neo-core-components.md "Round 2 pieces" (demo `#dev/modulecomponents4`). Where it differs
+   from the tables below: sf N7 is `GO.form.IconButtonTrigger` (`icon`, `tipText`, `handler`; `GO.form.IconTrigger` was
+   taken by the decorative lead icon); sf N8 is the class `go-hide-phone`, no `insertTopbarItems()` option; sf N5 is
+   `markedDays` (Y-m-d strings, `marked` day); sf N6 spans stack below 720px (presenter had 1000px); sf N3 `color` also
+   takes a theme hue name (My day purple / blue, owner 2026-12-20), groups are `{heading}` rows, clicks through
+   `itemListListeners()`; amd N7 `go-gap` is the existing `go-gap-sm`; amd N10 `commentHtml()` lives in
+   `src/detail/cells.mjs` (no CommentsPanel import). CheckList `iconBefore` (owner 2026-12-20, sf/dashboard board list).
+   No module sheet changed here, so no `pending` max moved; the sweep cards lower them.
 2. One sweep card per package right after it: sf (dashboard, presenter, tours), amd (invoices, resthours, tasks, crew,
    formbuilder, iot). Each lowers its `pending` entries here.
 3. Round 3: the sheets still `pending` with "not audited yet".

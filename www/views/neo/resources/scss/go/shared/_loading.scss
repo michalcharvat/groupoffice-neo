@@ -75,6 +75,18 @@
     }
 }
 
+.neo-theme-go {
+    // an inline busy ring in content (a FinTS TAN wait, a running check); give its host role="status" and a text
+    .go-spinner {
+        @include spinner;
+        border-width  : 2px;
+        display       : inline-block;
+        height        : 1.6rem;
+        vertical-align: middle;
+        width         : 1.6rem;
+    }
+}
+
 @keyframes go-loading-spin {
     to { transform: rotate(360deg); }
 }

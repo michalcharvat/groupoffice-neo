@@ -127,6 +127,12 @@
             border-color: var(--fg-main);
         }
 
+        // markedDays: a day with something on it (classic busy day of the sf/dashboard month widget)
+        &.marked:not(.selected) {
+            background-color: var(--bg-pressed);
+            font-weight     : 600;
+        }
+
         &.go-datepicker-day:not(.selected):hover {
             background-color: var(--bg-hover);
         }

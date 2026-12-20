@@ -155,6 +155,34 @@
             flex     : 1 1 24rem;
             min-width: 0;
         }
+
+        // spans (classic presenter block widths): a full row, two or three per row; the max-width leaves the gap and
+        // the cards' dp(8) margins, so a lone half stays a half. Stacked when the row is narrow (container below)
+        > .go-card-full {
+            flex: 1 1 100%;
+        }
+
+        > .go-card-half {
+            flex     : 1 1 40%;
+            max-width: calc(50% - #{go.dp(24)});
+        }
+
+        > .go-card-third {
+            flex     : 1 1 25%;
+            max-width: calc(33.333% - #{go.dp(27)});
+        }
+
+        // only a row with spans is a size container: a plain row in an hbox keeps sizing to its content
+        &:has(> :is(.go-card-half, .go-card-third)) {
+            container: go-card-row / inline-size;
+        }
+    }
+
+    @container go-card-row (width < 720px) {
+        .go-card-row > :is(.go-card-half, .go-card-third) {
+            flex-basis: 100%;
+            max-width : none;
+        }
     }
 
     // a button without the button look: a whole row or a name that is clickable (chat rows, members)
@@ -404,4 +432,117 @@ $go-filetypes: (
     &:focus {
         border-color: var(--neo-textfield-border-color-active);
     }
+}
+
+.neo-theme-go {
+    // a <details> disclosure in markup (an AI step, a folded check list): <details class="go-details"><summary>…
+    // The summary is a pointer row with the core expand glyph, which turns when open; no native marker
+    .go-details > summary {
+        align-items: center;
+        cursor     : pointer;
+        display    : flex;
+        gap        : .4rem;
+        list-style : none;
+        padding    : go.dp(8) 0;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &::before {
+            content    : 'chevron_right';
+            flex       : none;
+            font-family: 'Material Symbols Rounded';
+            font-size  : go.dp(20);
+            line-height: 1;
+            transition : transform .15s;
+
+            @media (prefers-reduced-motion: reduce) {
+                transition: none;
+            }
+        }
+    }
+
+    .go-details[open] > summary::before {
+        transform: rotate(90deg);
+    }
+}
+
+// Comment bubbles (GOUI CommentList; GO.detail.CommentsPanel and modules' message lists through commentHtml()), shared
+// so a module draws them without loading CommentsPanel
+.neo-theme-go {
+    .go-comment {
+        display: flex;
+        gap    : 1.2rem;
+        padding: .8rem 0;
+    }
+
+    // GOUI CommentList: a bubble, the user's own on the right in the main colour
+    .go-comment-body {
+        background-color: var(--bg-mid);
+        border-radius   : .8rem;
+        flex            : 1;
+        min-width       : 0;
+        padding         : .8rem 1.6rem;
+    }
+
+    .go-comment-own {
+        flex-direction: row-reverse;
+
+        .go-comment-body {
+            background-color: color-mix(in srgb, var(--fg-main) 16%, transparent);
+        }
+    }
+
+    // a header per day
+    .go-comment-day {
+        color      : var(--fg-secondary-text);
+        font-weight: normal;
+        margin     : 0;
+        padding    : .8rem 0;
+        text-align : center;
+    }
+
+    .go-comment-meta {
+        color        : var(--fg-secondary-text);
+        font-size    : .9em;
+        margin-bottom: .4rem;
+    }
+
+    .go-comment-meta b {
+        color      : var(--fg-text);
+        font-weight: normal;
+    }
+
+    .go-comment-text img {
+        max-width: 100%;
+    }
+
+    // files of a comment (GOUI CommentList): name opens, icon downloads
+    .go-comment-attachment {
+        align-items: center;
+        display    : flex;
+        gap        : .4rem;
+        margin-top : .4rem;
+
+        a {
+            color          : var(--fg-text);
+            text-decoration: none;
+        }
+
+        // audio / video: no href, plays in a window (CommentsPanel onMediaClick())
+        a.go-comment-media {
+            cursor: pointer;
+        }
+
+        a.go-icon {
+            color: var(--fg-secondary-text);
+        }
+    }
+
+    // commentHtml() tone: an internal note (success) and the other tones tint the bubble
+    .go-comment-success .go-comment-body { background-color: color-mix(in srgb, var(--c-success) 16%, transparent); }
+    .go-comment-warning .go-comment-body { background-color: color-mix(in srgb, var(--c-warning) 16%, transparent); }
+    .go-comment-danger  .go-comment-body { background-color: color-mix(in srgb, var(--c-danger) 16%, transparent); }
+    .go-comment-info    .go-comment-body { background-color: color-mix(in srgb, var(--c-primary) 12%, transparent); }
 }

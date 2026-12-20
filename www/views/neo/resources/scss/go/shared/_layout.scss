@@ -76,6 +76,10 @@
         .go-icon {
             font-size: 4.8rem;
         }
+
+        p {
+            white-space: pre-line; // a text keeps its \n line breaks
+        }
     }
 
     // below a header (an empty week under its day heads): placed and sized like the grid's empty text
@@ -96,6 +100,12 @@
             line-height: go.dp(24);
             margin     : 0;
         }
+    }
+
+    // GOUI .pad: an inset on any container; a card (below) and a dialog body's direct child have their own.
+    // A gap between a flex container's items is go-gap-sm (dp(8)) / -xs / -md / -lg (further down)
+    .go-pad {
+        padding: 1.6rem;
     }
 
     // GOUI .card: a white block on the mid background (detail panels, dashboards)
@@ -242,4 +252,14 @@
 // any other item that must shrink (a plain vbox holding a scroller): cls ['go-shrink']; !important beats component sheets
 .neo-theme-go .go-shrink {
     min-height: 0 !important;
+}
+
+// an item left out on phones (a top-bar help button: insertTopbarItems([{..., cls: ['go-hide-phone']}])); the
+// phone breakpoint of go.phone, so it switches with body.go-phone
+.neo-theme-go {
+    @include go.phone {
+        .go-hide-phone {
+            display: none !important; // beats the item's own display (a button's inline-flex)
+        }
+    }
 }

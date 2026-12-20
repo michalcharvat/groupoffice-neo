@@ -27,6 +27,28 @@
         line-height: go.sp(16);
     }
 
+    // plain text that keeps its \n line breaks and wraps (a description, a source summary)
+    .go-pre-line {
+        white-space: pre-line;
+    }
+
+    // one line that ends in an ellipsis; put the full text in `title`
+    .go-ellipsis {
+        display      : block;
+        overflow     : hidden;
+        text-overflow: ellipsis;
+        white-space  : nowrap;
+    }
+
+    // a glyph in running text (a lock before a name, a warning before a hint; Material or Font Awesome); colour from
+    // go-muted / tones. Doubled class: outweighs .go-icon's own size
+    .go-icon-inline.go-icon-inline {
+        font-size     : 1.2em;
+        line-height   : 1;
+        margin-inline : 0 .3em;
+        vertical-align: text-bottom;
+    }
+
     // statusHtml(): a status word in a thin chip, coloured by its tone (classic chips of mcp, openvpn)
     .go-status {
         border       : 1px solid currentColor;
@@ -124,6 +146,46 @@
         .go-stat-label {
             color: var(--fg-secondary-text);
         }
+
+        // statHtml() unit: after the value, smaller, secondary (classic sf-dashboard-kpi-unit)
+        .go-stat-unit {
+            color      : var(--fg-secondary-text);
+            font-size  : .5em;
+            font-weight: normal;
+            margin-left: .4rem;
+        }
+
+        // statHtml() note: a trend or delta line under the label; its tone colours it
+        .go-stat-note {
+            align-items    : center;
+            color          : var(--fg-secondary-text);
+            display        : flex;
+            font-size      : go.sp(13);
+            gap            : .4rem;
+            justify-content: center;
+
+            &.go-success { color: var(--c-success); }
+            &.go-warning { color: var(--c-warning); }
+            &.go-danger  { color: var(--c-danger); }
+            &.go-info    { color: var(--fg-main); }
+
+            .go-icon { font-size: go.sp(16); }
+        }
+
+        // statHtml() fill: a KPI widget, the tile centred in its host's height (the portlet is the card)
+        &.go-stat-fill {
+            background-color: transparent;
+            box-sizing      : border-box;
+            height          : 100%;
+            justify-content : center;
+        }
+    }
+
+    // statsHtml(): tiles in a row that wraps, equal widths, at least 14rem (classic presenter KPI tiles)
+    .go-stat-row {
+        display              : grid;
+        gap                  : go.dp(8);
+        grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
     }
 
     // swatchHtml(): a colour of the data (a job status, a tag) as a small square

@@ -312,6 +312,13 @@
     tr.go-row-warning > td { background-color: color-mix(in srgb, var(--c-warning) 14%, var(--bg-lowest)); }
     tr.go-row-danger  > td { background-color: color-mix(in srgb, var(--c-danger) 14%, var(--bg-lowest)); }
     tr.go-row-info    > td { background-color: color-mix(in srgb, var(--c-primary) 10%, var(--bg-lowest)); }
+    tr.go-row-neutral > td { background-color: color-mix(in srgb, var(--fg-secondary-text) 12%, var(--bg-lowest)); }
+    // text tones and bold, as GridPanel rowCls
+    tr.go-row-muted        > td { color: var(--fg-secondary-text); }
+    tr.go-row-text-danger  > td { color: var(--c-danger); }
+    tr.go-row-text-warning > td { color: var(--c-warning); }
+    tr.go-row-text-info    > td { color: var(--fg-main); }
+    tr.go-row-bold         > td { font-weight: 600; }
 
     tr.go-totals > td {
         border-top : 1px solid var(--fg-outline);
@@ -337,5 +344,103 @@
 
     .go-layout-editing .go-layout-hidden {
         opacity: .45;
+    }
+}
+
+// itemListHtml(): a list of items (dashboard agenda, tasks, my day; presenter agenda), anywhere (a portlet, a card)
+.neo-theme-go .go-item-list {
+    font-size : go.sp(13);
+    list-style: none;
+    margin    : 0;
+    padding   : go.dp(4) go.dp(8);
+
+    .go-item-list-heading {
+        color      : var(--fg-secondary-text);
+        font-weight: 600;
+        padding    : go.dp(8) 0 go.dp(2);
+    }
+
+    .go-item-list-row {
+        align-items  : flex-start;
+        border-bottom: 1px solid var(--fg-divider);
+        display      : flex;
+        gap          : go.dp(8);
+        padding      : go.dp(4) 0;
+    }
+
+    // a time column: the times line up
+    .go-item-list-lead {
+        color      : var(--fg-secondary-text);
+        flex       : none;
+        min-width  : 8.8rem;
+        white-space: nowrap;
+    }
+
+    &.go-item-list-plain .go-item-list-lead {
+        min-width: 0;
+    }
+
+    .go-item-list-main {
+        flex         : 1 1 auto;
+        min-width    : 0;
+        overflow-wrap: anywhere;
+    }
+
+    .go-item-list-title,
+    .go-item-list-sub {
+        display: block;
+    }
+
+    .go-item-list-sub {
+        color    : var(--fg-secondary-text);
+        font-size: go.sp(12);
+    }
+
+    .go-item-list-trailing {
+        color      : var(--fg-secondary-text);
+        flex       : none;
+        white-space: nowrap;
+    }
+
+    // a row with an id: opens by click and Enter (itemListListeners())
+    .go-item-list-link {
+        cursor: pointer;
+
+        &:hover {
+            background-color: var(--bg-hover);
+        }
+
+        &:focus-visible {
+            outline       : .2rem solid var(--fg-main);
+            outline-offset: -.2rem;
+        }
+    }
+
+    // color: a stripe on the row's left edge (inline --go-item-color, hex or a hue token)
+    .go-item-list-colored {
+        border-left : go.dp(4) solid var(--go-item-color);
+        padding-left: go.dp(6);
+    }
+
+    .go-item-list-action {
+        align-items     : center;
+        align-self      : center;
+        background-color: transparent;
+        border          : 0;
+        border-radius   : 50%;
+        color           : var(--fg-secondary-text);
+        cursor          : pointer;
+        display         : inline-flex;
+        flex            : none;
+        padding         : go.dp(2);
+
+        &:hover,
+        &:focus-visible {
+            color: var(--fg-text);
+        }
+
+        .go-icon {
+            font-size: go.dp(18);
+        }
     }
 }
