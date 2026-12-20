@@ -16,7 +16,8 @@ import {t}        from '../Translate.mjs';
  *   resize or change sends their widths (`goToolbarOverflow`).
  * - computeOverflow() picks the buttons to move: first the ones left of the spacer ('->'), from the last towards the
  *   first, then the ones right of it from the first on. So the first actions and the actions at the right end (Add)
- *   stay as long as they can. Only buttons move; fields, labels, the search button and a ⋮ button stay.
+ *   stay as long as they can. Only buttons move; fields, labels, the search button, a ⋮ button and the leading phone
+ *   navigation (go-show-west / go-hide-west sidebar, go-show-center back button) stay.
  * - A moved button gets the class `go-tb-overflowed` (display: none, toolbar/Base.scss) and the ⋮ button shows. Its
  *   menu item runs the button's click; a button with a menu shows that menu below ⋮, a toggle button shows checked.
  * - A toolbar that already has a ⋮ menu (an item with `isOverflowMenu: true`, GO.grid.ListToolbar's) gets no
@@ -82,16 +83,18 @@ function takesPart(toolbar) {
 }
 
 /**
- * @summary Whether an item may go to the menu: a button, but not a ⋮ menu itself, the search button, a link (`url`:
- * the browser follows only a click on the anchor) or a button whose menu is its own class (a StoreMenu loads its items
- * when it opens; the overflow menu can only repeat plain item lists).
+ * @summary Whether an item may go to the menu: a button, but not a ⋮ menu itself, the search button, the phone
+ * navigation (go-show-west, go-hide-west, go-show-center: the way back to the list must stay on screen), a link (`url`: the browser
+ * follows only a click on the anchor) or a button whose menu is its own class (a StoreMenu loads its items when it
+ * opens; the overflow menu can only repeat plain item lists).
  * @param {Neo.component.Base} item
  * @returns {Boolean}
  */
-function movable(item) {
-    const {menu} = item;
+export function movable(item) {
+    const {cls, menu} = item;
 
     return item instanceof NeoButton && !item.isOverflowMenu && item.icon !== 'more_vert' && !item.url &&
+        !['go-show-west', 'go-hide-west', 'go-show-center'].some(name => cls?.includes(name)) &&
         item.className !== 'GO.toolbar.SearchButton' && (!menu || Array.isArray(menu) || !menu.module)
 }
 
