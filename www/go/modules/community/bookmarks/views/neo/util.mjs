@@ -1,4 +1,3 @@
-import client       from '../../../../../../views/neo/src/jmap/Client.mjs';
 import {translator} from '../../../../../../views/neo/src/Translate.mjs';
 
 export const t = translator('community', 'bookmarks');
