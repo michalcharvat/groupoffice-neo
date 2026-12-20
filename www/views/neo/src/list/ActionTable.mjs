@@ -70,7 +70,8 @@ Neo.setupClass(ActionTableGrid);
  * JmapStore: the rows come from its queries and follow server pushes; `records` then gives the loaded records. Setting
  * `records` still shows them (an owner with its own query), without push reloads.
  *
- * With `phoneList` a phone-wide window shows GO.list.ListTile rows instead (GO.grid.GridPanel#phoneList, the grid
+ * A phone-wide window shows GO.list.ListTile rows instead (`phoneList: false`, or a check column without `phoneList`,
+ * keeps the table) (GO.grid.GridPanel#phoneList, the grid
  * sized to the tiles): `tile` gets the caller's record (without it, or with `phoneList: true`, the title and subtitle
  * are the texts of the first two columns), a tap fires `rowDoubleClick`, the actions named in `actions` (default all)
  * are trailing swipe actions (those named in `leading` on the other side) that fire `action` with the row as
@@ -139,8 +140,8 @@ class ActionTable extends Container {
         jmapStore: null,
         /**
          * Tiles on a phone: {tile: record => GO.list.ListTile slots, actions: action names (default all), leading:
-         * action names on the leading side, lines}, true:
-         * tiles of the columns
+         * action names on the leading side, lines}, true or null: tiles of the columns (null: not with a check column,
+         * an editor), false: the table
          * @member {Object|Boolean|null} phoneList=null
          */
         phoneList: null
@@ -296,7 +297,6 @@ class ActionTable extends Container {
                 afterEdit     : me.onAfterEdit,
                 deleteKey     : me.onDeleteKey,
                 headerSort    : me.onHeaderSort,
-                phoneTap      : me.onRowDoubleClick,
                 rowDoubleClick: me.onRowDoubleClick,
                 scope         : me
             }
@@ -310,7 +310,9 @@ class ActionTable extends Container {
      */
     phoneConfig() {
         const me     = this,
-              config = me.phoneList === true ? {} : me.phoneList;
+              // default: tiles, unless check boxes make the table an editor
+              auto   = me.phoneList == null && !me.columns.some(column => column.type === 'check'),
+              config = me.phoneList === true || auto ? {} : me.phoneList;
 
         if (!config) {
             return false

@@ -67,6 +67,7 @@ class ModuleSortWindow extends Window {
             flex : 1,
             items: [{
                 module   : ActionTable,
+                phoneList: false, // a table on a phone: the rows are dragged into order
                 reference: 'table',
                 emptyText: t('Loading...'),
                 columns  : [{

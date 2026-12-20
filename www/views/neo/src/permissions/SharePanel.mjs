@@ -209,6 +209,7 @@ class SharePanel extends Container {
             }]
         }, {
             module     : GridPanel,
+            phoneList  : false, // a table on a phone: the permission level of each group is chosen in its row
             reference  : 'grid',
             flex       : 1,
             rowLines   : 2, // avatar, name + members
@@ -603,16 +604,26 @@ class SharePanel extends Container {
  * @returns {String} HTML
  */
 export function groupCell(record, limit = MEMBERS) {
-    const users   = record.users || [],
-          name    = String(record.name ?? ''),
-          more    = (record._meta?.users?.total ?? users.length) - limit,
-          avatar  = avatarHtml(name, ['go-avatar-small'], record.user ? {blobId: record.user.avatarId} : {icon: 'group', color: '9e9e9e'});
+    const {name, description, avatarId, icon} = groupRowData(record, limit);
+
+    return avatarCell(avatarHtml(name, ['go-avatar-small'], icon ? {icon, color: '9e9e9e'} : {blobId: avatarId}), name, description)
+}
+
+/**
+ * @summary A group row's name, its first members (and how many more) and the personal group's avatar or the group icon.
+ * @param {Object} record a Group with `users` and `user`
+ * @param {Number} [limit=MEMBERS] members loaded
+ * @returns {Object} {name, description, avatarId, icon}
+ */
+export function groupRowData(record, limit = MEMBERS) {
+    const users = record.users || [],
+          more  = (record._meta?.users?.total ?? users.length) - limit;
 
     let members = users.map(user => user?.name).filter(Boolean).join(', ');
 
     more > 0 && (members += fmt(t(' and {count} more'), {count: more}));
 
-    return avatarCell(avatar, name, members)
+    return {name: String(record.name ?? ''), description: members, avatarId: record.user?.avatarId, icon: record.user ? null : 'group'}
 }
 
 /**

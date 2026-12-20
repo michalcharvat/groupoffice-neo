@@ -60,6 +60,8 @@ class CalendarPortlet extends GridPanel {
     construct(config) {
         super.construct({
             cls        : ['go-calendar-portlet'],
+            // the time as the Time column shows it (a date only for another day), not the tile's own date format
+            phoneList  : {tile: record => ({title: record.title, subtitle: record.calendar, trailing: timeOf(record)})},
             hideHeaders: true,
             autoHeight : true,
             emptyRow   : true,

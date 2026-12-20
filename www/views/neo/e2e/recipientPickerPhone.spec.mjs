@@ -144,7 +144,7 @@ test('RecipientPicker on a phone: singleSelect picks with one tap', async ({neur
 	}, 'users found for "admin"');
 
 	await shot(page, 'phone-single');
-	await page.locator('#' + pickerId + ' .go-list-tile').filter({hasText: first.name}).first().tap();
+	await page.locator('#' + gridId + ' .go-list-tile').filter({hasText: first.name}).first().tap();
 	await until(async () => !(await app.queryComponent({id: pickerId}, ['id'])).length, 'the picker to close on the tap');
 	// the demo shows the picked name
 	await expect(page.getByText(first.name).first()).toBeVisible()

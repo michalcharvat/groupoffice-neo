@@ -24,6 +24,7 @@ class AnnouncementsPortlet extends GridPanel {
          * @protected
          */
         className: 'GO.legacy.summary.AnnouncementsPortlet',
+        phoneList: false, // a table on a phone: a feed read in full (wrapped content), a tile would cut it to a line
         columns: [{
             dataField: 'title',
             text     : t('Announcements'),

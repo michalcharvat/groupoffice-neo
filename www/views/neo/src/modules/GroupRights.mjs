@@ -73,6 +73,7 @@ class GroupRights extends Window {
             layout: 'base', // block: a vbox stretched the table, its rows spread over the height
             items : [{
                 module   : ActionTable,
+                phoneList: false, // a table on a phone: a matrix of check boxes (rights per group)
                 reference: 'table',
                 keyProperty: 'groupId',
                 columns  : [{text: t('Group'), field: 'groupName', flex: true}],

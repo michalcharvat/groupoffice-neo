@@ -131,6 +131,7 @@ class AclOverviewDialog extends Window {
             }]
         }, {
             module   : GridPanel,
+            phoneList: false, // a table on a phone: an overview matrix (groups and their permissions)
             reference: 'grid',
             flex     : 1,
             stateId  : 'acl-overview-grid',

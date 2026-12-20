@@ -1,4 +1,4 @@
-import {component, credentials, expect, jmap, login, openSystemSettings, records, searchToolbar, test, until} from './neuralLink.mjs';
+import {cleanUp, component, credentials, expect, jmap, login, openDetail, openSystemSettings, records, searchToolbar, test, until} from './neuralLink.mjs';
 
 // The record grids of System settings on a phone (390x844): GO.grid.GridPanel `phoneList` shows GO.list.ListTile rows
 // instead of the table; the toolbar search narrows them, a tap opens the record's dialog (entityActions: the double
@@ -104,9 +104,9 @@ test('Groups on a phone: tiles with members, search narrows them, a tap opens th
 	await until(async () => ((await admins.innerText()).split('\n').filter(Boolean).length > 1), 'the members of Admins');
 	shots && await page.screenshot({path: `${shots}/groups-phone-after.png`});
 
-	await searchToolbar(page, app, await component(app, {className: 'GO.button.Button', icon: 'settings'}, {rootId: cardId}), 'Everyone');
+	await searchToolbar(page, app, await component(app, {className: 'GO.button.Button', icon: 'settings'}, {rootId: cardId}), 'Admins');
 	await until(async () => await tiles.count() === 1, 'one group found');
-	await expect(tiles.first()).toContainText('Everyone');
+	await expect(tiles.first()).toContainText('Admins');
 
 	await tiles.first().tap();
 	const groupDialogId = await until(() => component(app, {className: 'GO.groups.GroupDialog'}), 'the group dialog'),
@@ -114,6 +114,13 @@ test('Groups on a phone: tiles with members, search narrows them, a tap opens th
 
 	expect((await app.queryComponent({className: 'GO.groups.GroupDialog'}, ['id'])).length).toBe(1);
 	expect(String((await app.getComponent(groupDialogId, ['entityId'])).entityId)).toBe(String(group.id));
+
+	// a grid in a dialog: the members list is tiles too (the multiselect field)
+	const membersId = await component(app, {reference: 'members'}, {rootId: groupDialogId}),
+		  members   = page.locator('#' + await component(app, {reference: 'grid'}, {rootId: membersId}));
+
+	await expect(members).toHaveClass(/go-grid-phone/, {timeout: 20000});
+	await expect(members.locator('.go-list-tile').first()).toBeVisible({timeout: 20000});
 
 	await app.callMethod(groupDialogId, 'close');
 	await app.callMethod(dialogId, 'close')
@@ -178,5 +185,49 @@ test('The other record lists of System settings show tiles on a phone (admin)', 
 		rows && await expect(grid.locator('.go-list-tile').first(), card).toBeVisible({timeout: 30000});
 		shots && card === 'cron' && await page.screenshot({path: `${shots}/cron-phone-after.png`});
 		await app.callMethod(dialogId, 'close')
+	}
+});
+
+test('A grid in a detail panel shows tiles on a phone and grows with them (note Links card)', async ({neuralLink, page}) => {
+	test.setTimeout(120_000);
+	await login(page);
+
+	const name = `e2e phone links ${Date.now()}`;
+
+	try {
+		const [, [, {list: [book]}]] = await jmap(page, [['NoteBook/query', {filter: {permissionLevel: 20}, limit: 1}, 'q'],
+				  ['NoteBook/get', {'#ids': {resultOf: 'q', name: 'NoteBook/query', path: '/ids'}, properties: ['id']}, 'g']]),
+			  create = Object.fromEntries(Array.from({length: 7}, (_, i) => ['n' + i, {name: `${name} ${i}`, noteBookId: book.id, content: ''}])),
+			  [[, {created}]] = await jmap(page, [['Note/set', {create}, 's']]),
+			  ids    = Object.keys(create).map(key => created[key].id);
+
+		await jmap(page, [['Link/set', {create: Object.fromEntries(ids.slice(1).map((id, i) => ['l' + i,
+			{fromEntity: 'Note', fromId: ids[0], toEntity: 'Note', toId: id}]))}, 'l']]);
+
+		const app      = await neuralLink.connectToApp('go'),
+			  detailId = await openDetail(app, 'notes/note/' + ids[0]),
+			  cardId   = await component(app, {className: 'GO.links.LinkDetail'}, {rootId: detailId}),
+			  grid     = page.locator(`#${cardId} .go-grid`).first(),
+			  tiles    = grid.locator('.go-list-tile');
+
+		// 5 of the 6 links as tiles, "Show more..." below them adds the 6th; the card grows, the list does not scroll
+		await expect(grid).toHaveClass(/go-grid-phone/, {timeout: 20000});
+		await until(async () => await tiles.count() === 5, '5 link tiles');
+		shots && await page.screenshot({path: `${shots}/detail-links-phone-after.png`});
+		const more = page.locator('#' + cardId).getByText('Show more...');
+
+		expect((await more.boundingBox()).y).toBeGreaterThan((await tiles.last().boundingBox()).y);
+		await more.click();
+		await until(async () => await tiles.count() === 6, '6 link tiles');
+
+		const list = grid.locator('.go-phone-list');
+
+		await until(async () => await list.evaluate(el => el.scrollHeight <= el.clientHeight + 1), 'the list shows every tile');
+
+		// the row's ⋮ (Edit, Unlink) is a swipe action
+		await swipe(page, tiles.first(), -150);
+		await expect(tiles.first().locator('.go-swipe-trailing .go-swipe-action', {hasText: 'More options'})).toBeVisible();
+	} finally {
+		await cleanUp(page, 'Note', 'name', name)
 	}
 });

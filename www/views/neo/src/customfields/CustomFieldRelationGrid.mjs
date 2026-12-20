@@ -2,6 +2,7 @@ import JmapStore from '../data/JmapStore.mjs';
 import Card      from '../detail/Card.mjs';
 import {avatarHtml} from '../Format.mjs';
 import GridPanel from '../grid/GridPanel.mjs';
+import {resolveRoute} from '../links/linkTypes.mjs';
 import {entityLink} from '../links/routeLink.mjs';
 import {t} from '../Translate.mjs';
 
@@ -103,7 +104,12 @@ class CustomFieldRelationGrid extends Card {
             grid = me.getReference('grid');
 
         grid.store.on({load: me.onStoreLoad, loadMore: me.onStoreLoad, scope: me});
-        grid.body.on('scrollEdge', () => grid.store.loadMore().catch(() => {}))
+        grid.body.on('scrollEdge', () => grid.store.loadMore().catch(() => {}));
+        // a phone tile has no link: a tap opens the entity as the name's link does
+        grid.on('phoneTap', ({record}) => {
+            const route = record && resolveRoute(me.entity, record.id);
+            route && Neo.Main.setRoute({value: route, windowId: me.windowId})
+        })
     }
 
     /**

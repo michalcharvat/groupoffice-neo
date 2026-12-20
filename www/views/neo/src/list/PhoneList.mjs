@@ -649,7 +649,8 @@ class PhoneList extends Buffered {
     }
 
     /**
-     * @summary Selects the tapped record in the grid, fires its `phoneTap` {record} and navigates as a grid row click does.
+     * @summary Selects the tapped record in the grid, fires its `phoneTap` {record} and navigates as a grid row click does;
+     * a grid that does not navigate and whose module has no `phoneTap` gets a desktop double click (tapAsDoubleClick()).
      * @param {Object} data itemClick {record}
      * @protected
      */
@@ -662,8 +663,14 @@ class PhoneList extends Buffered {
         // its detail again), `navigate` as a row click does. Not `rowClick`: the grid's selection model toggles on it
         grid.selectTraitRecords([record], () => {
             if (!grid.isDestroyed) {
+                // asked before the event: a `once` listener is gone after it
+                const own = grid.navigateOnRowClick || grid.hasListener?.('phoneTap');
+
                 grid.fire('phoneTap', {record});
-                grid.navigateOnRowClick && grid.fire('navigate', {record})
+
+                if (!grid.isDestroyed) {
+                    grid.navigateOnRowClick ? grid.fire('navigate', {record}) : own || grid.tapAsDoubleClick?.(record, this.getTileId(record))
+                }
             }
         })
     }
@@ -678,7 +685,8 @@ class PhoneList extends Buffered {
 
         // shortcut: 5 rows before the end, as the demo did; a threshold config when a list needs another
         // the list is only hidden by CSS on a wider window: it must not load pages there
-        me.parent?.isPhone && store?.scrollLoad && !store.isLoading && me.mountedRange?.[1] >= store.getCount() - 5 && store.loadMore?.().catch(() => {})
+        // an autoHeight grid with "Show more..." mounts every row: the button loads the next page (as on a desktop)
+        me.parent?.isPhone && !(me.parent.autoHeight && me.parent.showMore) && store?.scrollLoad && !store.isLoading && me.mountedRange?.[1] >= store.getCount() - 5 && store.loadMore?.().catch(() => {})
     }
 
     /**
@@ -723,6 +731,17 @@ class PhoneList extends Buffered {
               node  = index === undefined ? null : path[index];
 
         return node && this.isRecordDisabled(this.store?.get(node.data?.recordId ?? this.getItemRecordId(node.id))) ? undefined : index
+    }
+
+    /**
+     * @summary Height in px of `count` rows without section headers, with the gap below the last card: a list sized
+     * to it does not scroll (an autoHeight or fitted grid).
+     * @param {Number} count
+     * @returns {Number}
+     */
+    heightForCount(count) {
+        // rowTop() counts the section headers above the rows
+        return (this.store ? this.rowTop(count) : count * this.itemHeight) + Math.round(GAP_DP * this.dp)
     }
 
     /**
