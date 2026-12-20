@@ -7,11 +7,14 @@ import MenuList   from '../menu/List.mjs';
 import ModuleRegistry from '../ModuleRegistry.mjs';
 import {notifyError} from '../Notify.mjs';
 import {focusWithoutTooltip} from '../tooltip.mjs';
-import {t}        from '../Translate.mjs';
+import {fmt, t}   from '../Translate.mjs';
+import ConfirmDialog from '../view/ConfirmDialog.mjs';
+import TextPrompt from '../view/TextPrompt.mjs';
 import {saveLayout} from '../ViewLayout.mjs';
 import Window, {headerTools} from '../Window.mjs';
-import {canvasFields, cardOf, columnsOf, moveCard, moveCardBy, moveFieldBy, placeField, removeField, restoreField,
-        setColumns, setSpan, toggleCard, WIDTHS} from './layoutDraft.mjs';
+import {addOwnCard, canvasFields, cardOf, columnsOf, deleteOwnCard, moveCard, moveCardBy, moveFieldBy, newOwnCardKey,
+        placeField, removeField, renameOwnCard, restoreField, setColumns, setSpan, titleError, toggleCard,
+        WIDTHS} from './layoutDraft.mjs';
 
 /**
  * @summary Names of the standard items of a detail whose card has no title
@@ -46,7 +49,8 @@ const widthText = label => label.includes('/') ? label : t(label);
  * the shown record's value, width, ⋮, remove); other cards are one row of fixed content with show/hide and their v1
  * keyed fields. Fields move by drag and drop, Alt+Arrow keys or the tile's ⋮ menu; a card's `Columns` set the default
  * width of its fields. Removed fields and declared fields not placed wait in the catalogue (Add, or drag them in).
- * The detail previews every change; Save stores it, Reset restores the default, Cancel (or closing) drops the draft.
+ * `New card` adds an own card (a title, `own-<n>`) that can be renamed and deleted (its fields go to "Removed");
+ * default cards can't. The detail previews every change; Save stores it, Reset restores the default, Cancel (or closing) drops the draft.
  * The draft logic is GO.detail.layoutDraft. Desktop only: the detail offers no menu item on a phone.
  *
  *     LayoutWindow.show(detailPanel)
@@ -469,8 +473,9 @@ class LayoutWindow extends Window {
                           + `<span>${columns}</span>`
                           + b('columns', {card: key, key: '+'}, 'add', t('Add column'), columns >= 4 ? ' disabled' : '')
                           + `</span>` : '')
-                      // an own card is never hidden (the server refuses it): it goes with its fields
-                      + (own ? '' : b('toggle', {key}, isHidden ? 'visibility_off' : 'visibility', isHidden ? t('Show') : t('Hide'), ` aria-pressed="${!isHidden}"`))
+                      // an own card is never hidden (the server refuses it): it is renamed or deleted
+                      + (own ? b('rename', {key}, 'edit', t('Rename')) + b('deletecard', {key}, 'delete', t('Delete'))
+                          : b('toggle', {key}, isHidden ? 'visibility_off' : 'visibility', isHidden ? t('Show') : t('Hide'), ` aria-pressed="${!isHidden}"`))
                       + b('up', {key}, 'arrow_upward', t('Move up'), i === 0 ? ' disabled' : '')
                       + b('down', {key}, 'arrow_downward', t('Move down'), i === cards.length - 1 ? ' disabled' : '')
                       + `</header>`;
@@ -506,9 +511,15 @@ class LayoutWindow extends Window {
                 + header + body + `</section>`
         };
 
+        // own cards hold declared fields only
+        const newCard = me.catalogue.size && newOwnCardKey(draft)
+            ? `<button type="button" class="go-layout-button go-layout-new-card" id="${e(me.buttonId('newcard', {}))}" data-action="newcard">`
+                + `<i class="go-icon" aria-hidden="true">add</i>${e(t('New card'))}</button>`
+            : '';
+
         return `<div class="go-layout-canvas" id="${e(me.domId('canvas', 'root'))}" data-go-drag=".go-layout-card"`
             + ` data-go-drag-handle=".go-layout-card-handle" data-go-drop=".go-layout-card" data-go-drop-group="${CARDS_GROUP}"`
-            + ` data-go-drop-pos="between">${cards.map(cardHtml).join('')}</div>`
+            + ` data-go-drop-pos="between">${cards.map(cardHtml).join('')}</div>` + newCard
     }
 
     /**
@@ -743,7 +754,98 @@ class LayoutWindow extends Window {
             case 'menu':
                 return me.showMenu(node.id, me.tileMenuItems(key, card));
             case 'addto':
-                return me.showMenu(node.id, me.cardItems(cardKey => me.addField(key, cardKey)))
+                return me.showMenu(node.id, me.cardItems(cardKey => me.addField(key, cardKey)));
+            case 'newcard':
+                return me.newCard();
+            case 'rename':
+                return me.renameCard(key, node.id);
+            case 'deletecard':
+                return me.deleteCard(key, node.id)
+        }
+    }
+
+    /**
+     * @summary Asks for the title of an own card (plain text, checked as the server does).
+     * @param {String} title the dialog's title
+     * @param {String} [value='']
+     * @returns {Promise<String|null>} null: cancelled
+     * @protected
+     */
+    askTitle(title, value = '') {
+        // closes with the editor
+        return TextPrompt.ask({appName: this.appName, windowId: this.windowId, ownerComponent: this, title, label: t('Title'), value,
+            validator: text => titleError(text) && t(titleError(text))})
+    }
+
+    /**
+     * @summary Adds an own card at the end of the canvas, with the title the user gives.
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async newCard() {
+        const me    = this,
+              draft = me.draft,
+              title = await me.askTitle(t('New card'));
+
+        // the draft changed meanwhile (Reset, another window's action): the answer is for the old one
+        if (title === null || me.isDestroyed || me.draft !== draft) {
+            return
+        }
+
+        const added = addOwnCard(draft, title);
+
+        added && me.change(added.layout, me.domId('card', added.key), fmt(t('{card}: added'), {card: title}))
+    }
+
+    /**
+     * @summary Renames an own card.
+     * @param {String} key
+     * @param {String} focusId the Rename button
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async renameCard(key, focusId) {
+        const me    = this,
+              draft = me.draft,
+              title = await me.askTitle(t('Rename'), draft.cards?.[key]?.title || '');
+
+        title !== null && !me.isDestroyed && me.draft === draft && me.change(renameOwnCard(draft, key, title), focusId)
+    }
+
+    /**
+     * @summary Deletes an own card, after asking when it holds fields; its fields go to "Removed". When "Removed" would
+     * get too many keys the draft stays as it is and the user is told.
+     * @param {String} key
+     * @param {String} focusId the Delete button
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async deleteCard(key, focusId) {
+        const me     = this,
+              owner  = {appName: me.appName, windowId: me.windowId, ownerComponent: me},
+              before = me.draft,
+              title  = before.cards?.[key]?.title || key,
+              draft  = deleteOwnCard(before, key);
+
+        if (!draft) {
+            await ConfirmDialog.alert({...owner, title: t('Delete'), message: t('Too many removed fields: add some of them back first, then delete the card.')});
+            me.isDestroyed || focusWithoutTooltip(me, {id: focusId});
+            return
+        }
+
+        if ((before.cards?.[key]?.fields || []).length && !await ConfirmDialog.ask({...owner, title: t('Delete'),
+            message: fmt(t("Delete the card '{card}'? Its fields go to Removed."), {card: title})})) {
+            me.isDestroyed || focusWithoutTooltip(me, {id: focusId});
+            return
+        }
+
+        // the draft changed while the question was open: the answer is for the old one
+        if (!me.isDestroyed && me.draft === before) {
+            const cards = me.getCards().map(card => card.key),
+                  index = cards.indexOf(key),
+                  next  = cards[index + 1] ?? cards[index - 1];
+
+            me.change(draft, next ? me.domId('card', next) : null, fmt(t('{card}: deleted'), {card: title}))
         }
     }
 

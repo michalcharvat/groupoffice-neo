@@ -492,3 +492,176 @@ test('contact layout editor: no Customize layout on a phone, the saved layout ap
 
 	await shot(page.locator('body'), 'layoutDetailPhone');
 });
+
+test('contact layout editor v2: New card, drag fields in, rename, delete (its fields to Removed), Reset; no New card without declared fields', async ({neuralLink, page}) => {
+	await page.setViewportSize({width: 1400, height: 1000});
+	await login(page, credentials('admin_'));
+
+	const [[, before]] = await jmap(page, [['core/Webclient/getState', {}, 'g']]);
+
+	original = before.viewLayouts[VIEW] || null;
+	await save(page, null);
+	await page.reload();
+
+	const [[, {ids: [addressBookId]}]] = await jmap(page, [['AddressBook/query', {filter: {permissionLevel: 30}}, 'q']]),
+		  [[, {created: {c}}]]         = await jmap(page, [['Contact/set', {create: {c: {...CONTACT, addressBookId}}}, 's']]),
+		  title                        = 'Billing <b>&',
+		  stored                       = async () => (await jmap(page, [['core/Webclient/getState', {}, 'g']]))[0][1].viewLayouts[VIEW] || null,
+		  prompt                       = async text => {
+			  const dialog = page.locator('.go-text-prompt');
+
+			  await expect(dialog).toBeVisible();
+			  await dialog.locator('input').fill(text);
+			  await page.keyboard.press('Enter');
+			  await expect(dialog).toHaveCount(0)
+		  },
+		  saveEditor                   = async (app, detailId, win) => {
+			  await page.locator('#' + await component(app, {reference: 'saveButton'}, {rootId: win})).click();
+			  await until(async () => !(await app.getComponent(detailId, ['editingLayout'])).editingLayout, 'the editor to close')
+		  };
+
+	let {app, detailId, company} = await openContact(neuralLink, c.id, false);
+
+	await until(async () => (await page.locator('#' + company).textContent()).includes('ABNANL2A'), 'the BIC in the Company card');
+
+	// New card: at the end of the canvas, empty, the title as typed
+	let win = await openEditor(app, detailId),
+		ed  = editor(page, app, win);
+
+	await ed.root.locator('button[data-action="newcard"]').click();
+	await prompt(title);
+
+	const ownCard = ed.root.locator('.go-layout-card[data-record-id="own-1"]');
+
+	await expect(ownCard.locator('h4')).toHaveText(title);
+	await expect(ownCard.locator('h4 b')).toHaveCount(0);
+	await expect(ed.root.locator('.go-layout-card').last()).toHaveAttribute('data-record-id', 'own-1');
+	await expect(ownCard.locator('.go-layout-card-empty')).toBeVisible();
+	await ed.root.locator('button[data-action="newcard"]').evaluate(el => el.scrollIntoView({block: 'end'}));
+	await shot(page.locator('#' + win), 'editorNewCard');
+	// an own card is renamed and deleted, not hidden; default cards are hidden, not renamed or deleted
+	await expect(ed.button('toggle', 'own-1')).toHaveCount(0);
+	await expect(ed.root.locator('button[data-action="rename"]')).toHaveCount(1);
+	await expect(ed.root.locator('button[data-action="deletecard"]')).toHaveCount(1);
+	// the empty own card is not in the detail
+	const ownId = await component(app, {ownCard: true}, {rootId: detailId});
+
+	await until(async () => (await app.getComponent(ownId, ['hidden'])).hidden, 'the empty own card hidden in the detail');
+
+	// moved up under Company (Move up keeps the focus), then two fields dragged in
+	const cardKeys = () => ed.root.locator('.go-layout-card').evaluateAll(els => els.map(el => el.dataset.recordId));
+
+	for (let keys = await cardKeys(); keys.indexOf('own-1') - keys.indexOf('companyCard') > 1; keys = await cardKeys()) {
+		const at = keys.indexOf('own-1');
+
+		await ed.button('up', 'own-1').click();
+		await until(async () => (await cardKeys()).indexOf('own-1') === at - 1, 'the own card one place up')
+	}
+	await ed.cardEnd('own-1').evaluate(el => el.scrollIntoView({block: 'center'}));
+	await ed.drag(ed.tile('IBAN'), ed.cardEnd('own-1'), 'center');
+	await expect(ed.tile('IBAN')).toHaveAttribute('data-card', 'own-1');
+	await ed.drag(ed.tile('BIC'), ed.tile('IBAN'), 'after');
+	await expect(ed.tile('BIC')).toHaveAttribute('data-card', 'own-1');
+	expect(await ed.keys('own-1')).toEqual(['IBAN', 'BIC']);
+	await ownCard.scrollIntoViewIfNeeded();
+	await shot(page.locator('#' + win), 'editorOwnCard');
+
+	await saveEditor(app, detailId, win);
+
+	let layout = await stored();
+
+	expect(layout.cards['own-1']).toEqual({title, columns: 2, fields: ['IBAN', 'BIC']});
+	expect(layout.order.indexOf('own-1')).toBe(layout.order.indexOf('companyCard') + 1);
+
+	// after a reload: the title literal, the fields in order, gone from Company
+	await page.reload();
+	let own;
+	({app, detailId, company, own} = await openContact(neuralLink, c.id));
+	await until(async () => (await page.locator('#' + own).textContent()).includes('ABNANL2A'), 'the own card');
+	await expect(page.locator('#' + own + ' .go-detail-card-header')).toContainText(title);
+	await expect(page.locator('#' + own + ' .go-detail-card-header b')).toHaveCount(0);
+	expect((await page.locator('#' + own).textContent()).indexOf('NL91ABNA0417164300'))
+		.toBeLessThan((await page.locator('#' + own).textContent()).indexOf('ABNANL2A'));
+	await expect(page.locator('#' + company)).not.toContainText('ABNANL2A');
+	await expect(page.locator('#' + company)).not.toContainText('NL91ABNA0417164300');
+	await shot(page.locator('#' + detailId), 'layoutDetailOwnCard');
+
+	// the phone shows the saved layout as before
+	if (process.env.NEO_SCREENSHOTS) {
+		await page.setViewportSize({width: 390, height: 844});
+		await page.reload();
+		({own} = await openContact(neuralLink, c.id));
+		await until(async () => (await page.locator('#' + own).textContent()).includes('ABNANL2A'), 'the own card on the phone');
+		await page.locator('#' + own).scrollIntoViewIfNeeded();
+		await page.screenshot({path: `${process.env.NEO_SCREENSHOTS}/layoutDetailOwnCardPhone.png`});
+		await page.setViewportSize({width: 1400, height: 1000});
+		await page.reload();
+		({app, detailId, company, own} = await openContact(neuralLink, c.id))
+	}
+
+	// rename: the editor shows the stored title as text, Save, reload
+	win = await openEditor(app, detailId);
+	ed  = editor(page, app, win);
+	await expect(ed.root.locator('.go-layout-card[data-record-id="own-1"] h4')).toHaveText(title);
+	await ed.button('rename', 'own-1').click();
+	await expect(page.locator('.go-text-prompt input')).toHaveValue(title);
+	await prompt('Payments');
+	await expect(ed.root.locator('.go-layout-card[data-record-id="own-1"] h4')).toHaveText('Payments');
+	await saveEditor(app, detailId, win);
+	expect((await stored()).cards['own-1'].title).toBe('Payments');
+
+	await page.reload();
+	({app, detailId, company, own} = await openContact(neuralLink, c.id));
+	await expect(page.locator('#' + own + ' .go-detail-card-header')).toContainText('Payments');
+
+	// delete: asks (the card holds fields), Save, reload: gone, its fields under Removed
+	win = await openEditor(app, detailId);
+	ed  = editor(page, app, win);
+	await ed.button('deletecard', 'own-1').click();
+	await page.locator('.go-confirm-dialog button', {hasText: 'Yes'}).click();
+	await expect(ed.root.locator('.go-layout-card[data-record-id="own-1"]')).toHaveCount(0);
+	await saveEditor(app, detailId, win);
+
+	layout = await stored();
+	expect(layout.cards?.['own-1']).toBeUndefined();
+	expect(layout.order).not.toContain('own-1');
+	expect(layout.hiddenFields).toEqual(['IBAN', 'BIC']);
+
+	await page.reload();
+	({app, detailId, company} = await openContact(neuralLink, c.id, false));
+	await until(async () => (await page.locator('#' + company).textContent()).includes('D-42'), 'the Company card');
+	expect(await app.queryComponent({ownCard: true}, ['id'])).toEqual([]);
+	await expect(page.locator('#' + company)).not.toContainText('ABNANL2A');
+
+	win = await openEditor(app, detailId);
+	ed  = editor(page, app, win);
+	await expect(ed.item('IBAN')).toBeVisible();
+	await expect(ed.item('BIC')).toBeVisible();
+
+	// Reset removes own cards too
+	await ed.root.locator('button[data-action="newcard"]').click();
+	await prompt('Temporary');
+	await expect(ed.root.locator('.go-layout-card[data-record-id="own-1"]')).toHaveCount(1);
+	await page.locator('#' + win + ' .go-dialog-buttons button', {hasText: 'Reset'}).click();
+	await expect(ed.root.locator('.go-layout-card[data-record-id="own-1"]')).toHaveCount(0);
+	expect(await ed.draft()).toEqual({});
+	expect(await app.queryComponent({ownCard: true}, ['id'])).toEqual([]);
+	await page.locator('#' + win + ' .go-dialog-buttons button', {hasText: 'Cancel'}).click();
+	await until(async () => !(await app.getComponent(detailId, ['editingLayout'])).editingLayout, 'the editor to close');
+
+	// a detail without declared fields (a note) offers no New card
+	const [[, {ids: [noteBookId]}]] = await jmap(page, [['NoteBook/query', {filter: {permissionLevel: 30}}, 'q']]),
+		  [[, {created: {n}}]]      = await jmap(page, [['Note/set', {create: {n: {name: lastName, noteBookId, content: '<p>x</p>'}}}, 's']]);
+
+	try {
+		const noteView   = await openModule(app, 'notes'),
+			  noteDetail = (await app.callMethod(noteView, 'initialLoad.then'), await openDetail(app, 'notes/note/' + n.id)),
+			  noteWin    = await openEditor(app, noteDetail);
+
+		await expect(page.locator('#' + noteWin + ' .go-layout-card').first()).toBeVisible();
+		await expect(page.locator('#' + noteWin + ' button[data-action="newcard"]')).toHaveCount(0);
+		await page.locator('#' + noteWin + ' .go-dialog-buttons button', {hasText: 'Cancel'}).click()
+	} finally {
+		await cleanUp(page, 'Note', 'name', lastName)
+	}
+});

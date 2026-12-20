@@ -1,4 +1,4 @@
-import {orderKeys, resolveFields} from '../ViewLayout.mjs';
+import {orderKeys, OWN_CARD, resolveFields} from '../ViewLayout.mjs';
 
 /**
  * @summary The draft of GO.detail.LayoutWindow: pure functions over a layout (GO.ViewLayout format v2). Each returns a
@@ -19,6 +19,30 @@ import {orderKeys, resolveFields} from '../ViewLayout.mjs';
  * @type {Array<[Number, String]>}
  */
 export const WIDTHS = [[12, 'Full width'], [9, '3/4'], [8, '2/3'], [6, '1/2'], [4, '1/3'], [3, '1/4']];
+
+/**
+ * Most keys of a layout list (`hiddenFields`), as the server's ViewLayout::MAX_KEYS
+ * @type {Number}
+ */
+export const MAX_KEYS = 200;
+
+/**
+ * Most own cards of a layout, as the server's ViewLayout::MAX_OWN_CARDS
+ * @type {Number}
+ */
+export const MAX_OWN_CARDS = 20;
+
+/**
+ * Most entries of `cards`, as the server's ViewLayout::MAX_CARDS
+ * @type {Number}
+ */
+export const MAX_CARDS = 100;
+
+/**
+ * Longest title of an own card, in characters, as the server's ViewLayout::MAX_TITLE
+ * @type {Number}
+ */
+export const MAX_TITLE = 100;
 
 const keyOf = entry => typeof entry === 'string' ? entry : entry.key;
 
@@ -264,4 +288,96 @@ export function moveCardBy(layout, keys, key, delta) {
           target = order[order.indexOf(key) + delta];
 
     return target ? moveCard(layout, keys, key, target, delta < 0 ? 'before' : 'after') : null
+}
+
+/**
+ * @summary The own cards of a layout (`cards` keys `own-<n>`).
+ * @param {Object} layout
+ * @returns {String[]}
+ */
+export function ownCards(layout) {
+    return Object.keys(layout.cards || {}).filter(key => OWN_CARD.test(key))
+}
+
+/**
+ * @summary Why a title can't be an own card's: empty, too long or with control characters (as the server checks it).
+ * @param {String} title trimmed
+ * @returns {String|null} the English message, null: valid
+ */
+export function titleError(title) {
+    return !title ? 'This field is required'
+        : [...title].length > MAX_TITLE ? 'The title is too long'
+        : /\p{Cc}/u.test(title) ? 'The title contains invalid characters' : null
+}
+
+/**
+ * @summary The key a new own card gets: the lowest `own-<n>` no list of the layout names; null when the server's
+ * limits (own cards, cards, keys in `order`) leave no room for one.
+ * @param {Object} layout
+ * @returns {String|null}
+ */
+export function newOwnCardKey(layout) {
+    const used = new Set([...Object.keys(layout.cards || {}), ...layout.order || [], ...layout.hidden || []]),
+          n    = Array.from({length: 999}, (_, i) => i + 1).find(i => !used.has(`own-${i}`));
+
+    return ownCards(layout).length < MAX_OWN_CARDS && Object.keys(layout.cards || {}).length < MAX_CARDS
+        && (layout.order || []).length < MAX_KEYS && n ? `own-${n}` : null
+}
+
+/**
+ * @summary Adds an empty own card with 2 columns at the end of the cards: the lowest unused key `own-<n>`.
+ * @param {Object} layout
+ * @param {String} title plain text
+ * @returns {{layout: Object, key: String}|null} null: no room (newOwnCardKey())
+ */
+export function addOwnCard(layout, title) {
+    const key = newOwnCardKey(layout);
+
+    if (!key) {
+        return null
+    }
+
+    const draft = structuredClone(layout);
+
+    draft.cards = {...draft.cards, [key]: {title, columns: 2, fields: []}};
+    // after the stored order: cards the order doesn't name follow their predecessor, so this stays last
+    draft.order = [...draft.order || [], key];
+    return {layout: draft, key}
+}
+
+/**
+ * @summary Renames an own card.
+ * @param {Object} layout
+ * @param {String} key
+ * @param {String} title plain text
+ * @returns {Object}
+ */
+export function renameOwnCard(layout, key, title) {
+    const draft = structuredClone(layout);
+
+    draft.cards[key] = {...draft.cards[key], title};
+    return draft
+}
+
+/**
+ * @summary Deletes an own card: its card entry and its `order` entry; all its stored fields (also those the editing
+ * user can't use) go to `hiddenFields` ("Removed").
+ * @param {Object} layout
+ * @param {String} key
+ * @returns {Object|null} null: `hiddenFields` would exceed MAX_KEYS
+ */
+export function deleteOwnCard(layout, key) {
+    const draft  = structuredClone(layout),
+          list   = draft.hiddenFields || [],
+          fields = (draft.cards?.[key]?.fields || []).map(keyOf).filter(field => !list.includes(field)),
+          hidden = [...list, ...new Set(fields)];
+
+    if (hidden.length > MAX_KEYS) {
+        return null
+    }
+
+    delete draft.cards?.[key];
+    draft.order = (draft.order || []).filter(k => k !== key);
+    hidden.length && (draft.hiddenFields = hidden);
+    return draft
 }

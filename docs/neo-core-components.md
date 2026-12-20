@@ -3906,7 +3906,15 @@ Card B of the v2 design (sections 4.1-4.6). `GO.detail.LayoutWindow` (popout, ma
   catalogue. An `aria-live` status says where a field went.
 - **Phone**: `GO.detail.Panel` follows `watchPhone()` into `phoneLayout`; `createLayoutMenuItems()` offers nothing on
   a phone and the ⋮ menu is rebuilt when it changes. An open editor stays open.
-- Not in this card: own cards UI (new, rename, delete) and "start a new row" (both kept when stored).
+- Not in this card: "start a new row" (kept when stored).
+- **Own cards UI** (card C of the design, section 4.7): `New card` under the canvas, only when the entity declares
+  fields and fewer than 20 own cards exist, asks a title (`GO.view.TextPrompt`, checked by `titleError()` as the
+  server does) and adds `own-<lowest free n>` with 2 columns at the end of `order`. An own card's header has Rename and
+  Delete instead of show/hide; default cards can't be renamed or deleted. Delete asks when the card stores fields, then
+  removes its `cards` and `order` entries and puts all its stored keys (also ones the editing user lacks) into
+  `hiddenFields`; `deleteOwnCard()` returns null when that would pass `MAX_KEYS` (200) and the editor says so without
+  touching the draft. The draft functions are in `layoutDraft.mjs` (`addOwnCard`, `renameOwnCard`, `deleteOwnCard`); an
+  empty own card shows in the editor only (the detail hides an empty PropertyList).
 
 ## Layout gap classes and min-height default (2026-12-19)
 

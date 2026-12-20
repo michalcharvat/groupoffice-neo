@@ -261,4 +261,14 @@
         font-size    : .85em;
         padding      : 0 go.dp(6);
     }
+
+    .go-layout-new-card {
+        align-items  : center;
+        border       : 1px dashed var(--fg-line);
+        border-radius: go.dp(16);
+        display      : inline-flex;
+        gap          : go.dp(4);
+        margin-top   : go.dp(8);
+        padding      : 0 go.dp(12) 0 go.dp(8);
+    }
 }
