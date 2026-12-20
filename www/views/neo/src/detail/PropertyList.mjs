@@ -75,16 +75,17 @@ class PropertyList extends Card {
      * @param {Array<Array|Object>} cells [cls, label, value, {field, id, action}] each, or {heading}; falsy ones are left out
      */
     setCells(cells) {
-        const panel = this.up({isDetailPanel: true});
+        const me    = this,
+              panel = me.up({isDetailPanel: true});
 
-        this.setHtml(cellsHtml((cells || []).map(cell => {
+        me.setHtml(cellsHtml((cells || []).map(cell => {
             const field = Array.isArray(cell) && cell[3]?.field;
 
             if (!field || !panel) {
                 return cell
             }
 
-            panel.registerLayoutField(field, cell[1]);
+            panel.registerLayoutField(field, cell[1], me.layoutCardKey());
 
             if (panel.isLayoutHidden(field, 'hiddenFields')) {
                 return null
@@ -92,6 +93,20 @@ class PropertyList extends Card {
 
             return panel.viewLayout.hiddenFields?.includes(field) ? [cell[0] + ' go-layout-hidden', ...cell.slice(1)] : cell
         })))
+    }
+
+    /**
+     * @summary The layout key of the detail card this list is in (itself or a container above it), for the editor.
+     * @returns {String|null}
+     */
+    layoutCardKey() {
+        let item = this;
+
+        while (item && !item.layoutKey) {
+            item = Neo.getComponent(item.parentId)
+        }
+
+        return item?.layoutKey || null
     }
 
     /**

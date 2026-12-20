@@ -5,6 +5,7 @@ import Button          from '../button/Button.mjs';
 import EmptyState      from '../component/EmptyState.mjs';
 import {writeText}     from '../clipboard.mjs';
 import activeItem      from '../util/activeItem.mjs';
+import {watchPhone}    from '../util/device.mjs';
 import DetailFieldsets from '../customfields/DetailFieldsets.mjs';
 import {destroyEntities} from '../data/destroyEntities.mjs';
 import {download}      from '../download.mjs';
@@ -230,6 +231,12 @@ class Panel extends Container {
     editingLayout = false
 
     /**
+     * Whether the window is as narrow as a phone: no ⋮ Customize layout then (watchPhone())
+     * @member {Boolean|null} phoneLayout=null
+     */
+    phoneLayout = null
+
+    /**
      * Keyed fields the detail has shown (GO.detail.PropertyList setCells()): key => label, for the layout editor
      * @member {Map<String, String>} layoutFields
      */
@@ -356,6 +363,15 @@ class Panel extends Container {
 
         more.menu = me.createMoreMenu();
 
+        // ⋮ Customize layout is not offered on a phone; createLayoutMenuItems() is synchronous and reads the flag
+        me.stopWatchPhone = watchPhone(me, phone => {
+            me.phoneLayout = phone;
+            if (me.loadMoreMenu === Panel.prototype.loadMoreMenu) {
+                more.menu = me.createMoreMenu();
+                me.syncMoreMenu(me.record)
+            }
+        });
+
         // as classic: only with the files module
         if (me.cards.includes('files')) {
             const files = me.getReference('files');
@@ -387,6 +403,7 @@ class Panel extends Container {
      */
     destroy(...args) {
         this.removeStateListener?.();
+        this.stopWatchPhone?.();
         clearTimeout(this.loadMaskTimer);
         super.destroy(...args)
     }
@@ -474,12 +491,13 @@ class Panel extends Container {
     }
 
     /**
-     * @summary The ⋮ Customize layout item, for users who may change the layout (GO.ViewLayout mayEditLayout()).
+     * @summary The ⋮ Customize layout item, for users who may change the layout (GO.ViewLayout mayEditLayout()), not on
+     * a phone (`phoneLayout`, followed by watchPhone()).
      * @returns {Object[]}
      * @protected
      */
     createLayoutMenuItems() {
-        return mayEditLayout(this.className)
+        return !this.phoneLayout && mayEditLayout(this.className)
             ? [{id: 'customizeLayout', text: t('Customize layout'), icon: 'dashboard_customize', handler: () => this.editLayout()}]
             : []
     }
@@ -596,18 +614,10 @@ class Panel extends Container {
             me.registerLayoutField(key, label, cardKey);
 
             try {
-                if (field.show && !field.show(record, me)) {
+                const value = await me.fieldValue(field, record);
+
+                if (value === null) {
                     return ''
-                }
-
-                let value = await field.value?.(record, me);
-
-                if (field.type === 'boolean' ? value == null : isEmptyValue(value)) {
-                    return ''
-                }
-
-                if (FIELD_FORMATS[field.type] && !(typeof value === 'object' && 'html' in value)) {
-                    value = FIELD_FORMATS[field.type](value)
                 }
 
                 if (field.cell === false) {
@@ -623,6 +633,40 @@ class Panel extends Container {
         }));
 
         return cells.join('')
+    }
+
+    /**
+     * @summary The value of a declared field for a record, formatted by its `type`: text, or {html} (trusted); null when
+     * it shows nothing (show() false, an empty value). The layout editor shows it on the field's tile.
+     * @param {Object} field a declared field (ModuleRegistry `detailFields`)
+     * @param {Object} record
+     * @returns {Promise<String|Object|null>}
+     */
+    async fieldValue(field, record) {
+        if (field.show && !field.show(record, this)) {
+            return null
+        }
+
+        const value = await field.value?.(record, this);
+
+        if (field.type === 'boolean' ? value == null : isEmptyValue(value)) {
+            return null
+        }
+
+        return FIELD_FORMATS[field.type] && !(typeof value === 'object' && 'html' in value) ? FIELD_FORMATS[field.type](value) : value
+    }
+
+    /**
+     * @summary Disables the ⋮ items the record doesn't allow: Delete, Copy link.
+     * @param {Object|null} record
+     * @protected
+     */
+    syncMoreMenu(record) {
+        const me   = this,
+              more = me.getReference('moreButton');
+
+        more.setMenuItemDisabled('delete', !record || !me.canDelete(record));
+        me.copyLink && more.setMenuItemDisabled('copyLink', !record || !me.getRoute(record))
     }
 
     /**
@@ -971,8 +1015,7 @@ class Panel extends Container {
         me.toggleCls('go-detail-nothing-selected', !record && !notFound && !me.requestedId && !me.hostRecord);
         me.getReference('editButton').disabled = !record || !me.canEdit(record);
         more.disabled = !record;
-        more.setMenuItemDisabled('delete', !record || !me.canDelete(record));
-        me.copyLink && more.setMenuItemDisabled('copyLink', !record || !me.getRoute(record));
+        me.syncMoreMenu(record);
 
         if (me.hasLinks) {
             me.getReference('addLinkButton').setEntity(entity, id, record);
@@ -1025,7 +1068,9 @@ class Panel extends Container {
         me.getReference('moduleCards')?.setEntity(...me.isLayoutHidden('moduleCards') ? [null, null, null] : [entity, id, record]);
 
         me.renderRecord(record);
-        me.renderFields(record)
+        me.renderFields(record);
+        // a popped-out layout editor shows the values of the record shown now
+        me.fire('showRecord', {record})
     }
 
     /**

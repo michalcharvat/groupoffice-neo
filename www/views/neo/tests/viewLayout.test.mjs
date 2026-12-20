@@ -187,6 +187,11 @@ describe('GO.ViewLayout', () => {
 
         assert.ok(panel.createMoreMenu().some(item => item.id === 'customizeLayout'));
 
+        // the editor is desktop only (watchPhone() sets the flag)
+        panel.phoneLayout = true;
+        assert.ok(!panel.createMoreMenu().some(item => item.id === 'customizeLayout'), 'not on a phone');
+        panel.phoneLayout = false;
+
         client.user = {id: 3, isAdmin: false};
         client.session.capabilities = {};
         assert.ok(!panel.createMoreMenu().some(item => item.id === 'customizeLayout'), 'not for other users');
