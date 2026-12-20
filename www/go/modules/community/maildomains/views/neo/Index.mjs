@@ -13,6 +13,8 @@ ModuleRegistry.register({
     icon      : 'email',
     // header search results: "#maildomains/5" (GOUI route)
     routes    : {MailDomain: id => String(id)},
+    // the fields of the domain detail (GO.detail.Panel field card, layout v2)
+    detailFields: {MailDomain: () => import('./view/domainFields.mjs')},
     mainView  : () => import('./view/Main.mjs'),
     // card in System settings (GOUI SystemSettings: the mail host)
     systemSettings: {

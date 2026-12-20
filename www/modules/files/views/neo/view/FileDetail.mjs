@@ -1,11 +1,10 @@
 import Button       from '../../../../../views/neo/src/button/Button.mjs';
-import {cellsHtml} from '../../../../../views/neo/src/detail/cells.mjs';
 import Panel        from '../../../../../views/neo/src/detail/Panel.mjs';
 import PropertyList from '../../../../../views/neo/src/detail/PropertyList.mjs';
 import client       from '../../../../../views/neo/src/jmap/Client.mjs';
-import {escapeHtml, fileSize} from '../../../../../views/neo/src/Format.mjs';
+import ModuleRegistry from '../../../../../views/neo/src/ModuleRegistry.mjs';
 import {translator} from '../../../../../views/neo/src/Translate.mjs';
-import {decodeEntities as decode, fileIcon, isFolder} from '../util.mjs';
+import {isFolder} from '../util.mjs';
 
 const t = translator('legacy', 'files');
 
@@ -16,6 +15,10 @@ const t = translator('legacy', 'files');
  * Below the properties the cards of GO.DisplayPanel, for the legacy entities `File` and `Folder`: custom fields
  * (values from the display response, the entities have no JMAP get), comments, links and history. Virtual folders
  * of the tree (shared, address book roots: no numeric id) get none of them.
+ *
+ * The card is a field card: the panel fills it with the fields of view/fileFields.mjs (ModuleRegistry `detailFields`
+ * File and Folder), placed by the layout; a virtual folder, which is no entity, gets the Folder fields here
+ * (renderFields()).
  *
  * The host shows a grid record with setRecord(record); the display response completes it. Edit opens the
  * properties, ⋮ shows the host's item menu (`menuItems`).
@@ -76,7 +79,9 @@ class FileDetail extends Panel {
      * @returns {Object[]}
      */
     createBody() {
-        return [{module: PropertyList, reference: 'card', header: false}]
+        return [{module: PropertyList, reference: 'card', header: false, layoutTitle: t('Properties'), columns: 1,
+            fields: ['name', 'path', 'url', 'type', 'size', 'comment', 'ctime', 'username', 'mtime', 'musername', 'locked',
+                'content_expire_date', 'download_link']}]
     }
 
     /**
@@ -161,56 +166,40 @@ class FileDetail extends Panel {
     }
 
     /**
-     * @summary Shows the file or folder, null: empties the card.
+     * @summary The Open and Download buttons of a file; the card fills itself (renderFields()).
      * @param {Object|null} data
      */
     renderRecord(data) {
-        let me     = this,
-            folder = data && isFolder(data),
-            card   = me.getReference('card');
+        let me   = this,
+            file = !!data && !isFolder(data);
 
-        me.getReference('openButton').hidden     = !data || folder;
-        me.getReference('downloadButton').hidden = !data || folder;
+        me.getReference('openButton').hidden     = !file;
+        me.getReference('downloadButton').hidden = !file
+    }
 
-        if (!data) {
-            card.setHtml('');
+    /**
+     * @summary The field cards; a virtual folder is no entity, so GO.detail.Panel leaves them empty: they get the
+     * Folder fields here, as the layout places them.
+     * @param {Object|null} record
+     * @returns {Promise<void>}
+     * @protected
+     */
+    async renderFields(record) {
+        let me = this;
+
+        await super.renderFields(record);
+
+        if (!record || me.isDestroyed || me.getEntityName(record) || record !== me.record) {
             return
         }
 
-        const thumb = !folder && data.thumbnail_url
-            ? `<img class="go-files-thumb" src="${escapeHtml(data.thumbnail_url)}" alt="">`
-            : `<i class="go-icon go-files-detail-icon">${fileIcon(data)}</i>`;
+        // the card and own cards: a field the layout moved shows in its card
+        const cards     = me.getReference('scroller').items.filter(item => item.fields),
+              defaults  = Object.fromEntries(cards.map(card => [card.layoutKey, {columns: card.columns, fields: card.fields}])),
+              catalogue = await ModuleRegistry.loadDetailFields('Folder'),
+              html      = await Promise.all(cards.map(card => me.fieldCardHtml(card.layoutKey, record, catalogue, defaults)));
 
-        const locked = data.locked_user_name || (data.locked_user_id > 0 ? t('Yes') : '');
-
-        const lines = folder ? [
-            [t('Location'), decode(data.path)],
-            [t('URL'), data.url ? {html: `<a href="${escapeHtml(data.url)}" target="_blank" rel="noopener">${escapeHtml(data.url)}</a>`} : ''],
-            [t('Type'), data.type],
-            [t('Comment'), data.comment],
-            // ExtJS FolderPanel's CreateModifyPanel
-            [t('Created at'), data.ctime],
-            [t('Created by'), decode(data.username)],
-            [t('Modified at'), data.mtime],
-            [t('Modified by'), decode(data.musername)]
-        ] : [
-            [t('Location'), decode(data.path)],
-            [t('Type'), data.type],
-            [t('Size'), typeof data.size === 'number' || /^\d+$/.test(String(data.size ?? '')) ? fileSize(+data.size) : data.size],
-            [t('Created at'), data.ctime],
-            [t('Created by'), decode(data.username)],
-            [t('Modified at'), data.mtime],
-            [t('Modified by'), decode(data.musername)],
-            [t('Locked by'), locked],
-            [t('Content expires at'), data.content_expire_date],
-            [t('Download link'), data.download_link ? {html: `<a href="${escapeHtml(data.download_link)}" target="_blank" rel="noopener">${escapeHtml(data.download_link)}</a>`} : '']
-        ];
-
-        // the preview over the name, as before (no small avatar: thumbnails are pictures of the file)
-        card.setHtml(`<div class="go-files-detail-head s12">${thumb}<h3>${escapeHtml(data.name)}</h3>` +
-            (data.error ? `<p class="go-form-error">${escapeHtml(data.error)}</p>` : '') + '</div>' +
-            cellsHtml(lines.filter(([, value]) => value !== null && value !== undefined && value !== '')
-                .map(([label, value]) => ['s12 pad', label, value])))
+        me.isDestroyed || record !== me.record || cards.forEach((card, i) => card.isDestroyed || card.setHtml(html[i]))
     }
 
     fireAction(action) {

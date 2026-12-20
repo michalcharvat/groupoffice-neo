@@ -1,4 +1,6 @@
 - Core: Customize layout - add, remove and drag detail fields, set their width and the columns of a card
+- Files: detail fields can be arranged in Customize layout
+- Mail domains: detail fields can be arranged in Customize layout
 - Core: detail layouts can set field widths, card columns and own cards; modules declare their detail fields once
 - E-mail: in the new web client the checkbox a module puts next to an address in a message's header (e.g. linking the message to that contact) looks like the other checkboxes of the theme, also in the dark theme, instead of the browser's plain checkbox
 - Core: in the new web client the open list of a drop-down field lines up with the field: the text of each option starts under the field's text, and in a user picker the avatars and names sit under the selected user's avatar and name
