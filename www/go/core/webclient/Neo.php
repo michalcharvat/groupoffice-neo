@@ -363,16 +363,17 @@ class Neo {
 	}
 
 	/**
-	 * $config['favicon'] (as in the classic Layout.php) or GroupOffice's; a relative path is relative to the
-	 * installation, not to the page's <base>
+	 * The tab icon's tags: $config['favicon'] (as in the classic Layout.php) or the neo N mark
+	 * (neo\HomeScreen::favicon()); a relative path is relative to the installation, not to the page's <base>
 	 */
-	private function favicon(string $root): string
+	private function favicon(string $root, string $scheme): string
 	{
 		$favicon = (string) (go()->getConfig()['favicon'] ?? '');
 		if ($favicon === '') {
-			return $root . 'favicon.ico';
+			return neo\HomeScreen::favicon($root, $scheme);
 		}
-		return preg_match('#^([a-z][a-z0-9+.-]*:|/)#i', $favicon) ? $favicon : $root . $favicon;
+		$url = preg_match('#^([a-z][a-z0-9+.-]*:|/)#i', $favicon) ? $favicon : $root . $favicon;
+		return '<link rel="icon" href="' . htmlspecialchars($url) . '">' . "\n";
 	}
 
 	private function theme(): array
@@ -471,7 +472,7 @@ class Neo {
 	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 	<title><?= htmlspecialchars(GO::config()->title) ?></title>
 	<base href="<?= $neo ?>apps/go/">
-	<link rel="icon" href="<?= htmlspecialchars($this->favicon($root)) ?>">
+	<?= $this->favicon($root, $theme['scheme']) ?>
 	<?= neo\HomeScreen::head($root, $theme['scheme']) ?>
 <?php /* neo 14.1 puts its sheets in cascade layers, and an unlayered sheet beats every layer. Font Awesome and
 	the modules' sheets join neo's `neo.rules`, like theme-go (buildScripts/layerGoTheme.mjs), so they compete

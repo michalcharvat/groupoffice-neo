@@ -27,6 +27,12 @@ class HomeScreen {
 	/** square icons: apple-touch-icon (180) and the manifest's (192, 512) */
 	public const ICON_SIZES = [180, 192, 512];
 
+	/** the browser tab's PNG icons, next to the SVG one (favicon()) */
+	public const FAVICON_SIZES = [16, 32, 48];
+
+	/** corner radius of the favicon's square in its 43-unit box, as app-icon.svg's outline */
+	private const FAVICON_RADIUS = 9.73;
+
 	/**
 	 * iOS screens in CSS pixels and device pixel ratio [width, height, ratio], portrait; each gets a
 	 * portrait and a landscape startup image. iOS shows a white screen for a size it has no image for.
@@ -69,7 +75,7 @@ class HomeScreen {
 	 * URL of an image
 	 *
 	 * @param string $base URL of views/neo/, ending in '/', or '' relative to it
-	 * @param string $kind 'icon', 'maskable' (Android masks it to its own shape) or 'splash'
+	 * @param string $kind 'icon', 'maskable' (Android masks it to its own shape), 'splash' or 'favicon' (the browser tab's)
 	 * @param string $color 6 hex digits
 	 */
 	public static function imageUrl(string $base, string $kind, int $width, int $height, string $color): string
@@ -148,12 +154,50 @@ class HomeScreen {
 	}
 
 	/**
+	 * The browser tab icon's tags: PNGs for browsers without SVG icons, then the SVG one, which
+	 * Chrome and Firefox prefer
+	 *
+	 * @param string $root URL of the installation, ending in '/'
+	 * @param string $scheme the user's colour scheme: light, dark or system
+	 */
+	public static function favicon(string $root, string $scheme): string
+	{
+		$color = $scheme === 'dark' ? self::DARK : self::color();
+		$html = '';
+		foreach (self::FAVICON_SIZES as $size) {
+			$html .= '<link rel="icon" type="image/png" sizes="' . $size . 'x' . $size . '" href="' . htmlspecialchars(self::imageUrl($root . 'views/neo/', 'favicon', $size, $size, $color), ENT_QUOTES) . '">' . "\n";
+		}
+		return $html . '<link rel="icon" type="image/svg+xml" sizes="any" href="' . htmlspecialchars($root . 'views/neo/icon.php?k=svg&c=' . $color . '&v=' . rawurlencode(go()->getVersion() . '-' . self::REVISION), ENT_QUOTES) . '">' . "\n";
+	}
+
+	/**
+	 * The SVG tab icon: the favicon mark on a rounded square of the colour, dark when the browser is
+	 *
+	 * @param string $color 6 hex digits, validColor()
+	 */
+	public static function faviconSvg(string $color): string
+	{
+		// the mark file is a whole <svg>: nested, it fills the outer one
+		return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 43 43"><style>@media (prefers-color-scheme: dark) { rect { fill: #' . self::DARK . ' } }</style>'
+			. '<rect width="43" height="43" rx="' . self::FAVICON_RADIUS . '" fill="#' . $color . '"/>'
+			. trim(file_get_contents(self::imagePath('favicon-mark.svg'))) . '</svg>';
+	}
+
+	private static function imagePath(string $file): string
+	{
+		return go()->getEnvironment()->getInstallPath() . '/views/neo/resources/images/' . $file;
+	}
+
+	/**
 	 * Whether an image of this kind and size exists; icon.php draws no other (any size would be a way to load the server)
 	 */
 	public static function validImage(string $kind, int $width, int $height): bool
 	{
 		if ($kind === 'icon' || $kind === 'maskable') {
 			return $width === $height && in_array($width, self::ICON_SIZES, true);
+		}
+		if ($kind === 'favicon') {
+			return $width === $height && in_array($width, self::FAVICON_SIZES, true);
 		}
 		if ($kind !== 'splash') {
 			return false;
@@ -199,11 +243,14 @@ class HomeScreen {
 	 */
 	public static function image(string $kind, int $width, int $height, string $color): string
 	{
-		$img = imagecreatetruecolor($width, $height);
 		[$r, $g, $b] = array_map('hexdec', str_split($color, 2));
+		if ($kind === 'favicon') {
+			return self::faviconImage($width, $r, $g, $b);
+		}
+		$img = imagecreatetruecolor($width, $height);
 		imagefill($img, 0, 0, imagecolorallocate($img, $r, $g, $b));
 
-		$mark = imagecreatefrompng(go()->getEnvironment()->getInstallPath() . '/views/neo/resources/images/app-icon.png');
+		$mark = imagecreatefrompng(self::imagePath('app-icon.png'));
 		imagealphablending($img, true);
 		// maskable: inside the safe zone, the circle of 80% Android may cut the rest off by
 		$size = (int) round(min($width, $height) * ['icon' => .6, 'maskable' => .5, 'splash' => .25][$kind]);
@@ -211,6 +258,38 @@ class HomeScreen {
 
 		ob_start();
 		imagepng($img, null, 9);
+		return ob_get_clean();
+	}
+
+	/**
+	 * The PNG tab icon: faviconSvg() drawn with GD, 8 times the size and scaled down for smooth corners
+	 */
+	private static function faviconImage(int $size, int $r, int $g, int $b): string
+	{
+		$big = $size * 8;
+		$img = imagecreatetruecolor($big, $big);
+		imagealphablending($img, false);
+		imagefill($img, 0, 0, imagecolorallocatealpha($img, 0, 0, 0, 127));
+		$fill = imagecolorallocate($img, $r, $g, $b);
+		$rad = (int) round($big * self::FAVICON_RADIUS / 43);
+		imagefilledrectangle($img, $rad, 0, $big - 1 - $rad, $big - 1, $fill);
+		imagefilledrectangle($img, 0, $rad, $big - 1, $big - 1 - $rad, $fill);
+		foreach ([$rad, $big - 1 - $rad] as $x) {
+			foreach ([$rad, $big - 1 - $rad] as $y) {
+				imagefilledellipse($img, $x, $y, 2 * $rad, 2 * $rad, $fill);
+			}
+		}
+		imagealphablending($img, true);
+		$mark = imagecreatefrompng(self::imagePath('favicon-mark.png'));
+		imagecopyresampled($img, $mark, 0, 0, 0, 0, $big, $big, imagesx($mark), imagesy($mark));
+
+		$out = imagecreatetruecolor($size, $size);
+		imagealphablending($out, false);
+		imagesavealpha($out, true);
+		imagecopyresampled($out, $img, 0, 0, 0, 0, $size, $size, $big, $big);
+
+		ob_start();
+		imagepng($out, null, 9);
 		return ob_get_clean();
 	}
 }

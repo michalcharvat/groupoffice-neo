@@ -10,15 +10,33 @@ use PHPUnit\Framework\TestCase;
 class HomeScreenTest extends TestCase
 {
 	private ?string $primary = null;
+	private array $config = [];
 
 	protected function setUp(): void
 	{
 		$this->primary = go()->getSettings()->primaryColor;
+		$this->config = go()->getConfig();
 	}
 
 	protected function tearDown(): void
 	{
 		go()->getSettings()->primaryColor = $this->primary;
+		go()->setConfig($this->config);
+	}
+
+	/**
+	 * The neo page's <head>, with $config['favicon'] set to this value ('' for none)
+	 */
+	private function neoHead(string $favicon): string
+	{
+		go()->setConfig(['favicon' => $favicon] + $this->config);
+		ob_start();
+		try {
+			Neo::get()->render();
+		} finally {
+			$page = ob_get_clean();
+		}
+		return substr($page, 0, strpos($page, '</head>'));
 	}
 
 	public function testManifestMeetsChromeInstallability(): void
@@ -79,16 +97,14 @@ class HomeScreenTest extends TestCase
 
 	public function testNeoPageHeadCarriesTheTags(): void
 	{
-		ob_start();
-		try {
-			Neo::get()->render();
-		} finally {
-			$page = ob_get_clean();
-		}
-		$head = substr($page, 0, strpos($page, '</head>'));
+		$head = $this->neoHead('');
 
 		$this->assertStringContainsString('<link rel="manifest" href="', $head);
 		$this->assertStringContainsString('<link rel="apple-touch-icon"', $head);
+		// the tab icon: the N mark, not the classic favicon.ico, unless the admin set $config['favicon']
+		$this->assertStringContainsString('<link rel="icon" type="image/svg+xml" sizes="any" href="', $head);
+		$this->assertSame(count(HomeScreen::FAVICON_SIZES) + 1, substr_count($head, '<link rel="icon"'));
+		$this->assertStringNotContainsString('favicon.ico', $head);
 		$this->assertStringContainsString('<meta name="apple-mobile-web-app-capable" content="yes">', $head);
 		$this->assertSame(count(HomeScreen::SCREENS) * 2, substr_count($head, 'rel="apple-touch-startup-image"'));
 		// the boot screen of the installed app has the splash colour
@@ -96,6 +112,16 @@ class HomeScreenTest extends TestCase
 		$this->assertStringContainsString('.go-boot { background: #' . HomeScreen::color() . ';', $head);
 		// and the page itself from the first paint: no white screen between the startup image and the boot screen
 		$this->assertStringContainsString('html { background: #' . HomeScreen::color() . '; }', $head);
+	}
+
+	public function testAdminFaviconReplacesTheNeoIcons(): void
+	{
+		$head = $this->neoHead('img/a&b.ico');
+
+		$this->assertSame(1, substr_count($head, '<link rel="icon"'));
+		$this->assertMatchesRegularExpression('#<link rel="icon" href="[^"]*/img/a&amp;b\.ico">#', $head);
+		$this->assertStringNotContainsString('k=favicon', $head);
+		$this->assertStringContainsString('<link rel="icon" href="https://cdn.example.com/x.png">', $this->neoHead('https://cdn.example.com/x.png'));
 	}
 
 	public function testHeadFollowsColourScheme(): void
@@ -135,6 +161,56 @@ class HomeScreenTest extends TestCase
 		$this->assertFalse(HomeScreen::validImage('icon', 180, 192));
 		$this->assertFalse(HomeScreen::validImage('splash', 9000, 9000));
 		$this->assertFalse(HomeScreen::validImage('other', 180, 180));
+	}
+
+	public function testFaviconLinksPngSizesThenSvg(): void
+	{
+		go()->getSettings()->primaryColor = 'aa0011';
+		$tags = HomeScreen::favicon('/go/', 'light');
+
+		preg_match_all('/<link rel="icon" type="image\/png" sizes="(\d+)x\1" href="\/go\/views\/neo\/icon\.php\?k=favicon&amp;s=(\d+)x(\d+)&amp;c=aa0011&amp;v=[^"]+">/', $tags, $m, PREG_SET_ORDER);
+		$this->assertSame(['16', '32', '48'], array_column($m, 1));
+		foreach ($m as [, $size, $w, $h]) {
+			$this->assertSame([$size, $size], [$w, $h]);
+			$this->assertTrue(HomeScreen::validImage('favicon', (int) $w, (int) $h));
+		}
+		// the SVG last: browsers that read it take it over the PNGs
+		$this->assertMatchesRegularExpression('/<link rel="icon" type="image\/svg\+xml" sizes="any" href="\/go\/views\/neo\/icon\.php\?k=svg&amp;c=aa0011&amp;v=[^"]+">\n$/', $tags);
+		$this->assertStringContainsString('c=' . HomeScreen::DARK . '&amp;', HomeScreen::favicon('/', 'dark'));
+		$this->assertFalse(HomeScreen::validImage('favicon', 64, 64));
+		$this->assertFalse(HomeScreen::validImage('favicon', 16, 32));
+	}
+
+	public function testFaviconSvgIsTheMarkOnTheColour(): void
+	{
+		$svg = HomeScreen::faviconSvg('1652a1');
+		$doc = new \DOMDocument();
+
+		$this->assertTrue($doc->loadXML($svg));
+		$this->assertSame('svg', $doc->documentElement->nodeName);
+		$this->assertStringContainsString('<rect width="43" height="43" rx="9.73" fill="#1652a1"/>', $svg);
+		$this->assertStringContainsString('@media (prefers-color-scheme: dark) { rect { fill: #' . HomeScreen::DARK . ' } }', $svg);
+		$this->assertSame(2, $doc->getElementsByTagName('path')->length);
+	}
+
+	public function testFaviconPngHasRoundedCornersAndTheMark(): void
+	{
+		foreach (HomeScreen::FAVICON_SIZES as $size) {
+			$img = imagecreatefromstring(HomeScreen::image('favicon', $size, $size, '1652a1'));
+			$this->assertSame([$size, $size], [imagesx($img), imagesy($img)]);
+			// the corner outside the rounding is transparent, the edge's middle is the colour
+			$this->assertSame(127, (imagecolorat($img, 0, 0) >> 24) & 0x7f, "$size corner");
+			$this->assertSame(0x1652a1, imagecolorat($img, 0, intdiv($size, 2)) & 0xffffff, "$size edge");
+		}
+		// the white N: a good part of the square
+		$img = imagecreatefromstring(HomeScreen::image('favicon', 48, 48, '1652a1'));
+		$white = 0;
+		for ($x = 0; $x < 48; $x++) {
+			for ($y = 0; $y < 48; $y++) {
+				$white += (imagecolorat($img, $x, $y) & 0xffffff) === 0xffffff ? 1 : 0;
+			}
+		}
+		$this->assertGreaterThan(48 * 48 * .15, $white);
 	}
 
 	public function testImageIsPngOfTheSizeOnTheColour(): void
