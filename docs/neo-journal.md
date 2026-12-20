@@ -3,6 +3,15 @@
 What happened and why in the neo web client core: incidents, investigations, verdicts.
 Code changes are in CHANGELOG-neo.md; current rules in docs/neo-*.md; open work on the session board.
 
+## 2026-12-20 — Field cards in the lines look: TaskDetail converted, DeviceDetail stays v1
+- **Where:** `src/detail/PropertyList.mjs` (`look`, `keepVisible`), `Panel.mjs` (`fieldCardValues()`, `fieldCardLines()`), `LayoutWindow.mjs` (`isLinesCard()`); tasks `view/TaskDetail.mjs` + `view/taskFields.mjs`
+- **Refs:** card 20261220-214938 (follow-up of 20261220-202624, af4e7d794e) · [neo-core-components.md: Layout v2](neo-core-components.md#layout-v2-field-cards-detailfields-own-cards-2026-12-20) · tests `tests/viewLayout.test.mjs`, `tests/detailFieldsDeclared.test.mjs`, e2e `tasksLayout.spec.mjs`
+- **Why:** owner rule for layout v2, "My neděláme nic jiného než generátor HTML těch polí a editační část": the generated HTML stays what the detail renders. TaskDetail's `setLines()` writes a `<dl>`, which a grid field card would have changed.
+- **Done:** a field card with `look: 'lines'` fills the same `setLines()` pairs from the declared fields, ordered and removed by the layout; the editor offers no columns or widths for it. TaskDetail's card declares its ten lines (keys = Task properties); the title and status chip stay in `renderHeader()`, `keepVisible` keeps the card shown as before when it has no lines.
+- **Same look, checked:** the card's outerHTML (ids stripped) and the light / dark screenshots, desktop 1280x900 and 390x844, byte-identical before / after.
+- **Left v1:** zpushadmin `DeviceDetail`: devices are Z-Push data with no `entityName`, so `renderFields()` (entity + record id) never fills a field card for them, and no `detailFields` key exists to declare them under.
+- **Codex review** (gpt-6.2-astra): fixed: Percent complete moved into a card of cells broke its `<p>` (now `block: true`, the lines ignore it); a value that throws while it becomes HTML blanked the whole cells card (now only its cell, as before the refactor). Rejected: editor tiles of name lookups showing `-` while the names still load (the editor's value cache, all details alike, not this card); fixture cleanup by the `e2e tlay` prefix (the tasks specs' `cleanUpTasks()` pattern).
+
 ## 2026-12-20 — Detail fields sweep (core repo): two of seven details become field cards
 - **Where:** files `view/FileDetail.mjs` + `view/fileFields.mjs`, maildomains `view/DomainDetail.mjs` + `view/domainFields.mjs`; design `docs/plans/2026-12-20-neo-detail-layout-v2-design.md` section 7 point 3
 - **Refs:** card 20261220-202624 (after card A, 1e11033b6f) · tests `tests/detailFieldsDeclared.test.mjs`, e2e `filesLayout.spec.mjs`, `maildomainsLayout.spec.mjs`

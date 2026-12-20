@@ -1,3 +1,4 @@
+- Tasks: detail fields can be arranged in Customize layout
 - Core: detail fields declared by a module can keep an empty cell, show a label of their own in the cell (or none) and add cell classes, so converted details show what the classic ones did; a detail card that only uses `fields` for its own list (e.g. invoice rows) no longer breaks the detail
 - Core: Customize layout - create own detail cards and drag fields into them
 - Core: Customize layout - add, remove and drag detail fields, set their width and the columns of a card

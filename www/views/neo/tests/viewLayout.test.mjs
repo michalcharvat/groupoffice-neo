@@ -364,6 +364,15 @@ class FieldDetail extends Panel {
 }
 Neo.setupClass(FieldDetail);
 
+class LinesDetail extends FieldDetail {
+    static config = {className: 'GO.test.layoutfields.view.LinesDetail'}
+
+    createBody() {
+        return [{module: PropertyList, reference: 'linesCard', look: 'lines', keepVisible: true, fields: ['iban', 'note', 'paid']}]
+    }
+}
+Neo.setupClass(LinesDetail);
+
 class GapDetail extends FieldDetail {
     static config = {className: 'GO.test.layoutfields.view.GapDetail'}
 
@@ -517,6 +526,7 @@ describe('GO.detail.Panel field cards', () => {
         const own = panel.getReference('scroller').items.find(item => item.layoutKey === 'own-1');
 
         assert.ok(own?.ownCard);
+        assert.equal(own.look, 'cells', 'an own card is always a grid card');
         assert.equal(own.title, 'Billing <b>&');
         assert.equal(own.titleCmp.text, 'Billing <b>&', 'text, not HTML');
         assert.equal(panel.getReference('scroller').items[0], own, 'ordered by the layout');
@@ -542,6 +552,37 @@ describe('GO.detail.Panel field cards', () => {
         assert.equal(own.isDestroyed, true);
         assert.ok(!panel.getReference('scroller').items.some(item => item.ownCard));
         assert.match(html(panel, 'moneyCard'), /IBAN.*Note/);
+        panel.destroy()
+    });
+
+    it('a field card in the lines look fills setLines() pairs in the layout\'s order without removed fields', async () => {
+        const panel = Neo.create(LinesDetail, {appName: 'test'}),
+              card  = panel.getReference('linesCard'),
+              lines = () => card.getReference('lines').records.map(([label, value]) => [label, value?.html ?? value]);
+
+        panel.setRecord({id: 1, name: 'Acme', iban: 'NL01', note: 'a <b> note', paid: false});
+        await tick();
+        assert.deepEqual(lines(), [['IBAN', 'NL01'], ['Note', 'a <b> note'], ['Paid', 'No']], 'the default order, text not HTML');
+        assert.equal(card.getReference('html').html, '', 'no grid cells');
+        assert.equal(panel.layoutFieldCards.get('note'), 'linesCard', 'named for the editor');
+
+        // moved and removed; note, not in the stored list, goes after its predecessor
+        panel.previewLayout({hiddenFields: ['iban'], cards: {linesCard: {fields: ['paid', 'iban']}}});
+        await tick();
+        assert.deepEqual(lines(), [['Paid', 'No'], ['Note', 'a <b> note']]);
+
+        // while editing a removed line stays out (a line has no dimmed look)
+        panel.setEditingLayout(true);
+        await tick();
+        assert.deepEqual(lines(), [['Paid', 'No'], ['Note', 'a <b> note']]);
+        panel.setEditingLayout(false);
+
+        // keepVisible: without values the card stays as the detail set it
+        card.hidden = false;
+        panel.setRecord({id: 2, name: 'Empty'});
+        await tick();
+        assert.deepEqual(lines(), []);
+        assert.equal(card.hidden, false);
         panel.destroy()
     });
 

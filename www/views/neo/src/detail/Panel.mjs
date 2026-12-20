@@ -534,7 +534,7 @@ class Panel extends Container {
                 return false
             }
 
-            card ||= scroller.add({module: PropertyList, layoutKey: key, ownCard: true, flex: 'none', fields: [], columns: 2});
+            card ||= scroller.add({module: PropertyList, layoutKey: key, ownCard: true, flex: 'none', fields: [], columns: 2, look: 'cells'});
             // plain text: the card header shows it as text
             card.title = String(cards[key]?.title || '');
             return true
@@ -583,14 +583,47 @@ class Panel extends Container {
         me.fieldCatalogue = catalogue;
 
         await Promise.all(cards.map(async card => {
-            const html = await me.fieldCardHtml(card.layoutKey, record, catalogue, defaults);
+            const lines   = card.look === 'lines',
+                  content = await (lines ? me.fieldCardLines : me.fieldCardHtml).call(me, card.layoutKey, record, catalogue, defaults);
 
             if (!me.isDestroyed && generation === me.fieldsGeneration) {
                 // the actions of the card act on the record its values came from (a reload may reorder a list)
                 card.fieldsRecord = record;
-                card.setHtml(html)
+                lines ? card.setLines(content) : card.setHtml(content)
             }
         }))
+    }
+
+    /**
+     * @summary The resolved fields of a field card that have a value, in the layout's order, each registered for the
+     * layout editor.
+     * @param {String} cardKey
+     * @param {Object} record
+     * @param {Map<String, Object>} catalogue the declared fields
+     * @param {Object} defaults {cardKey: {columns, fields}} of the detail's field cards
+     * @returns {Promise<Object[]>} {key, field, label, span, rowStart, hidden, value}
+     * @protected
+     */
+    async fieldCardValues(cardKey, record, catalogue, defaults) {
+        const me     = this,
+              fields = resolveFields(cardKey, me.viewLayout, {defaults, known: key => catalogue.has(key), editing: me.editingLayout});
+
+        const values = await Promise.all(fields.map(async entry => {
+            const field = catalogue.get(entry.key),
+                  label = typeof field.label === 'function' ? field.label() : field.label || entry.key;
+
+            me.registerLayoutField(entry.key, label, cardKey);
+
+            try {
+                const value = await me.fieldValue(field, record);
+                return value === null ? null : {...entry, field, label, value}
+            } catch (e) {
+                console.error('detailFields', entry.key, e);
+                return null
+            }
+        }));
+
+        return values.filter(Boolean)
     }
 
     /**
@@ -605,22 +638,8 @@ class Panel extends Container {
      * @protected
      */
     async fieldCardHtml(cardKey, record, catalogue, defaults) {
-        const me     = this,
-              fields = resolveFields(cardKey, me.viewLayout, {defaults, known: key => catalogue.has(key), editing: me.editingLayout});
-
-        const cells = await Promise.all(fields.map(async ({key, span, rowStart, hidden}) => {
-            const field = catalogue.get(key),
-                  label = typeof field.label === 'function' ? field.label() : field.label || key;
-
-            me.registerLayoutField(key, label, cardKey);
-
+        return (await this.fieldCardValues(cardKey, record, catalogue, defaults)).map(({key, field, label, value, span, rowStart, hidden}) => {
             try {
-                const value = await me.fieldValue(field, record);
-
-                if (value === null) {
-                    return ''
-                }
-
                 if (field.cell === false) {
                     const html = typeof value === 'object' ? String(value.html ?? '') : escapeHtml(value);
                     return hidden ? `<div class="go-layout-hidden">${html}</div>` : html
@@ -633,12 +652,25 @@ class Panel extends Container {
 
                 return cellHtml(cls, cellLabel === false ? null : cellLabel ?? label, value)
             } catch (e) {
+                // a bad value leaves out its own cell, not the card
                 console.error('detailFields', key, e);
                 return ''
             }
-        }));
+        }).join('')
+    }
 
-        return cells.join('')
+    /**
+     * @summary The lines of a field card in the lines look (GO.detail.PropertyList `look: 'lines'`), for setLines().
+     * A removed field is left out also while the layout is edited (a line has no dimmed look; the editor shows it).
+     * @param {String} cardKey
+     * @param {Object} record
+     * @param {Map<String, Object>} catalogue the declared fields
+     * @param {Object} defaults {cardKey: {columns, fields}} of the detail's field cards
+     * @returns {Promise<Array[]>} [label, value] pairs
+     * @protected
+     */
+    async fieldCardLines(cardKey, record, catalogue, defaults) {
+        return (await this.fieldCardValues(cardKey, record, catalogue, defaults)).filter(v => !v.hidden).map(v => [v.label, v.value])
     }
 
     /**

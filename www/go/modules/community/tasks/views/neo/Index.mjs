@@ -21,6 +21,8 @@ ModuleRegistry.register({
     mainView  : () => import('./view/Main.mjs'),
     // a task's detail outside the module (GO.links.LinkDetailWindow)
     detailViews: {Task: () => import('./view/TaskDetail.mjs')},
+    // the fields of the task detail's card (layout v2)
+    detailFields: {Task: () => import('./view/taskFields.mjs')},
     // "Add link" menu of other items' details: a new linked task
     linkWindows: [{title: t('Task'), icon: 'check_circle', open: ctx => import('./linkWindow.mjs').then(m => m.default(ctx))}],
     // cards of other items' details: incomplete and completed linked tasks

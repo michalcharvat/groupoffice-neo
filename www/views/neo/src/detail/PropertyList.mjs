@@ -22,6 +22,11 @@ import {cellsHtml}     from './cells.mjs';
  *
  *     {module: PropertyList, reference: 'companyCard', title: t('Company'), columns: 2,
  *      fields: ['IBAN', 'BIC', {key: 'notes', span: 12}, {key: 'debtorNumber', rowStart: true}]}
+ *
+ * `look: 'lines'` renders the fields as setLines() does (a <dl>, for a detail that shows lines today); the layout
+ * orders and removes them, the editor offers no columns or widths for it:
+ *
+ *     {module: PropertyList, reference: 'card', look: 'lines', fields: ['start', 'due', 'description']}
  * @class GO.detail.PropertyList
  * @extends GO.detail.Card
  */
@@ -44,7 +49,18 @@ class PropertyList extends Card {
          * Field card: columns 1-4, the default width of its fields (12 / columns)
          * @member {Number} columns=2
          */
-        columns: 2
+        columns: 2,
+        /**
+         * Field card: 'cells' (grid cells, widths by `columns` and spans) or 'lines' (the label / value lines of
+         * setLines(), ordered and hidden by the layout; no columns or widths)
+         * @member {String} look='cells'
+         */
+        look: 'cells',
+        /**
+         * Stays shown without lines or HTML (a card whose header carries content of its own); the detail sets `hidden`
+         * @member {Boolean} keepVisible=false
+         */
+        keepVisible: false
     }
 
     /**
@@ -74,7 +90,7 @@ class PropertyList extends Card {
     setLines(lines) {
         this.getReference('lines').records = lines || [];
         this.getReference('html').html = '';
-        this.hidden = !lines?.length
+        this.keepVisible || (this.hidden = !lines?.length)
     }
 
     /**
@@ -125,7 +141,7 @@ class PropertyList extends Card {
     setHtml(html) {
         this.getReference('lines').records = [];
         this.getReference('html').html = html || '';
-        this.hidden = !html
+        this.keepVisible || (this.hidden = !html)
     }
 }
 

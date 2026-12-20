@@ -328,6 +328,7 @@ class LayoutWindow extends Window {
             key     : item.layoutKey,
             title   : item.layoutTitle || item.title || (NAMES[item.layoutKey] ? t(NAMES[item.layoutKey]) : item.layoutKey),
             field   : !!item.isFieldCard,
+            lines   : !!item.isFieldCard && item.look === 'lines',
             own     : !!item.ownCard,
             children: item.layoutKey === 'moduleCards'
                 ? item.cards.map(card => ({key: card.className, title: card.title || card.className}))
@@ -462,13 +463,14 @@ class LayoutWindow extends Window {
               cards    = me.getCards(),
               v1Fields = [...me.panel.layoutFieldCards].filter(([key]) => !me.catalogue.has(key));
 
-        const cardHtml = ({key, title, field, own, children}, i) => {
+        const cardHtml = ({key, title, field, lines, own, children}, i) => {
             const isHidden = hidden.includes(key),
                   columns  = field && columnsOf(draft, defaults, key),
                   header   = `<header class="go-layout-card-header">`
                       + `<span class="go-layout-handle go-layout-card-handle" title="${e(t('Drag to move'))}"><i class="go-icon" aria-hidden="true">drag_indicator</i></span>`
                       + `<h4>${e(title)}</h4>`
-                      + (field ? `<span class="go-layout-columns">${e(t('Columns'))}`
+                      // a card of lines has no grid: no columns
+                      + (field && !lines ? `<span class="go-layout-columns">${e(t('Columns'))}`
                           + b('columns', {card: key}, 'remove', t('Remove column'), columns <= 1 ? ' disabled' : '')
                           + `<span>${columns}</span>`
                           + b('columns', {card: key, key: '+'}, 'add', t('Add column'), columns >= 4 ? ' disabled' : '')
@@ -538,8 +540,8 @@ class LayoutWindow extends Window {
               available = me.catalogue.has(key),
               value     = available ? values.get(key) : null,
               label     = available ? me.labelOf(key) : key,
-              // a value without a cell (an icon list, the name header) takes the whole row in the detail: no width
-              block     = me.catalogue.get(key)?.cell === false,
+              // a value without a cell (an icon list, the name header) or a line takes the whole row: no width
+              block     = me.catalogue.get(key)?.cell === false || me.isLinesCard(cardKey),
               width     = WIDTHS.find(([s]) => s === span)?.[1] || `${span}/12`;
 
         return `<div class="go-layout-tile go-layout-span-${block ? 12 : span}${rowStart ? ' go-layout-row-start' : ''}${available ? '' : ' go-layout-tile-unavailable'}"`
@@ -860,6 +862,17 @@ class LayoutWindow extends Window {
     }
 
     /**
+     * @summary Whether a card of the detail is a field card in the lines look (GO.detail.PropertyList `look: 'lines'`).
+     * @param {String} cardKey
+     * @returns {Boolean}
+     * @protected
+     */
+    isLinesCard(cardKey) {
+        const card = this.panel.getReference('scroller').items.find(item => item.layoutKey === cardKey);
+        return !!card?.isFieldCard && card.look === 'lines'
+    }
+
+    /**
      * @summary Items of the field cards, the handler gets the card's key.
      * @param {Function} handler
      * @param {String} [except] a card not to offer
@@ -904,7 +917,7 @@ class LayoutWindow extends Window {
             {text: t('Move earlier'), icon: 'arrow_back', handler: () => move(-1)},
             {text: t('Move later'), icon: 'arrow_forward', handler: () => move(1)},
             {text: t('Move to card'), icon: 'drive_file_move', disabled: !to.length, items: to},
-            ...me.catalogue.get(key)?.cell === false ? [] : [{text: t('Width'), icon: 'width', items: me.widthItems(key, cardKey)}],
+            ...me.catalogue.get(key)?.cell === false || me.isLinesCard(cardKey) ? [] : [{text: t('Width'), icon: 'width', items: me.widthItems(key, cardKey)}],
             {separator: true},
             {text: t('Remove'), icon: 'close', handler: () => me.removeTile(key, cardKey)}
         ]

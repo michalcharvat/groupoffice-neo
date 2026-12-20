@@ -13,7 +13,8 @@ const {default: ModuleRegistry} = await import('../src/ModuleRegistry.mjs');
 const DETAILS = [
     {dir: '../../../go/modules/community/addressbook/views/neo', name: 'addressbook', detail: 'view/ContactDetail.mjs', entities: ['Contact']},
     {dir: '../../../go/modules/community/maildomains/views/neo', name: 'maildomains', detail: 'view/DomainDetail.mjs', entities: ['MailDomain']},
-    {dir: '../../../modules/files/views/neo', name: 'files', detail: 'view/FileDetail.mjs', entities: ['File', 'Folder']}
+    {dir: '../../../modules/files/views/neo', name: 'files', detail: 'view/FileDetail.mjs', entities: ['File', 'Folder']},
+    {dir: '../../../go/modules/community/tasks/views/neo', name: 'tasks', detail: 'view/TaskDetail.mjs', entities: ['Task']}
 ];
 
 /**
