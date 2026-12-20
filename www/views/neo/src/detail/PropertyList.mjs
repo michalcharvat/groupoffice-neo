@@ -64,6 +64,15 @@ class PropertyList extends Card {
     }
 
     /**
+     * @summary A field card: the detail fills it with declared fields. Only a PropertyList with `fields` is one; another
+     * card may use a `fields` config for its own purpose (a grid's model).
+     * @returns {Boolean}
+     */
+    get isFieldCard() {
+        return !!this.fields
+    }
+
+    /**
      * @summary The description list of the lines and the HTML of a table.
      * @returns {Object[]}
      */

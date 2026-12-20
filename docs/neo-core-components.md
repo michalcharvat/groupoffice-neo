@@ -3848,6 +3848,13 @@ and drop, widths, own cards UI) is card B, the module sweeps C-E.
   event)` runs on a click, Enter or Space on an element of the value with class `go-field-action` and
   `data-field="<key>"` (its `data-*` are `node.data`): one delegated listener on the detail's scroller, so a field
   keeps its action in any card.
+  Cell flags (classic cells kept as they were): `keepEmpty: true` shows the cell with an empty value instead of
+  leaving it out (classic templates that always showed a cell: invoice variable symbol); `cellLabel` is the cell's own
+  label while the catalogue and the editor name the field by `label`: `false` leaves it out (a note under its card's
+  title), `{html: '&nbsp;'}` keeps a blank one (classic second column of settings), text or a function as `label`;
+  `cls` adds classes to the cell after `go-row-start` (`'go-stack'`). A stored card `fields` list does not remove a
+  default field it lacks (that field goes after its predecessor as new): removing goes through `hiddenFields`. A field card is a `GO.detail.PropertyList` with
+  `fields` (`isFieldCard`); another card's `fields` config (a grid's model) is left alone.
   A `cell: false` field is a block: it ignores span and row start. `value()` reads the record and panel methods
   (cached lookups), not state that an async `renderRecord()` sets: the fields render right after it is called. Actions
   get the record the card's values came from (`card.fieldsRecord`), so a reload that reorders a list can't redirect a
@@ -3917,7 +3924,15 @@ Card B of the v2 design (sections 4.1-4.6). `GO.detail.LayoutWindow` (popout, ma
   catalogue. An `aria-live` status says where a field went.
 - **Phone**: `GO.detail.Panel` follows `watchPhone()` into `phoneLayout`; `createLayoutMenuItems()` offers nothing on
   a phone and the ⋮ menu is rebuilt when it changes. An open editor stays open.
-- Not in this card: own cards UI (new, rename, delete) and "start a new row" (both kept when stored).
+- Not in this card: "start a new row" (kept when stored).
+- **Own cards UI** (card C of the design, section 4.7): `New card` under the canvas, only when the entity declares
+  fields and fewer than 20 own cards exist, asks a title (`GO.view.TextPrompt`, checked by `titleError()` as the
+  server does) and adds `own-<lowest free n>` with 2 columns at the end of `order`. An own card's header has Rename and
+  Delete instead of show/hide; default cards can't be renamed or deleted. Delete asks when the card stores fields, then
+  removes its `cards` and `order` entries and puts all its stored keys (also ones the editing user lacks) into
+  `hiddenFields`; `deleteOwnCard()` returns null when that would pass `MAX_KEYS` (200) and the editor says so without
+  touching the draft. The draft functions are in `layoutDraft.mjs` (`addOwnCard`, `renameOwnCard`, `deleteOwnCard`); an
+  empty own card shows in the editor only (the detail hides an empty PropertyList).
 
 ## Layout gap classes and min-height default (2026-12-19)
 

@@ -12,6 +12,8 @@ const {default: client}         = await import('../src/jmap/Client.mjs'),
       {default: Panel}          = await import('../src/detail/Panel.mjs'),
       {default: PropertyList}   = await import('../src/detail/PropertyList.mjs'),
       {default: ModuleCards}    = await import('../src/detail/ModuleCards.mjs'),
+      {default: Card}           = await import('../src/detail/Card.mjs'),
+      {default: LayoutWindow}   = await import('../src/detail/LayoutWindow.mjs'),
       {getLayout, mayEditLayout, orderKeys, resolveFields, saveLayout} = await import('../src/ViewLayout.mjs');
 
 const VIEW = 'GO.test.layout.view.Detail';
@@ -371,6 +373,19 @@ class LinesDetail extends FieldDetail {
 }
 Neo.setupClass(LinesDetail);
 
+class GapDetail extends FieldDetail {
+    static config = {className: 'GO.test.layoutfields.view.GapDetail'}
+
+    createBody() {
+        return [
+            {module: PropertyList, reference: 'gapCard', fields: ['vs', {key: 'remark', span: 12}, {key: 'iban2', rowStart: true}, 'settings2', 'agreed']},
+            // sf invoices RowsCard: a plain card whose `fields` is its grid's model
+            {module: Card, reference: 'rowsCard', fields: ['id', 'description']}
+        ]
+    }
+}
+Neo.setupClass(GapDetail);
+
 describe('GO.detail.Panel field cards', () => {
     const pending = new Map(),
           actions = [],
@@ -385,6 +400,11 @@ describe('GO.detail.Panel field cards', () => {
         {key: 'note', label: 'Note', value: r => r.note},
         {key: 'paid', label: 'Paid', type: 'boolean', value: r => r.paid},
         {key: 'opened', label: 'Opened', type: 'date', value: r => r.opened, show: r => !r.hideOpened},
+        {key: 'vs', label: 'VS', keepEmpty: true, value: r => r.vs, show: r => !r.hideVs},
+        {key: 'remark', label: 'Remark', cellLabel: false, cls: 'go-stack', value: r => r.remark},
+        {key: 'iban2', label: 'IBAN 2', cls: 'go-stack', value: r => r.iban},
+        {key: 'settings2', label: 'Settings 2', cellLabel: {html: '&nbsp;'}, value: r => r.iban},
+        {key: 'agreed', label: 'Agreed', type: 'boolean', keepEmpty: true, cellLabel: () => 'OK?', value: r => r.agreed},
         {key: 'link', label: 'Link', value: r => ({html: `<a class="go-field-action" data-field="link" data-index="3">${r.name}</a>`}),
             action: (r, node) => actions.push([r.id, node.data.index])}
     ];
@@ -454,6 +474,43 @@ describe('GO.detail.Panel field cards', () => {
         panel.destroy()
     });
 
+    it('keepEmpty keeps an empty cell, cellLabel replaces or leaves out the cell label, cls goes after go-row-start', async () => {
+        const panel = Neo.create(GapDetail, {appName: 'test'});
+
+        panel.setRecord({id: 1, name: 'Acme', remark: 'r <b>', iban: 'NL01', agreed: false});
+        await tick();
+        assert.equal(html(panel, 'gapCard'),
+            '<p class="s6 pad"><label>VS</label><span></span></p>'
+            + '<p class="s12 pad go-stack"><span>r &lt;b&gt;</span></p>'
+            + '<p class="s6 pad go-row-start go-stack"><label>IBAN 2</label><span>NL01</span></p>'
+            + '<p class="s6 pad"><label>&nbsp;</label><span>NL01</span></p>'
+            + '<p class="s6 pad"><label>OK?</label><span>No</span></p>');
+        // the catalogue still names the fields by their label
+        assert.equal(panel.layoutFields.get('remark'), 'Remark');
+        assert.equal(panel.layoutFields.get('settings2'), 'Settings 2');
+        // show() false wins over keepEmpty
+        panel.setRecord({id: 2, name: 'Gone', hideVs: true});
+        await tick();
+        assert.doesNotMatch(html(panel, 'gapCard'), /VS/);
+        panel.destroy()
+    });
+
+    it('a card with a fields config of its own (a grid model) is no field card', async () => {
+        const panel = Neo.create(GapDetail, {appName: 'test'}),
+              rows  = panel.getReference('rowsCard');
+
+        assert.equal(rows.isFieldCard, undefined);
+        assert.equal(panel.getReference('gapCard').isFieldCard, true);
+        // renderFields() used to call setHtml() on it: 'card.setHtml is not a function'
+        panel.setRecord({id: 1, name: 'Acme'});
+        await tick();
+        assert.match(html(panel, 'gapCard'), /VS/);
+        assert.deepEqual(Object.keys(LayoutWindow.prototype.getDefaults.call({panel})), ['gapCard']);
+        // Customize layout offers no drop target in it
+        assert.deepEqual(LayoutWindow.prototype.getCards.call({panel, draft: {}}).filter(card => card.field).map(card => card.key), ['gapCard']);
+        panel.destroy()
+    });
+
     it('own cards of the layout are created with their title as text, filled, and destroyed when they leave it', async () => {
         const panel  = Neo.create(FieldDetail, {appName: 'test'}),
               layout = {order: ['own-1', 'mainCard', 'moneyCard'], hiddenFields: ['note'], cards: {
@@ -469,6 +526,7 @@ describe('GO.detail.Panel field cards', () => {
         const own = panel.getReference('scroller').items.find(item => item.layoutKey === 'own-1');
 
         assert.ok(own?.ownCard);
+        assert.equal(own.look, 'cells', 'an own card is always a grid card');
         assert.equal(own.title, 'Billing <b>&');
         assert.equal(own.titleCmp.text, 'Billing <b>&', 'text, not HTML');
         assert.equal(panel.getReference('scroller').items[0], own, 'ordered by the layout');
