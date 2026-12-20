@@ -7,7 +7,8 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 setup({appConfig: {name: 'test'}});
 
 const {canvasFields, cardOf, columnsOf, moveCard, moveCardBy, moveFieldBy, placeField, removeField, restoreField,
-       setColumns, setSpan, toggleCard} = await import('../src/detail/layoutDraft.mjs');
+       setColumns, setSpan, toggleCard, addOwnCard, deleteOwnCard, MAX_KEYS, MAX_OWN_CARDS, ownCards, renameOwnCard,
+       titleError, newOwnCardKey, MAX_CARDS} = await import('../src/detail/layoutDraft.mjs');
 
 const DEFAULTS = {
           contactCard: {columns: 1, fields: ['name', 'emailAddresses', 'phoneNumbers']},
@@ -187,4 +188,80 @@ describe('GO.detail.layoutDraft (review fixes)', () => {
 
         assert.deepEqual(canvasFields(moved, defaults, 'b').find(f => f.key === 'c'), {key: 'c', span: 12, rowStart: true, hidden: false})
     });
+});
+
+describe('GO.detail.layoutDraft (own cards)', () => {
+    it('adds an empty own card with the lowest unused key at the end, 2 columns', () => {
+        const {layout, key} = addOwnCard({order: ['companyCard'], cards: {'own-1': {title: 'A', fields: []}, 'own-3': {title: 'C', fields: []}}}, 'Billing <b>&');
+
+        assert.equal(key, 'own-2');
+        assert.deepEqual(layout.cards['own-2'], {title: 'Billing <b>&', columns: 2, fields: []});
+        assert.deepEqual(layout.order, ['companyCard', 'own-2']);
+        assert.deepEqual(addOwnCard({}, 'X').layout, {cards: {'own-1': {title: 'X', columns: 2, fields: []}}, order: ['own-1']});
+        assert.equal(canvasFields(layout, DEFAULTS, 'own-2').length, 0)
+    });
+
+    it('adds no more than MAX_OWN_CARDS', () => {
+        let layout = {};
+
+        for (let i = 0; i < MAX_OWN_CARDS; i++) {
+            layout = addOwnCard(layout, 'Card ' + i).layout
+        }
+
+        assert.equal(ownCards(layout).length, MAX_OWN_CARDS);
+        assert.equal(addOwnCard(layout, 'One more'), null)
+    });
+
+    it('skips own keys named in hidden and leaves no room past the server limits of cards and order', () => {
+        assert.equal(newOwnCardKey({hidden: ['own-1']}), 'own-2');
+        assert.equal(newOwnCardKey({order: Array.from({length: MAX_KEYS}, (_, i) => 'c' + i)}), null);
+        assert.equal(newOwnCardKey({cards: Object.fromEntries(Array.from({length: MAX_CARDS}, (_, i) => ['c' + i, {columns: 2}]))}), null);
+        assert.equal(addOwnCard({order: Array.from({length: MAX_KEYS}, (_, i) => 'c' + i)}, 'X'), null)
+    });
+
+    it('takes dragged fields in the order they come', () => {
+        let {layout} = addOwnCard({}, 'Billing');
+
+        layout = placeField(layout, DEFAULTS, 'IBAN', 'own-1');
+        layout = placeField(layout, DEFAULTS, 'BIC', 'own-1', {before: 'IBAN'});
+
+        assert.deepEqual(keys(layout, 'own-1'), ['BIC', 'IBAN']);
+        assert.deepEqual(keys(layout, 'companyCard'), ['notes'])
+    });
+
+    it('renames an own card and keeps its fields', () => {
+        const stored  = {order: ['own-1'], cards: {'own-1': {title: 'Old', columns: 3, fields: ['IBAN']}}},
+              renamed = renameOwnCard(stored, 'own-1', 'New');
+
+        assert.deepEqual(renamed.cards['own-1'], {title: 'New', columns: 3, fields: ['IBAN']});
+        assert.equal(stored.cards['own-1'].title, 'Old', 'the stored layout is not changed')
+    });
+
+    it('deletes an own card with its order entry; all its fields, unavailable ones too, go to Removed', () => {
+        const stored  = {order: ['contactCard', 'own-1', 'companyCard'], hiddenFields: ['BIC'],
+                  cards: {'own-1': {title: 'Billing', fields: ['IBAN', {key: 'otherModuleField', span: 12}, 'BIC']}, companyCard: {columns: 3}}},
+              deleted = deleteOwnCard(stored, 'own-1');
+
+        assert.deepEqual(deleted, {order: ['contactCard', 'companyCard'], hiddenFields: ['BIC', 'IBAN', 'otherModuleField'], cards: {companyCard: {columns: 3}}});
+        assert.deepEqual(keys(deleted, 'companyCard'), ['notes'], 'IBAN stays removed, not back in its default card');
+        assert.deepEqual(deleteOwnCard({order: ['own-1'], cards: {'own-1': {title: 'Empty', fields: []}}}, 'own-1'), {order: [], cards: {}})
+    });
+
+    it('refuses a delete that would put more than MAX_KEYS keys in hiddenFields, without changing the draft', () => {
+        const hidden = Array.from({length: MAX_KEYS - 1}, (_, i) => 'f' + i),
+              stored = {order: ['own-1'], hiddenFields: hidden, cards: {'own-1': {title: 'T', fields: ['a', 'b']}}},
+              copy   = structuredClone(stored);
+
+        assert.equal(deleteOwnCard(stored, 'own-1'), null);
+        assert.deepEqual(stored, copy);
+        assert.equal(deleteOwnCard({...stored, cards: {'own-1': {title: 'T', fields: ['a']}}}, 'own-1').hiddenFields.length, MAX_KEYS)
+    });
+
+    it('checks titles as the server does', () => {
+        assert.equal(titleError('Billing <b>&'), null);
+        assert.equal(titleError('x'.repeat(100)), null);
+        assert.ok(titleError(''));
+        assert.ok(titleError('x'.repeat(101)));
+        assert.ok(titleError('a\u0007b'))
+    })
 });
