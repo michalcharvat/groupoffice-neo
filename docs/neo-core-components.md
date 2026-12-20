@@ -3832,6 +3832,51 @@ with Odoo semantics (shown if any configuring group shows it). Presentation only
   either); grid default columns; keys on the other details' cells; live update of other open clients (they get a
   saved layout with their next session load).
 
+## Layout v2: field cards, `detailFields`, own cards (2026-12-20)
+
+Design `docs/plans/2026-12-20-neo-detail-layout-v2-design.md` (sections 5, 6). Engine card A; the editor (canvas, drag
+and drop, widths, own cards UI) is card B, the module sweeps C-E.
+
+- **Declare fields once per entity**: ModuleRegistry `detailFields: {Contact: () => import('./view/contactFields.mjs')}`,
+  default export an array of `{key, label(), value(record, panel), type, show(record, panel), cell, action}`; several
+  modules may add fields to one entity (`ModuleRegistry.loadDetailFields(entity)`, cached, a key twice keeps the
+  first). `value()` returns text, a number, `{html}` (trusted: the module escapes) or empty (no cell), or a promise of
+  one (a lookup; `panel` holds what the detail loaded besides the record, e.g. ContactDetail `getAddressBookName()`).
+  `type` `date` / `datetime` / `number` / `boolean` formats a raw value. `show() === false`: no cell. `cell: false`:
+  the value's HTML as it is, without grid cell and label (icon lists, the name header). `action(record, node, panel,
+  event)` runs on a click, Enter or Space on an element of the value with class `go-field-action` and
+  `data-field="<key>"` (its `data-*` are `node.data`): one delegated listener on the detail's scroller, so a field
+  keeps its action in any card.
+  A `cell: false` field is a block: it ignores span and row start. `value()` reads the record and panel methods
+  (cached lookups), not state that an async `renderRecord()` sets: the fields render right after it is called. Actions
+  get the record the card's values came from (`card.fieldsRecord`), so a reload that reorders a list can't redirect a
+  click before the new values show. A declaration's `properties` are added to a detail's own `properties` list on
+  `load()`.
+- **Field card**: `{module: PropertyList, reference: 'companyCard', title, columns: 2, fields: ['IBAN', {key: 'notes',
+  span: 12}, {key: 'x', rowStart: true}]}`. `GO.detail.Panel` fills it in `renderFields(record)` after
+  `renderRecord()` (the detail no longer calls `setCells()` for it): cells as `cellsHtml()` writes them (`s<span> pad`,
+  `go-row-start`), so a declared card looks as the hand-built one did; hidden without values. Another record empties
+  the field cards at once; a value of a superseded record or layout is dropped (generation counter).
+- **Layout format v2**: the v1 lists plus `cards: {cardKey: {columns 1-4, fields: [key | {key, span 1-12, rowStart:
+  true}], title}}`. `GO.ViewLayout.resolveFields(cardKey, layout, {defaults, known, editing})`: stored fields win; a
+  field placed in another card leaves its default card; a default field the layout mentions nowhere goes after its
+  predecessor; unknown keys and `hiddenFields` are left out; span = stored, else the card default's, else 12 / columns.
+  `saveLayout()` treats a layout as empty only when its lists are empty and `cards` has no key.
+- **Own cards** `own-<1-999>` (with `title`, plain text): the panel creates a PropertyList field card per own card of
+  the layout (`syncOwnCards()`, on construction and every preview) and destroys those the layout drops; a module card
+  `reference` matching the pattern is not taken over (warning).
+- **Server** (`ViewLayout::validate()`): at most 100 cards, 20 own cards (each in `order` once, never in `hidden`,
+  every `own-` key in `order` has a card), `title` only on own cards (1-100 characters, no control characters), a field
+  key once in all cards, at most `MAX_KEYS` field keys in all; anything else is rejected.
+- **v1 compatibility**: a layout without `cards` gives every field card its default fields minus `hiddenFields`; the
+  v1 LayoutWindow keeps working (field cards register their fields, `registerLayoutField(key, label, cardKey)`). A detail
+  without declarations behaves as v1. Custom fields are no declared fields: `DetailFieldsets` stays one card.
+- **Porting a detail**: put its label / value cells in the entity's `detailFields` file (one declaration per cell, the
+  expression unchanged: `x && [...]` becomes an empty value or `show`) and give the PropertyList `fields` and `columns`
+  (12 / its most common span; other spans as `span`, `go-row-start` as `rowStart`). Tables, lists and other block
+  content stay hand-built. Pilot: address book `view/contactFields.mjs` + `ContactDetail` (v1 keys kept, the e-mail,
+  phone and address actions as field actions; screenshots before / after pixel-identical, light, dark and 390x844).
+
 ## Layout gap classes and min-height default (2026-12-19)
 
 Repeat-fix finding #6 (owner remarks, "the same thing fixed many times"): ~120 `style: {gap: '8px'}` and ~50

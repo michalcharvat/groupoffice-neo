@@ -15,6 +15,13 @@ import {cellsHtml}     from './cells.mjs';
  *     card.setHtml('<table>…</table>')   // trusted HTML instead (escape the data)
  *     card.setHtml(cellsHtml([['s6 pad', t('Vessel'), name]]))   // classic grid cells (detail/cells.mjs)
  *     card.setCells([['s6 pad', t('IMO'), imo, {field: 'imo'}]])   // cells; a `field` key lets the layout hide it
+ *
+ * A **field card** (`fields`): the detail fills it with the fields its entity declares (ModuleRegistry `detailFields`)
+ * after renderRecord(), placed by the layout (GO.ViewLayout resolveFields()); the detail does not set its content.
+ * `columns` gives the ordinary width of its fields (2 = s6), a field names its own `span` only when it differs:
+ *
+ *     {module: PropertyList, reference: 'companyCard', title: t('Company'), columns: 2,
+ *      fields: ['IBAN', 'BIC', {key: 'notes', span: 12}, {key: 'debtorNumber', rowStart: true}]}
  * @class GO.detail.PropertyList
  * @extends GO.detail.Card
  */
@@ -26,7 +33,18 @@ class PropertyList extends Card {
          */
         className: 'GO.detail.PropertyList',
         cls      : ['go-detail-property-list'],
-        hidden   : true
+        hidden   : true,
+        /**
+         * Field card: the declared fields it shows by default, keys or {key, span 1-12, rowStart}; null: content set by
+         * the detail
+         * @member {Array<String|Object>|null} fields=null
+         */
+        fields: null,
+        /**
+         * Field card: columns 1-4, the default width of its fields (12 / columns)
+         * @member {Number} columns=2
+         */
+        columns: 2
     }
 
     /**

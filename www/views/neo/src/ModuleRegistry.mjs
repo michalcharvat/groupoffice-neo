@@ -87,6 +87,11 @@ import {language} from './Translate.mjs';
  *     // addCustomFields()). The default export is the card class: setEntity(entity, entityId, record), and it hides
  *     // itself when it has nothing to show.
  *     detailCards: {Contact: () => import('./view/ContactCard.mjs')},
+ *     // optional: the fields of an entity's detail, declared once per entity (default export: an array of
+ *     // {key, label(), value(record, panel), type, show(record, panel), cell, action(record, node, panel)}); field
+ *     // cards (GO.detail.PropertyList `fields`) and the layout (GO.ViewLayout `cards`) place them. Another module may
+ *     // add fields to an entity it extends. Loaded on first use (loadDetailFields()); docs/neo-core-components.md
+ *     detailFields: {Contact: () => import('./view/contactFields.mjs')},
  *     // optional: extends every window's main view (apps/go/view/MainView.mjs): extra cards in its
  *     // main card layout, items in its top bar, routes, module views it takes over from their
  *     // standalone tab (claimModuleView()). Resolves to a class, created as new Extension({mainView})
@@ -163,8 +168,12 @@ export function folderOf(module) {
 class ModuleRegistry {
     #modules = new Map()
 
+    // loadDetailFields(): entity => Promise<Map>
+    #detailFields = new Map()
+
     register(module) {
-        this.#modules.set(module.name, module)
+        this.#modules.set(module.name, module);
+        this.#detailFields.clear()
     }
 
     /**
@@ -355,7 +364,41 @@ class ModuleRegistry {
     }
 
     unregister(name) {
-        this.#modules.delete(name)
+        this.#modules.delete(name);
+        this.#detailFields.clear()
+    }
+
+    /**
+     * @summary The fields the modules the user has access to declare for the detail of an entity (`detailFields`),
+     * loaded on first use: key => field. Several modules may add fields to one entity; a key declared twice keeps
+     * the first. A module whose file fails to load adds none.
+     * @param {String} entity e.g. 'Contact'
+     * @returns {Promise<Map<String, Object>>}
+     */
+    loadDetailFields(entity) {
+        const modules = this.getModules('detailFields').filter(m => m.detailFields[entity]),
+              // the accessible modules decide: another session's catalogue is not reused
+              cacheKey = entity + '|' + modules.map(m => m.name).join(',');
+        let fields = this.#detailFields.get(cacheKey);
+
+        if (!fields) {
+            const loaders = modules.map(m => m.detailFields[entity]);
+
+            fields = Promise.all(loaders.map(load => Promise.resolve().then(load).then(m => m.default || m, e => {
+                console.error('detailFields', entity, e);
+                return []
+            }))).then(lists => {
+                const map = new Map();
+
+                lists.flat().forEach(field => field?.key && (map.has(field.key)
+                    ? console.warn('detailFields: the key is declared twice', entity, field.key)
+                    : map.set(field.key, field)));
+                return map
+            });
+            this.#detailFields.set(cacheKey, fields)
+        }
+
+        return fields
     }
 
     /**
