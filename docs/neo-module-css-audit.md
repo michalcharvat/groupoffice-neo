@@ -55,6 +55,19 @@ The core piece "Portlet" (sf plan N1) is done here: the portlet look is the them
    No module sheet changed here, so no `pending` max moved; the sweep cards lower them.
 2. One sweep card per package right after it: sf (dashboard, presenter, tours), amd (invoices, resthours, tasks, crew,
    formbuilder, iot). Each lowers its `pending` entries here.
+   **amd done 2026-12-20** (card 20261220-000636, amd branch `task/20261220-000636-amd-neo-module-css-round-2-sweep-invoice`):
+   invoices 142 → 0, tasks 23 → 0, crew 21 → 0 (sheets deleted), resthours 36 → 30, formbuilder 16 → 9, iot 13 → 7;
+   their `pending` entries are gone. Where it differs from the amd tables below: formbuilder's two phone keeps are
+   `body.go-phone …` (the sheet had moved off `@media (max-width: 600px)` before this card) and its rule 16 (answer
+   rows one per line) is core fieldRow()'s own phone rule; crew's change lines are Scheduler `tone` danger / success,
+   the port call band `color` 8E24AA; iot's single value is `statHtml(v, '', {fill: true, tone})`; tasks' message
+   attachments keep their FilePreviewWindow links (`a[role=button]` in core `go-comment-attachment` rows, passed
+   as commentHtml() `attachments` together with the log lines, which keep their swatches that way); the invoices
+   bank picker's text toggles got glyphs so `go-toolbar-compact-md` can shorten them.
+   Left for core: `headingHtml()` is styled only inside `go-detail-scroller` / `go-detail-card`, so the invoices
+   PaymentOrderReportDialog and DuplicateCompareDialog headings fall back to a plain bold `h4`; `commentHtml()`'s
+   `go-comment-text` has no `overflow-wrap` (amd tasks wraps each bubble in `go-html-formatted` for it), and a
+   `role=button` anchor (core `go-comment-media` too) lets Space scroll the page as well.
 3. Round 3: the sheets still `pending` with "not audited yet".
 
 Open owner decisions: "Open points" at the end.
