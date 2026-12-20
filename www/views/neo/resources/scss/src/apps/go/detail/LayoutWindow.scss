@@ -1,20 +1,184 @@
 @use "../../../../go/go";
 
-// GO.detail.LayoutWindow: the cards and fields of a detail, each with show/hide and move buttons
+// GO.detail.LayoutWindow: a canvas of the detail's cards (field cards with their fields as tiles in the 12-column
+// grid, other cards as one row of fixed content) and a catalogue of fields beside it
 .neo-theme-go .go-layout-window {
-    .go-layout-editor {
-        overflow-y: auto;
+    .go-layout-note {
+        color  : var(--fg-secondary-text);
+        padding: go.dp(8) go.dp(16);
+    }
+
+    .go-layout-main {
+        gap       : go.dp(16);
+        min-height: 0;
         padding   : 0 go.dp(16) go.dp(8);
     }
 
-    .go-layout-note {
+    .go-layout-editor, .go-layout-catalogue-scroller {
+        overflow-y: auto;
+    }
+
+    .go-layout-catalogue-panel {
+        border-left : 1px solid var(--fg-line);
+        gap         : go.dp(8);
+        padding-left: go.dp(16);
+        width       : go.dp(280);
+    }
+
+    // the aria-live announcement of a move: read, not shown
+    .go-layout-status {
+        clip       : rect(0 0 0 0);
+        height     : 1px;
+        overflow   : hidden;
+        position   : absolute;
+        white-space: nowrap;
+        width      : 1px;
+    }
+
+    .go-layout-card {
+        border       : 1px solid var(--fg-line);
+        border-radius: go.dp(8);
+        margin-bottom: go.dp(12);
+        padding      : go.dp(4) go.dp(8) go.dp(8);
+
+        &:focus-visible {
+            outline: .2rem solid var(--c-primary);
+        }
+    }
+
+    .go-layout-card-hidden > :not(.go-layout-card-header), .go-layout-card-hidden h4 {
+        opacity: .45;
+    }
+
+    .go-layout-card-header {
+        align-items: center;
+        display    : flex;
+        gap        : go.dp(4);
+        min-height : go.dp(40);
+
+        h4 {
+            flex         : 1;
+            margin       : 0;
+            overflow     : hidden;
+            text-overflow: ellipsis;
+            white-space  : nowrap;
+        }
+    }
+
+    .go-layout-columns {
+        align-items: center;
+        color      : var(--fg-secondary-text);
+        display    : flex;
+        gap        : go.dp(2);
+        margin-right: go.dp(8);
+
+        > span {
+            color     : var(--fg-text);
+            min-width : go.dp(12);
+            text-align: center;
+        }
+    }
+
+    .go-layout-handle {
+        color : var(--fg-secondary-text);
+        cursor: grab;
+        display: flex;
+
+        &:active {
+            cursor: grabbing;
+        }
+    }
+
+    // the detail's 12-column grid (classic s1-s12): a field spans its width
+    .go-layout-card-body {
+        display              : grid;
+        gap                  : go.dp(8);
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    @for $span from 1 through 12 {
+        // the end only: a row start sets the start to the first track and keeps the span
+        .go-layout-span-#{$span} {
+            grid-column-end: span $span;
+        }
+    }
+
+    .go-layout-row-start {
+        grid-column-start: 1;
+    }
+
+    .go-layout-tile {
+        align-items  : center;
+        background   : var(--bg-lowest);
+        border       : 1px solid var(--fg-line);
+        border-radius: go.dp(6);
+        display      : flex;
+        gap          : go.dp(2);
+        min-height   : go.dp(48);
+        min-width    : 0;
+        padding      : go.dp(4);
+
+        &:focus-visible {
+            outline: .2rem solid var(--c-primary);
+        }
+    }
+
+    .go-layout-tile-unavailable {
+        opacity: .5;
+    }
+
+    .go-layout-tile-text {
+        flex     : 1;
+        min-width: 0;
+    }
+
+    .go-layout-tile-label {
+        color    : var(--fg-secondary-text);
+        display  : block;
+        font-size: .85em;
+    }
+
+    // the record's value, as the detail shows it: shortened, not interactive
+    .go-layout-tile-value {
+        max-height   : go.dp(64);
+        overflow     : hidden;
+        overflow-wrap: anywhere;
+    }
+
+    // the detail's name header and icon lists, without the detail's insets
+    .go-layout-tile-value :is(.go-detail-name, .go-detail-icons, .go-detail-icon-row) {
+        padding: 0;
+    }
+
+    .go-layout-empty {
         color: var(--fg-secondary-text);
+    }
+
+    // after the last tile: a drop at the end of the card; the whole body of an empty card
+    .go-layout-card-end {
+        grid-column: 1 / -1;
+        min-height : go.dp(8);
+    }
+
+    .go-layout-card-empty {
+        align-items    : center;
+        border         : 1px dashed var(--fg-line);
+        border-radius  : go.dp(6);
+        color          : var(--fg-secondary-text);
+        display        : flex;
+        justify-content: center;
+        min-height     : go.dp(48);
+    }
+
+    .go-layout-fixed {
+        color : var(--fg-secondary-text);
+        margin: 0 0 0 go.dp(28);
     }
 
     .go-layout-list {
         list-style: none;
         margin    : 0;
-        padding   : 0;
+        padding   : 0 0 0 go.dp(28);
     }
 
     .go-layout-row {
@@ -24,20 +188,52 @@
         min-height : go.dp(40);
 
         > span {
-            flex    : 1;
-            overflow: hidden;
+            flex         : 1;
+            overflow     : hidden;
             text-overflow: ellipsis;
             white-space  : nowrap;
         }
     }
 
-    .go-layout-row-child {
-        padding-left: go.dp(24);
-    }
-
     .go-layout-row-hidden > span {
         color          : var(--fg-secondary-text);
         text-decoration: line-through;
+    }
+
+    // the catalogue: one drop zone over the whole list, a tile dropped on it is removed
+    .go-layout-catalogue, .go-layout-catalogue-drop {
+        min-height: 100%;
+    }
+
+    .go-layout-group {
+        color : var(--fg-secondary-text);
+        margin: go.dp(12) 0 go.dp(4);
+    }
+
+    .go-layout-item {
+        align-items: center;
+        display    : flex;
+        gap        : go.dp(2);
+        margin-bottom: go.dp(4);
+        min-height : go.dp(40);
+
+        &:focus-visible {
+            outline: .2rem solid var(--c-primary);
+        }
+    }
+
+    .go-layout-item-label {
+        flex         : 1;
+        overflow     : hidden;
+        padding-left : go.dp(4);
+        text-overflow: ellipsis;
+        white-space  : nowrap;
+    }
+
+    .go-layout-empty-text {
+        color     : var(--fg-secondary-text);
+        padding   : go.dp(16) 0;
+        text-align: center;
     }
 
     .go-layout-button {
@@ -46,8 +242,9 @@
         border-radius: 50%;
         color        : var(--fg-secondary-text);
         cursor       : pointer;
-        height       : go.dp(36);
-        width        : go.dp(36);
+        flex         : none;
+        height       : go.dp(32);
+        min-width    : go.dp(32);
 
         &:hover:not(:disabled), &:focus-visible {
             background: var(--bg-hover);
@@ -57,5 +254,11 @@
             cursor : default;
             opacity: .3;
         }
+    }
+
+    .go-layout-width {
+        border-radius: go.dp(16);
+        font-size    : .85em;
+        padding      : 0 go.dp(6);
     }
 }

@@ -3827,7 +3827,8 @@ with Odoo semantics (shown if any configuring group shows it). Presentation only
   editor lists the keyed fields the detail has shown in this session (a field never rendered, e.g. empty, is not
   listed until it is).
 - Editor: ⋮ Customize layout (also appended to a host's own ⋮ items) opens `GO.detail.LayoutWindow`: show/hide and
-  up/down per card, show/hide per field; the detail previews (hidden items dimmed, class `go-layout-editing`).
+  up/down per card, show/hide per field; the detail previews (hidden items dimmed, class `go-layout-editing`). v2
+  editor: "Layout editor v2" below.
 - Not done yet (follow-up cards): group layer; hiding fields in dialogs (owner: hidden fields should not be fillable
   either); grid default columns; keys on the other details' cells; live update of other open clients (they get a
   saved layout with their next session load).
@@ -3876,6 +3877,36 @@ and drop, widths, own cards UI) is card B, the module sweeps C-E.
   (12 / its most common span; other spans as `span`, `go-row-start` as `rowStart`). Tables, lists and other block
   content stay hand-built. Pilot: address book `view/contactFields.mjs` + `ContactDetail` (v1 keys kept, the e-mail,
   phone and address actions as field actions; screenshots before / after pixel-identical, light, dark and 390x844).
+
+## Layout editor v2: canvas, catalogue, drag and drop (2026-12-20)
+
+Card B of the v2 design (sections 4.1-4.6). `GO.detail.LayoutWindow` (popout, maximize, close; desktop only):
+
+- **Canvas**: field cards show their fields as tiles in a CSS 12-column grid (`go-layout-span-<n>`): label, the shown
+  record's value (`Panel.fieldValue()`, the same declaration; inert, in the detail's CSS scope), width, ⋮, remove.
+  A `cell: false` field is a full-width tile without width. A placed key the user's catalogue lacks (a module they
+  don't have) is a dimmed "Not available to you" tile: it can move or go, and the draft keeps it. Other cards are one
+  row "Fixed content" with show/hide, up/down and drag; v1 keyed cells stay hideable rows under their card
+  (`setCells()` registers them with `PropertyList.layoutCardKey()`).
+- **Catalogue**: "Removed" (`hiddenFields`) and declared fields placed nowhere, filtered by the search. A removed
+  v1 keyed cell or a saved key nobody shows has Restore only. Add goes to the end of the field card focused last.
+- **Draft**: `src/detail/layoutDraft.mjs`, pure functions over the stored layout (`placeField`, `removeField`,
+  `restoreField`, `moveFieldBy`, `setSpan`, `setColumns`, `moveCard`, `moveCardBy`, `toggleCard`). A move stores only
+  the target card's field list (materialised from the resolved one, removed and unknown keys included); a default
+  field stays a plain key (it keeps its default span); "Card default" clears a span.
+- **Drag and drop**: the HTML carries the WS/DragDrop data attributes itself (no `enableDragDrop()`: the drop roots
+  are elements inside one component). Two groups: `go-layout-cards` (canvas, vertical) and `go-layout-fields` (each
+  card body `horizontal`, and the catalogue with one drop zone `go-layout-catalogue-drop`). One group does not work:
+  a card dragged over a card body would meet the body first and be refused, the addon does not fall back to the outer
+  root. Tiles carry their key in `data-record-id` (the drop's `source.recordId` / `targetRecordId`). The `goDrop`
+  listener is registered once; a popped-out (or returned) editor only imports the addons in its new window
+  (`afterSetWindowId`).
+- **Keyboard**: Alt+Arrow through WS/HotKeys scoped to the canvas (`within`), so the browser's Alt+Left (Back) is
+  prevented; it acts on the tile or card focused last. Arrows go between tiles, Delete removes, Enter adds from the
+  catalogue. An `aria-live` status says where a field went.
+- **Phone**: `GO.detail.Panel` follows `watchPhone()` into `phoneLayout`; `createLayoutMenuItems()` offers nothing on
+  a phone and the ⋮ menu is rebuilt when it changes. An open editor stays open.
+- Not in this card: own cards UI (new, rename, delete) and "start a new row" (both kept when stored).
 
 ## Layout gap classes and min-height default (2026-12-19)
 

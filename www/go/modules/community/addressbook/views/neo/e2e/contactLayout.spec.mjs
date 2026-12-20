@@ -65,7 +65,7 @@ test('contact detail: an admin hides a card and a field and moves a card for eve
 	app.callMethod(detailId, 'editLayout');
 	const win = await component(app, {className: 'GO.detail.LayoutWindow'});
 
-	await page.locator('#' + win + ' button[data-action="field"][data-key="vatNo"]').click();
+	await page.locator('#' + win + ' button[data-action="remove"][data-key="vatNo"]').click();
 	await page.locator('#' + win + ' button[data-action="toggle"][data-key="comments"]').click();
 	await page.locator('#' + win + ' button[data-action="up"][data-key="companyCard"]').click();
 
@@ -212,4 +212,283 @@ test('contact detail layout: a user without the manage right gets the saved layo
 		// the book goes with its contacts
 		await books.dispose()
 	}
+});
+
+/**
+ * Helpers for the layout editor (GO.detail.LayoutWindow) of a contact detail
+ * @param {Object} page
+ * @param {Object} app
+ * @param {String} win the editor's id
+ * @returns {Object}
+ */
+function editor(page, app, win) {
+	const root = page.locator('#' + win);
+
+	return {
+		root,
+		// a field on the canvas (a tile has its card), an item of the catalogue
+		tile   : key => root.locator(`.go-layout-tile[data-card][data-record-id="${key}"]`),
+		item   : key => root.locator(`.go-layout-item[data-record-id="${key}"]`),
+		button : (action, key) => root.locator(`button[data-action="${action}"][data-key="${key}"]`).first(),
+		cardEnd: card => root.locator(`.go-layout-card-end[data-record-id="${card}"]`),
+		draft  : async () => (await app.getComponent(win, ['draft'])).draft,
+		// the keys on the canvas of a card, in order
+		keys   : card => root.locator(`.go-layout-tile[data-card="${card}"]`).evaluateAll(els => els.map(el => el.dataset.recordId)),
+		// native drag and drop (WS/DragDrop): pressed on the handle, moved in steps, released before / after / on the target
+		drag   : async (source, target, at = 'before', p = page) => {
+			const a = await source.locator('.go-layout-handle').boundingBox(),
+				  b = await target.boundingBox(),
+				  x = at === 'before' ? b.x + 6 : at === 'after' ? b.x + b.width - 6 : b.x + b.width / 2,
+				  y = b.y + b.height / 2;
+
+			await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+			await p.mouse.down();
+			for (let step = 1; step <= 15; step++) {
+				await p.mouse.move(a.x + (x - a.x) * step / 15, a.y + (y - a.y) * step / 15);
+				await p.waitForTimeout(30)
+			}
+			await p.mouse.up()
+		},
+		// an item of the open menu (and its submenu)
+		menu   : text => page.locator('.go-menu .neo-list-item', {hasText: text}).last()
+	}
+}
+
+/**
+ * Opens ⋮ Customize layout of a detail
+ * @returns {Promise<String>} the editor's id
+ */
+async function openEditor(app, detailId) {
+	app.callMethod(detailId, 'editLayout');
+	return component(app, {className: 'GO.detail.LayoutWindow'})
+}
+
+const shot = async (locator, name) => {
+	if (process.env.NEO_SCREENSHOTS) {
+		await locator.screenshot({path: `${process.env.NEO_SCREENSHOTS}/${name}.png`});
+		await locator.page().evaluate(() => document.body.classList.add('dark'));
+		await locator.screenshot({path: `${process.env.NEO_SCREENSHOTS}/${name}-dark.png`});
+		await locator.page().evaluate(() => document.body.classList.remove('dark'))
+	}
+};
+
+test('contact layout editor v2: remove and add back, drag between cards, Alt+Arrow, ⋮ Move to card, width, columns, Save, Reset', async ({neuralLink, page}) => {
+	await page.setViewportSize({width: 1400, height: 1000});
+	await login(page, credentials('admin_'));
+
+	const [[, before]] = await jmap(page, [['core/Webclient/getState', {}, 'g']]);
+
+	original = before.viewLayouts[VIEW] || null;
+	await save(page, null);
+	await page.reload();
+
+	const [[, {ids: [addressBookId]}]] = await jmap(page, [['AddressBook/query', {filter: {permissionLevel: 30}}, 'q']]),
+		  [[, {created: {c}}]]         = await jmap(page, [['Contact/set', {create: {c: {...CONTACT, addressBookId}}}, 's']]);
+
+	let {app, detailId, company, contact} = await openContact(neuralLink, c.id, false);
+
+	await until(async () => (await page.locator('#' + company).textContent()).includes('ABNANL2A'), 'the BIC in the Company card');
+
+	const win = await openEditor(app, detailId),
+		  ed  = editor(page, app, win);
+
+	await expect(ed.tile('IBAN')).toContainText('NL91ABNA0417164300');
+	// every declared field is placed: the catalogue is empty and still takes a drop (the field is removed)
+	await expect(ed.root.locator('.go-layout-item')).toHaveCount(0);
+	await ed.drag(ed.tile('BIC'), ed.root.locator('.go-layout-catalogue-drop'), 'center');
+	await expect(ed.item('BIC')).toBeVisible();
+	await expect(ed.tile('BIC')).toHaveCount(0);
+	expect((await ed.draft()).hiddenFields).toEqual(['BIC']);
+	// the detail previews it: dimmed while editing
+	await expect(page.locator('#' + company + ' .go-layout-hidden')).toContainText('ABNANL2A');
+
+	// back by Add: at the end of the field card focused last
+	await ed.tile('dates').focus();
+	await ed.button('add', 'BIC').click();
+	await expect(ed.tile('BIC')).toHaveAttribute('data-card', 'contactCard');
+	expect((await ed.draft()).hiddenFields).toBeUndefined();
+
+	// removed by x, back by drag before IBAN
+	await ed.button('remove', 'BIC').click();
+	await expect(ed.item('BIC')).toBeVisible();
+	await shot(page.locator('#' + win), 'editorRemoved');
+	await ed.drag(ed.item('BIC'), ed.tile('IBAN'), 'before');
+	await expect(ed.tile('BIC')).toHaveAttribute('data-card', 'companyCard');
+	expect((await ed.keys('companyCard')).slice(0, 2)).toEqual(['BIC', 'IBAN']);
+
+	// a field dragged to another card: the end of the contact card
+	await ed.drag(ed.tile('vatNo'), ed.cardEnd('contactCard'), 'center');
+	await expect(ed.tile('vatNo')).toHaveAttribute('data-card', 'contactCard');
+	expect((await ed.keys('contactCard')).at(-1)).toBe('vatNo');
+	await shot(page.locator('#' + win), 'editorMoved');
+
+	// Alt+Arrow: past the last place of the contact card into the start of Company; the focus follows
+	await ed.tile('vatNo').focus();
+	await page.keyboard.press('Alt+ArrowDown');
+	await expect(ed.tile('vatNo')).toHaveAttribute('data-card', 'companyCard');
+	expect((await ed.keys('companyCard'))[0]).toBe('vatNo');
+	await expect(ed.tile('vatNo')).toBeFocused();
+	await expect(ed.root.locator('.go-layout-status')).toHaveText(/VAT number: Company, position 1/);
+
+	// ⋮ Move to card ▸ Contact
+	await ed.button('menu', 'vatNo').click();
+	await ed.menu('Width').hover();
+	await expect(ed.menu('Full width')).toBeVisible();
+	await shot(page.locator('body'), 'editorTileMenu');
+	await ed.menu('Move to card').click();
+	await ed.menu('Contact').click();
+	await expect(ed.tile('vatNo')).toHaveAttribute('data-card', 'contactCard');
+
+	// IBAN full width
+	await ed.button('width', 'IBAN').click();
+	await ed.menu('Full width').click();
+	await expect(ed.tile('IBAN')).toHaveClass(/go-layout-span-12/);
+
+	// a column added and removed, then added again: ordinary fields a third wide, IBAN keeps its width
+	await ed.root.locator('button[data-action="columns"][data-card="companyCard"][data-key="+"]').click();
+	await expect(ed.tile('debtorNumber')).toHaveClass(/go-layout-span-4/);
+	await ed.root.locator('button[data-action="columns"][data-card="companyCard"][data-key=""]').click();
+	await expect(ed.tile('debtorNumber')).toHaveClass(/go-layout-span-6/);
+	await ed.root.locator('button[data-action="columns"][data-card="companyCard"][data-key="+"]').click();
+	await expect(ed.tile('debtorNumber')).toHaveClass(/go-layout-span-4/);
+	await expect(ed.tile('IBAN')).toHaveClass(/go-layout-span-12/);
+
+	await ed.root.locator('.go-layout-tile[data-card="companyCard"]').last().evaluate(el => el.scrollIntoView({block: 'end'}));
+	await shot(page.locator('#' + win), 'editorColumns');
+
+	await page.locator('#' + await component(app, {reference: 'saveButton'}, {rootId: win})).click();
+	await until(async () => !(await app.getComponent(detailId, ['editingLayout'])).editingLayout, 'the editor to close');
+
+	const [[, state]] = await jmap(page, [['core/Webclient/getState', {}, 'g']]),
+		  stored      = state.viewLayouts[VIEW];
+
+	expect(stored.cards.companyCard.columns).toBe(3);
+	expect(stored.cards.companyCard.fields).toContainEqual({key: 'IBAN', span: 12});
+	expect(stored.cards.contactCard.fields.at(-1)).toBe('vatNo');
+
+	// after a reload the detail shows it
+	await page.reload();
+	({app, detailId, company, contact} = await openContact(neuralLink, c.id, false));
+	await until(async () => (await page.locator('#' + company).textContent()).includes('D-42'), 'the Company card');
+	await expect(page.locator('#' + company + ' p.s12', {hasText: 'NL91ABNA0417164300'})).toHaveCount(1);
+	await expect(page.locator('#' + company + ' p.s4', {hasText: 'D-42'})).toHaveCount(1);
+	await expect(page.locator('#' + company)).toContainText('ABNANL2A');
+	await expect(page.locator('#' + contact)).toContainText('NL123456789B01');
+	await expect(page.locator('#' + company)).not.toContainText('NL123456789B01');
+
+	await shot(page.locator('#' + detailId), 'layoutDetail');
+
+	// Reset: the default layout again
+	const win2 = await openEditor(app, detailId);
+
+	await page.locator('#' + win2 + ' .go-dialog-buttons button', {hasText: 'Reset'}).click();
+	await page.locator('#' + await component(app, {reference: 'saveButton'}, {rootId: win2})).click();
+	await until(async () => !(await app.getComponent(detailId, ['editingLayout'])).editingLayout, 'the editor to close');
+
+	const [[, reset]] = await jmap(page, [['core/Webclient/getState', {}, 'g']]);
+
+	expect(reset.viewLayouts[VIEW] || null).toBeNull();
+	await expect(page.locator('#' + company + ' p.s6', {hasText: 'NL123456789B01'})).toHaveCount(1);
+	await expect(page.locator('#' + company + ' p.s6', {hasText: 'NL91ABNA0417164300'})).toHaveCount(1)
+});
+
+test('contact layout editor v2: drag and drop in the popped-out editor and back on the page, one gesture one move', async ({browser, context, neuralLink, page}) => {
+	await page.setViewportSize({width: 1400, height: 1000});
+	await login(page, credentials('admin_'));
+
+	const [[, before]] = await jmap(page, [['core/Webclient/getState', {}, 'g']]);
+
+	original = before.viewLayouts[VIEW] || null;
+	await save(page, null);
+	await page.reload();
+
+	const [[, {ids: [addressBookId]}]] = await jmap(page, [['AddressBook/query', {filter: {permissionLevel: 30}}, 'q']]),
+		  [[, {created: {c, d}}]]      = await jmap(page, [['Contact/set', {create: {
+			  c: {...CONTACT, addressBookId},
+			  d: {...CONTACT, addressBookId, IBAN: 'DE89370400440532013000'}
+		  }}, 's']]),
+		  {app, detailId}              = await openContact(neuralLink, c.id, false),
+		  win                          = await openEditor(app, detailId),
+		  worker                       = await until(() => attachPageSharedAppWorker({browser, page}), 'the App worker');
+
+	try {
+		// counts the draft changes of the editor
+		await worker.evaluate(id => {
+			const w = Neo.getComponent(id), change = w.change;
+
+			w.e2eChanges = 0;
+			w.change = function(...args) {
+				this.e2eChanges++;
+				return change.apply(this, args)
+			}
+		}, win);
+
+		const changes = () => worker.evaluate(id => Neo.getComponent(id).e2eChanges, win);
+
+		await until(async () => (await page.locator('#' + win + ' .go-layout-tile[data-card]').count()) > 0, 'the canvas');
+
+		const popupPromise = context.waitForEvent('page');
+
+		await page.locator('#' + await component(app, {action: 'popout'}, {rootId: win})).click();
+
+		const popup = await popupPromise;
+
+		await popup.waitForLoadState();
+		await popup.setViewportSize({width: 1300, height: 900});
+
+		const ed = editor(popup, app, win);
+
+		await expect(ed.tile('IBAN')).toBeVisible({timeout: 20000});
+		await ed.drag(ed.tile('IBAN'), ed.tile('vatNo'), 'after', popup);
+		await until(async () => (await ed.keys('companyCard')).indexOf('IBAN') === (await ed.keys('companyCard')).indexOf('vatNo') + 1, 'IBAN after the VAT number in the popup');
+		expect(await changes()).toBe(1);
+
+		// the opener shows another contact: the popped-out editor shows its values
+		await openDetail(app, 'addressbook/contact/' + d.id);
+		await expect(ed.tile('IBAN')).toContainText('DE89370400440532013000');
+
+		// Return to page, then one more gesture there
+		await popup.locator('#' + await component(app, {action: 'popin'}, {rootId: win})).click();
+		const back = editor(page, app, win);
+
+		await expect(back.tile('IBAN')).toBeVisible({timeout: 20000});
+		await back.drag(back.tile('BIC'), back.cardEnd('contactCard'), 'center');
+		await expect(back.tile('BIC')).toHaveAttribute('data-card', 'contactCard');
+		expect(await changes()).toBe(2);
+
+		// popped out again and closed there: the detail leaves edit mode with the stored layout
+		const again = context.waitForEvent('page');
+
+		await page.locator('#' + await component(app, {action: 'popout'}, {rootId: win})).click();
+		const popup2 = await again;
+
+		await popup2.waitForLoadState();
+		await popup2.locator('#' + await component(app, {action: 'close'}, {rootId: win})).click();
+		await until(async () => !(await app.getComponent(detailId, ['editingLayout'])).editingLayout, 'the editor to close');
+		expect(await app.queryComponent({className: 'GO.detail.LayoutWindow'}, ['id'])).toEqual([])
+	} finally {
+		await worker.close()
+	}
+});
+
+test('contact layout editor: no Customize layout on a phone, the saved layout applies there', async ({neuralLink, page}) => {
+	await page.setViewportSize({width: 390, height: 844});
+	await login(page, credentials('admin_'));
+
+	const [[, before]] = await jmap(page, [['core/Webclient/getState', {}, 'g']]);
+
+	original = before.viewLayouts[VIEW] || null;
+	await save(page, {hiddenFields: ['BIC'], cards: {companyCard: {columns: 3}}});
+	await page.reload();
+
+	const [[, {ids: [addressBookId]}]] = await jmap(page, [['AddressBook/query', {filter: {permissionLevel: 30}}, 'q']]),
+		  [[, {created: {c}}]]         = await jmap(page, [['Contact/set', {create: {c: {...CONTACT, addressBookId}}}, 's']]),
+		  {app, detailId, company}     = await openContact(neuralLink, c.id, false);
+
+	await until(async () => (await page.locator('#' + company).textContent()).includes('D-42'), 'the Company card');
+	await until(async () => (await app.callMethod(detailId, 'createLayoutMenuItems')).length === 0, 'no Customize layout on the phone');
+	await expect(page.locator('#' + company)).not.toContainText('ABNANL2A');
+	await expect(page.locator('#' + company + ' p.s4', {hasText: 'D-42'})).toHaveCount(1);
+
+	await shot(page.locator('body'), 'layoutDetailPhone');
 });

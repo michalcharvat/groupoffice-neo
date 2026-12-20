@@ -44,7 +44,8 @@ function fakePanel(config = {}) {
               fired      : [],
               refs,
               getReference: name => refs[name],
-              fire        : (name, data) => panel.fired.push({name, data}),
+              // showRecord: for a popped-out layout editor, not the host
+              fire        : (name, data) => name === 'showRecord' || panel.fired.push({name, data}),
               renderRecord: record => panel.rendered.push(record),
               viewLayout  : {},
               editingLayout: false,
@@ -54,7 +55,7 @@ function fakePanel(config = {}) {
           };
 
     ['load', 'hideLoadMask', 'reload', 'fetchRecord', 'getEntityName', 'getCustomFieldValues', 'setRecord', 'showRecord', 'renderFields', 'canEdit', 'canDelete', 'getTitle', 'getDownloadUrl',
-        'createMoreMenu', 'rebuildMoreMenu', 'isLayoutHidden', 'createLayoutMenuItems', 'onEdit', 'onDelete', 'deleteRecord', 'onCopyLink'].forEach(name => panel[name] ??= proto[name]);
+        'createMoreMenu', 'rebuildMoreMenu', 'syncMoreMenu', 'isLayoutHidden', 'createLayoutMenuItems', 'onEdit', 'onDelete', 'deleteRecord', 'onCopyLink'].forEach(name => panel[name] ??= proto[name]);
     return panel
 }
 
