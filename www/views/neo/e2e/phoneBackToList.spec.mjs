@@ -102,7 +102,8 @@ test.describe('phone', () => {
 			  back      = toolbar.locator('> .go-show-center');
 
 		await app.callMethod(toolbarId, 'insert', [1, {ntype: 'component', cls: ['e2e-wide'], flex: 'none', width: 400, html: name}]);
-		await expect(toolbar.locator('> .go-tb-overflow-button')).toBeVisible();
+		// the detail's own ⋮ takes the moved buttons (phoneDetailOverflow.spec.mjs)
+		await expect(page.locator('#' + await component(app, {reference: 'moreButton'}, {rootId: detail}))).toBeVisible();
 		await expect(toolbar.locator('> .go-tb-overflowed')).not.toHaveCount(0);
 		await expect(back).toBeVisible();
 		await expect(back).not.toHaveClass(/go-tb-overflowed/);
