@@ -3848,6 +3848,13 @@ and drop, widths, own cards UI) is card B, the module sweeps C-E.
   event)` runs on a click, Enter or Space on an element of the value with class `go-field-action` and
   `data-field="<key>"` (its `data-*` are `node.data`): one delegated listener on the detail's scroller, so a field
   keeps its action in any card.
+  Cell flags (classic cells kept as they were): `keepEmpty: true` shows the cell with an empty value instead of
+  leaving it out (classic templates that always showed a cell: invoice variable symbol); `cellLabel` is the cell's own
+  label while the catalogue and the editor name the field by `label`: `false` leaves it out (a note under its card's
+  title), `{html: '&nbsp;'}` keeps a blank one (classic second column of settings), text or a function as `label`;
+  `cls` adds classes to the cell after `go-row-start` (`'go-stack'`). A stored card `fields` list does not remove a
+  default field it lacks (that field goes after its predecessor as new): removing goes through `hiddenFields`. A field card is a `GO.detail.PropertyList` with
+  `fields` (`isFieldCard`); another card's `fields` config (a grid's model) is left alone.
   A `cell: false` field is a block: it ignores span and row start. `value()` reads the record and panel methods
   (cached lookups), not state that an async `renderRecord()` sets: the fields render right after it is called. Actions
   get the record the card's values came from (`card.fieldsRecord`), so a reload that reorders a list can't redirect a

@@ -556,7 +556,7 @@ class Panel extends Container {
      */
     async renderFields(record) {
         const me         = this,
-              cards      = (me.getReference('scroller')?.items || []).filter(item => item.fields),
+              cards      = (me.getReference('scroller')?.items || []).filter(item => item.isFieldCard),
               generation = me.fieldsGeneration = (me.fieldsGeneration || 0) + 1,
               entity     = record ? me.getEntityName(record) : null,
               recordKey  = entity && record.id != null ? entity + ':' + record.id : null;
@@ -594,8 +594,9 @@ class Panel extends Container {
     }
 
     /**
-     * @summary The cells of a field card: the resolved fields with a value, as grid cells (`s<span> pad`, `go-row-start`)
-     * or, for a field with `cell: false`, its value's HTML as it is (an icon list, a name header).
+     * @summary The cells of a field card: the resolved fields with a value, as grid cells (`s<span> pad`, `go-row-start`,
+     * the field's `cls`; its `cellLabel` in place of `label`, none when false) or, for a field with `cell: false`, its value's HTML as it is
+     * (an icon list, a name header).
      * @param {String} cardKey
      * @param {Object} record
      * @param {Map<String, Object>} catalogue the declared fields
@@ -625,7 +626,12 @@ class Panel extends Container {
                     return hidden ? `<div class="go-layout-hidden">${html}</div>` : html
                 }
 
-                return cellHtml(`s${span} pad${rowStart ? ' go-row-start' : ''}${hidden ? ' go-layout-hidden' : ''}`, label, value)
+                const cls = `s${span} pad${rowStart ? ' go-row-start' : ''}${field.cls ? ' ' + field.cls : ''}${hidden ? ' go-layout-hidden' : ''}`;
+
+                // cellLabel: the cell's own label (false: none, {html: '&nbsp;'}: a blank one); `label` still names the field
+                const cellLabel = typeof field.cellLabel === 'function' ? field.cellLabel() : field.cellLabel;
+
+                return cellHtml(cls, cellLabel === false ? null : cellLabel ?? label, value)
             } catch (e) {
                 console.error('detailFields', key, e);
                 return ''
@@ -637,7 +643,8 @@ class Panel extends Container {
 
     /**
      * @summary The value of a declared field for a record, formatted by its `type`: text, or {html} (trusted); null when
-     * it shows nothing (show() false, an empty value). The layout editor shows it on the field's tile.
+     * it shows nothing (show() false, an empty value; '' for an empty value of a `keepEmpty` field). The layout editor
+     * shows it on the field's tile.
      * @param {Object} field a declared field (ModuleRegistry `detailFields`)
      * @param {Object} record
      * @returns {Promise<String|Object|null>}
@@ -650,7 +657,8 @@ class Panel extends Container {
         const value = await field.value?.(record, this);
 
         if (field.type === 'boolean' ? value == null : isEmptyValue(value)) {
-            return null
+            // keepEmpty: the classic template showed the cell with an empty value
+            return field.keepEmpty ? '' : null
         }
 
         return FIELD_FORMATS[field.type] && !(typeof value === 'object' && 'html' in value) ? FIELD_FORMATS[field.type](value) : value
@@ -679,7 +687,7 @@ class Panel extends Container {
         const me     = this,
               node   = data.path?.find(n => n.cls?.includes('go-field-action')),
               field  = node && me.fieldCatalogue?.get(node.data?.field),
-              card   = me.getReference('scroller').items.find(item => item.fields && data.path?.some(n => n.id === item.id)),
+              card   = me.getReference('scroller').items.find(item => item.isFieldCard && data.path?.some(n => n.id === item.id)),
               record = card?.fieldsRecord;
 
         field?.action && record && field.action(record, node, me, data)

@@ -88,7 +88,8 @@ import {language} from './Translate.mjs';
  *     // itself when it has nothing to show.
  *     detailCards: {Contact: () => import('./view/ContactCard.mjs')},
  *     // optional: the fields of an entity's detail, declared once per entity (default export: an array of
- *     // {key, label(), value(record, panel), type, show(record, panel), cell, action(record, node, panel)}); field
+ *     // {key, label(), value(record, panel), type, show(record, panel), cell, cellLabel, cls, keepEmpty,
+ *     // action(record, node, panel)}); field
  *     // cards (GO.detail.PropertyList `fields`) and the layout (GO.ViewLayout `cards`) place them. Another module may
  *     // add fields to an entity it extends. Loaded on first use (loadDetailFields()); docs/neo-core-components.md
  *     detailFields: {Contact: () => import('./view/contactFields.mjs')},
