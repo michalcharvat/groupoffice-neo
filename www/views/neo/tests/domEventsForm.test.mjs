@@ -113,6 +113,8 @@ describe('src/main/DomEvents.mjs: a form with fields named like its properties',
               getMouseEventData = DomEvents.getMouseEventData;
         Object.defineProperty(event, 'fromElement', {value: form, configurable: true});
         DomEvents.getMouseEventData = e => (seen = e, {});
+        // the pointer moved before the enter: an enter of a still pointer waits (hoverGate.mjs)
+        bootWindow.document.dispatchEvent(new bootWindow.MouseEvent('mousemove', {clientX: 1}));
         try {
             DomEvents.onMouseEnter(event);
             DomEvents.onMouseLeave(plain);

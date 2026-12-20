@@ -14,6 +14,7 @@ import '../../src/tab/tabScroll.mjs';
 import '../../src/toolbar/overflow.mjs';
 import '../../src/form/pickUserChange.mjs';
 import '../../src/data/stringFieldsKeepTags.mjs';
+import '../../src/tooltip.mjs';
 
 client.baseUrl = Neo.config.goBaseUrl || '/';
 

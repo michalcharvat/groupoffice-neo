@@ -1,6 +1,7 @@
 import '../../node_modules/neo.mjs/src/Neo.mjs';
 import '../../node_modules/neo.mjs/src/core/_export.mjs';
 import DomEvents from '../../node_modules/neo.mjs/src/main/DomEvents.mjs';
+import {createHoverGate} from './hoverGate.mjs';
 
 const isForm = node => !!(globalThis.HTMLFormElement && node instanceof HTMLFormElement);
 
@@ -83,5 +84,34 @@ for (const name of ['domEventListener', 'onMouseEnter', 'onMouseLeave']) {
         return handler.call(this, eventView(event))
     }
 }
+
+// an enter of a still pointer reaches the app only once the pointer moves (hoverGate.mjs): no tooltip, no hover,
+// because a layout moved a button under the resting pointer
+const hover = createHoverGate(),
+      {onMouseEnter, onMouseLeave} = DomEvents;
+
+DomEvents.onMouseEnter = function(event) {
+    // composedPath() is empty once the dispatch ends: a held enter keeps the path it had
+    const path = event.composedPath();
+
+    hover.enter(event, move => onMouseEnter.call(this, move ? new Proxy(event, {
+        get(target, name) {
+            // the buttons of the move that sends it: a button pressed meanwhile is a drag, no hover
+            const value = name === 'composedPath' ? () => path : name === 'buttons' ? move.buttons : Reflect.get(target, name);
+            return typeof value === 'function' ? value.bind(target) : value
+        }
+    }) : event))
+};
+
+DomEvents.onMouseLeave = function(event) {
+    hover.leave(event) || onMouseLeave.call(this, event)
+};
+
+globalThis.document?.addEventListener('mousemove', event => hover.move(event), {capture: true, passive: true});
+
+// neo's onFocusIn plus focusVisible: the tooltip shows on keyboard focus only, not on focus moved by code
+DomEvents.onFocusIn = function(event) {
+    this.sendMessageToApp({...this.getEventData(event), focusVisible: !!unshadowed(event.target).matches?.(':focus-visible')})
+};
 
 export default DomEvents;
