@@ -306,7 +306,7 @@ class LayoutWindow extends Window {
      * @protected
      */
     getDefaults() {
-        return Object.fromEntries(this.panel.getReference('scroller').items.filter(item => item.fields)
+        return Object.fromEntries(this.panel.getReference('scroller').items.filter(item => item.isFieldCard)
             .map(item => [item.layoutKey, {columns: item.columns, fields: item.fields}]))
     }
 
@@ -323,7 +323,7 @@ class LayoutWindow extends Window {
         return items.map(item => ({
             key     : item.layoutKey,
             title   : item.layoutTitle || item.title || (NAMES[item.layoutKey] ? t(NAMES[item.layoutKey]) : item.layoutKey),
-            field   : !!item.fields,
+            field   : !!item.isFieldCard,
             own     : !!item.ownCard,
             children: item.layoutKey === 'moduleCards'
                 ? item.cards.map(card => ({key: card.className, title: card.title || card.className}))

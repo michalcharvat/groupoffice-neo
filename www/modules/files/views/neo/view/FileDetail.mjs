@@ -194,7 +194,7 @@ class FileDetail extends Panel {
         }
 
         // the card and own cards: a field the layout moved shows in its card
-        const cards     = me.getReference('scroller').items.filter(item => item.fields),
+        const cards     = me.getReference('scroller').items.filter(item => item.isFieldCard),
               defaults  = Object.fromEntries(cards.map(card => [card.layoutKey, {columns: card.columns, fields: card.fields}])),
               catalogue = await ModuleRegistry.loadDetailFields('Folder'),
               html      = await Promise.all(cards.map(card => me.fieldCardHtml(card.layoutKey, record, catalogue, defaults)));
