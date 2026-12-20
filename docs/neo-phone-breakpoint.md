@@ -33,3 +33,12 @@ body.go-phone is set once the window's viewport has mounted and measured itself 
 before that, and in a page without the neo client, only a `go.phone` media rule applies. Use the mixin for anything
 visible on the first paint. `go.not-phone` is `(width > 576px)`, not `min-width: 577px`, so a fractional window
 width (576.5px) falls on one side, as `watchPhone()` does.
+
+## Touch screens: no hover tooltips
+
+A tap fires mouseenter and focus, so neo's shared tooltip (`Neo.tooltip.Base`, the `tooltip` config) and
+`htmlTooltips()` (`.go-html-tooltip`) showed on a phone and stayed until the next tap. `go/shared/_components.scss`
+hides both under `@media (hover: none) and (pointer: coarse)` (device capability, not width: a narrow desktop window
+keeps them, a touch laptop with a mouse too). `title` and `aria-label` stay. Tests: `tests/touchTooltips.test.mjs`,
+`e2e/touchTooltips.spec.mjs` (a toolbar's tooltip is wired a moment after the module shows: the spec waits before
+tapping, or it passes even without the rule).
