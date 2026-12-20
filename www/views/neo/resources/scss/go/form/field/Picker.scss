@@ -9,6 +9,19 @@
         box-sizing      : border-box;
         margin-top      : .4rem;
         overflow        : hidden;
+        // row text under the field's text: picker border + list padding + row inset = field border + input
+        // padding (neo pads an inline-label input 16px; other label positions dp(14): go-picker-label-outside,
+        // set by GO.form.ComboBox and GO.form.LocalCombo)
+        --go-picker-row-inset: calc(16px - .6rem);
+    }
+
+    .neo-picker-container > .neo-list.go-picker-label-outside {
+        --go-picker-row-inset: calc(#{go.dp(14)} - .6rem);
+    }
+
+    // "Create new: …" (GO.list.TextList): its button's text under the field's text too (button padding dp(8))
+    .neo-picker-container .neo-list .go-list-create {
+        padding-inline: calc(var(--go-picker-row-inset) - #{go.dp(8)});
     }
 
     .neo-picker-container > .neo-list {
@@ -17,7 +30,7 @@
         padding         : .6rem;
     }
 
-    /* GOUI menu item: dp(8) dp(16) padding, rounded, hover/selected tints */
+    /* GOUI menu item: rounded, hover/selected tints; its text lines up with the field's */
     .neo-picker-container .neo-list .neo-list-item {
         background-color: transparent;
         border-radius   : .6rem;
@@ -25,7 +38,9 @@
         cursor          : pointer;
         height          : auto;
         line-height     : 2rem;
-        padding         : .8rem 1.6rem;
+        padding         : .8rem var(--go-picker-row-inset);
+        // a list with an avatar puts it under the field's avatar (GO.form.PrincipalList)
+        padding-inline-start: var(--go-picker-row-start, var(--go-picker-row-inset));
     }
 
     .neo-picker-container .neo-list .neo-list-item:hover,

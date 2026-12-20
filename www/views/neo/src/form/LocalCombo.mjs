@@ -28,6 +28,18 @@ class LocalCombo extends ComboBox {
         return super.beforeSetListConfig(comboListConfig(value), oldValue)
     }
 
+    /**
+     * @summary The drop-down, its rows' text under the field's (Picker.scss): neo pads an inline-label input wider
+     * @returns {Neo.list.Base}
+     * @protected
+     */
+    createPickerComponent() {
+        const list = super.createPickerComponent();
+
+        list.toggleCls('go-picker-label-outside', this.labelPosition !== 'inline');
+        return list
+    }
+
     beforeSetValue(value, oldValue) {
         if (value !== null && value !== undefined && typeof value !== 'object') {
             // eslint-disable-next-line eqeqeq

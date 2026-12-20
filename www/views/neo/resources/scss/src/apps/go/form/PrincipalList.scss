@@ -6,6 +6,24 @@
         gap        : 1.2rem;
     }
 
+    // in a combo's list avatar and name sit under the field's (PrincipalCombo.scss): the avatar .8rem in from
+    // the border (picker list padding .6rem + .2rem), the field's 2.4rem avatar and .8rem to the text (trigger
+    // gap + input padding)
+    .neo-picker-container .go-principal-list {
+        --go-picker-row-start: .2rem;
+
+        .neo-list-item {
+            gap: .8rem;
+        }
+
+        .go-avatar.go-avatar-small {
+            font-size  : 1rem;
+            height     : 2.4rem;
+            line-height: 2.4rem;
+            width      : 2.4rem;
+        }
+    }
+
     .go-principal-list img.go-avatar {
         object-fit: cover;
     }

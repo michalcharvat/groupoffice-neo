@@ -457,7 +457,7 @@ class JmapComboBox extends ComboBox {
     }
 
     /**
-     * @summary The drop-down, listening to its "Create new: …" item (allowNew)
+     * @summary The drop-down, listening to its "Create new: …" item (allowNew), its rows lined up with the field
      * @returns {Neo.list.Base}
      * @protected
      */
@@ -466,6 +466,8 @@ class JmapComboBox extends ComboBox {
               list = super.createPickerComponent();
 
         list.on('createClick', ({text}) => me.createFromText(text));
+        // the rows' text under the field's (Picker.scss): neo pads an inline-label input wider
+        list.toggleCls('go-picker-label-outside', me.labelPosition !== 'inline');
 
         return list
     }
