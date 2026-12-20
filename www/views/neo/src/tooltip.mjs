@@ -1,9 +1,40 @@
+import Tooltip from '../node_modules/neo.mjs/src/tooltip/Base.mjs';
+
 /**
  * Focus that code moves (a dialog opening, an overlay giving focus back) is not the user
  * pointing at a button. neo's shared tooltip shows on every focusin of a target, so the
  * header's "Close" tool of a dialog without fields, or the button an overlay returns focus to,
  * would show its tooltip as if hovered.
  */
+
+const {construct, onDelegateMouseEnter, onTargetFocusIn} = Tooltip.prototype;
+
+/**
+ * @summary When a tooltip may show for an enter or a focus of its target: not while a mouse button is held (a
+ * dialog dragged or resized over buttons), and on focus only when it is keyboard focus (`focusVisible`, sent by
+ * main/DomEvents.mjs): focus moved by code after a click (maximize, a dialog opening, a menu closing) shows none.
+ * An enter of a still pointer never reaches the app (main/hoverGate.mjs).
+ * @param {Object} data the mouseenter or focusin data
+ * @returns {Boolean}
+ */
+export const showsFor = data => data.type === 'focusin' ? !!data.focusVisible : !data.buttons;
+
+// a press hides it, also one still waiting for its delay: a click or a drag is no longer pointing at the target
+Tooltip.prototype.construct = function(config) {
+    construct.call(this, config);
+
+    const me = this;
+
+    me.addDomListeners([{mousedown: () => (me.activeTargetId || me.mounted) && me.hide(), scope: me, vnodeId: 'document.body'}])
+};
+
+Tooltip.prototype.onDelegateMouseEnter = function(data) {
+    showsFor(data) && onDelegateMouseEnter.call(this, data)
+};
+
+Tooltip.prototype.onTargetFocusIn = function(data) {
+    showsFor(data) && onTargetFocusIn.call(this, data)
+};
 
 /**
  * Moves the focus like Neo.main.DomAccess.focus() and hides the tooltip that the focus is

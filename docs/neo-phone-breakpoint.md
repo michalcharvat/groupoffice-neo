@@ -42,3 +42,25 @@ hides both under `@media (hover: none) and (pointer: coarse)` (device capability
 keeps them, a touch laptop with a mouse too). `title` and `aria-label` stay. Tests: `tests/touchTooltips.test.mjs`,
 `e2e/touchTooltips.spec.mjs` (a toolbar's tooltip is wired a moment after the module shows: the spec waits before
 tapping, or it passes even without the rule).
+
+## Desktop: a tooltip only for the user's own pointing
+
+neo's shared tooltip shows on every mouseenter and focusin of a target, so it also showed on its own: Chrome
+dispatches mouseenter when a layout moves an element under a still pointer (a maximized dialog put "Open in new
+window" there), and code moving the focus (maximize, a dialog opening, a menu closing) fired focusin. Two patches,
+in force for every component:
+
+- `src/main/hoverGate.mjs` (wired in `src/main/DomEvents.mjs`, main thread): a mouseenter at the coordinates of the
+  last mousemove (or before any) is held back and goes out to the app at the pointer's next real move, if it is still
+  inside the element (with that move's `buttons`); the leave of a held enter is dropped, and so is a held element
+  that left the DOM. An enter with a mouse button held always goes out (drag and drop follows boundary events). A real move dispatches its enters before its mousemove,
+  so the comparison works; a synthetic mousemove at unchanged coordinates is ignored. This holds back every app-side
+  mouseenter of a still pointer, not only the tooltip's.
+- `src/tooltip.mjs` (app worker, imported by `apps/go/app.mjs`): `Neo.tooltip.Base` shows on focusin only when the
+  focus is keyboard focus (`focusVisible`, which the patched `DomEvents.onFocusIn` adds from `:focus-visible`), and
+  not on an enter while a mouse button is held (a window drag or resize); a mousedown anywhere hides it, a pending
+  show included. `focusWithoutTooltip()` stays for focus
+  moved by code after a key press, which is `:focus-visible`.
+
+Tests: `tests/tooltipShowCondition.test.mjs`, `e2e/tooltipShowCondition.spec.mjs` (the tool's position is read
+after the maximize animation: read during it, the pointer ends up over the editor and the test proves nothing).
