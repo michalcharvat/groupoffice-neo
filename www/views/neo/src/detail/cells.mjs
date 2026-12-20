@@ -1,4 +1,4 @@
-import {escapeHtml} from '../Format.mjs';
+import {escapeHtml, hexColor, sanitizeHtml} from '../Format.mjs';
 
 /**
  * Cells of the classic 12-column detail grid (go.detail.Panel templates): `<p class="s6 pad">
@@ -71,16 +71,28 @@ export function cellHtml(cls, label, value, {id = null, action = null} = {}) {
  * @returns {Object[]} for addDomListeners()
  */
 export function clickableCellListeners(handler) {
-    const cellOf = path => path?.find(node => node.cls?.includes('go-cell-clickable'));
+    return clickListeners('go-cell-clickable', 'go-cell-action', handler)
+}
+
+/**
+ * @summary Click and Enter listeners of clickable rows / cells (`rowCls`, `data-id`) with an optional action button
+ * (`actionCls`, `data-action`).
+ * @param {String} rowCls
+ * @param {String} actionCls
+ * @param {Function} handler ({id, action, event}) => void
+ * @returns {Object[]} for addDomListeners()
+ */
+function clickListeners(rowCls, actionCls, handler) {
+    const cellOf = path => path?.find(node => node.cls?.includes(rowCls));
 
     return [{
         click: event => {
             const cell   = cellOf(event.path),
-                  button = event.path?.find(node => node.cls?.includes('go-cell-action'));
+                  button = event.path?.find(node => node.cls?.includes(actionCls));
 
             cell && handler({id: cell.data?.id ?? null, action: button ? button.data?.action ?? '' : null, event})
         },
-        delegate: '.go-cell-clickable'
+        delegate: '.' + rowCls
     }, {
         keydown: event => {
             const cell = cellOf(event.path);
@@ -90,7 +102,7 @@ export function clickableCellListeners(handler) {
                 handler({id: cell.data?.id ?? null, action: null, event})
             }
         },
-        delegate: '.go-cell-clickable'
+        delegate: '.' + rowCls
     }]
 }
 
@@ -103,6 +115,14 @@ export function clickableCellListeners(handler) {
 export function headingHtml(text) {
     return `<h4 class="go-detail-heading">${toHtml(text)}</h4>`
 }
+
+/**
+ * @summary `{name: value}` as data-name attributes (camelCase names in kebab case); a null value none.
+ * @param {Object|null} data
+ * @returns {String} HTML attributes with a leading space each
+ */
+const dataAttributes = data => Object.entries(data || {}).filter(([, v]) => v != null)
+    .map(([name, v]) => ` data-${name.replace(/[A-Z]/g, c => '-' + c.toLowerCase()).replace(/[^a-z0-9-]/g, '')}="${escapeHtml(v)}"`).join('');
 
 /**
  * @summary A list of icon rows (classic `<div class="icons">` of detail templates: contact e-mail addresses and
@@ -118,10 +138,8 @@ export function headingHtml(text) {
  * @returns {String} HTML, '' without rows
  */
 export function iconListHtml(rows) {
-    const attr  = name => name.replace(/[A-Z]/g, c => '-' + c.toLowerCase()).replace(/[^a-z0-9-]/g, ''),
-          items = (rows || []).filter(Boolean).map(({icon = '', avatar = '', value = '', label = '', title = '', cls = '', data = {}}) => {
-              const extra = Object.entries(data || {}).filter(([, v]) => v != null)
-                  .map(([name, v]) => ` data-${attr(name)}="${escapeHtml(v)}"`).join('');
+    const items = (rows || []).filter(Boolean).map(({icon = '', avatar = '', value = '', label = '', title = '', cls = '', data = {}}) => {
+              const extra = dataAttributes(data);
 
               return `<div class="go-detail-icon-row${avatar ? ' go-detail-avatar-row' : ''}${cls ? ' ' + escapeHtml(cls) : ''}"${title ? ` title="${escapeHtml(title)}"` : ''}${extra}>`
                   + (avatar || `<i class="go-icon" aria-hidden="true">${escapeHtml(icon)}</i>`)
@@ -177,7 +195,8 @@ export function cellsHtml(cells) {
  *         lines.map(l => [l.date, {text: l.amount, cls: 'r'}]), {cls: 'labels'}))
  *
  * A head or cell is text (escaped), {html} (trusted) or {text|html, cls, colspan} (`r` right aligns). A row is an
- * array of cells or `{cells, cls}` (row classes; `go-row-success|warning|danger|info` tint the row as GridPanel rowCls does:
+ * array of cells or `{cells, cls}` (row classes; `go-row-success|warning|danger|info|neutral` tint the row as GridPanel rowCls does,
+ * `go-row-muted`, `go-row-text-danger|warning|info` colour its text, `go-row-bold` bolds it:
  * a discrepancy row). A note row is one cell with `colspan`. Options:
  * `cls` on the table (`labels`: a dp(200) first column for label/value rows), `lines: false` leaves
  * out the row dividers (the head keeps its own, classic data head), `totals` a last row in bold below a stronger line (classic bold-line),
@@ -215,4 +234,90 @@ export function tableHtml(heads, rows, {cls = '', lines = true, totals = null, s
         + '</tbody></table>';
 
     return scroll ? `<div class="go-detail-table-scroll">${table}</div>` : table
+}
+
+// itemListHtml() colour accents by name: the theme's hue tokens (light and dark)
+const hues = ['red', 'pink', 'purple', 'blue', 'cyan', 'green', 'yellow', 'orange', 'brown', 'bluegrey'];
+
+/**
+ * @summary A list of items (agenda entries, tasks, mails of a dashboard widget or a report): a lead column (a time),
+ * the title with a secondary line under it, a trailing value (a date) and an action button, rows divided by a line;
+ * `{heading}` rows group them (a day). Clickable rows (`id`) and their action as cellHtml(); listen with
+ * itemListListeners().
+ *
+ *     el.html = itemListHtml([
+ *         {heading: t('Today')},
+ *         {id: ev.id, lead: '09:00', title: ev.title, sub: ev.location, color: ev.color,
+ *          action: {icon: 'open_in_new', title: t('Open'), name: 'open'}},
+ *         {title: mail.subject, sub: mail.from, trailing: shortDate(mail.date), color: 'blue'}
+ *     ])
+ *
+ * Text values (lead, title, sub, trailing, heading) are escaped, {html} is trusted markup. `color` draws a 4dp
+ * accent on the row's left edge: a hex colour of the data (as hexColor()) or a theme hue (red, pink, purple, blue,
+ * cyan, green, yellow, orange, brown, bluegrey); anything else none. `data` adds data attributes, `cls` row
+ * classes, `tooltip` a tooltip. Falsy rows are left out.
+ * @param {Object[]} rows {heading} or {id, lead, title, sub, trailing, color, action: {icon, title, name}, data, cls, tooltip}
+ * @param {Object} [options] {cls} classes of the list; `go-item-list-plain` leaves out the lead column's width
+ * @returns {String} HTML, '' without rows
+ */
+export function itemListHtml(rows, {cls = ''} = {}) {
+    const items = (rows || []).filter(Boolean).map(row => {
+        if ('heading' in row) {
+            return `<li class="go-item-list-heading">${toHtml(row.heading)}</li>`
+        }
+
+        const {id = null, lead = null, title = '', sub = null, trailing = null, color = null, action = null, data = null, cls: own = '', tooltip = null} = row,
+              hex      = hexColor(color),
+              accent   = hex ? '#' + hex : hues.includes(color) ? `var(--hue-${color})` : null,
+              has      = value => value !== null && value !== undefined && value !== '',
+              classes  = ['go-item-list-row', id != null ? 'go-item-list-link' : '', accent ? 'go-item-list-colored' : '', own].filter(Boolean).join(' '),
+              button   = action ? `<button type="button" class="go-item-list-action" data-action="${escapeHtml(action.name ?? '')}"`
+                  + ` title="${escapeHtml(action.title ?? '')}" aria-label="${escapeHtml(action.title ?? '')}"><i class="go-icon" aria-hidden="true">${escapeHtml(action.icon)}</i></button>` : '';
+
+        // a row with its own action button is no button itself (no nested controls), as cellHtml()
+        return `<li class="${escapeHtml(classes)}"${accent ? ` style="--go-item-color:${accent}"` : ''}`
+            + (id != null ? ` data-id="${escapeHtml(id)}" tabindex="0"${action ? '' : ' role="button"'}` : '')
+            + (has(tooltip) ? ` title="${escapeHtml(tooltip)}"` : '') + dataAttributes(data) + '>'
+            + (has(lead) ? `<span class="go-item-list-lead">${toHtml(lead)}</span>` : '')
+            + `<span class="go-item-list-main"><span class="go-item-list-title">${toHtml(title)}</span>`
+            + (has(sub) ? `<span class="go-item-list-sub">${toHtml(sub)}</span>` : '') + '</span>'
+            + (has(trailing) ? `<span class="go-item-list-trailing">${toHtml(trailing)}</span>` : '')
+            + button + '</li>'
+    });
+
+    return items.length ? `<ul class="${escapeHtml(['go-item-list', cls].filter(Boolean).join(' '))}">${items.join('')}</ul>` : ''
+}
+
+/**
+ * @summary DOM listeners of a component holding an itemListHtml() list: a click on a row with an `id`, or Enter on a
+ * focused one, calls `handler({id, action, event})`; `action` is the `name` of the row's action button when that was
+ * clicked, else null. The row's data attributes are on the clicked node: `event.path`.
+ * @param {Function} handler ({id: String, action: String|null, event: Object}) => void
+ * @returns {Object[]} for addDomListeners()
+ */
+export function itemListListeners(handler) {
+    return clickListeners('go-item-list-link', 'go-item-list-action', handler)
+}
+
+/**
+ * @summary A comment bubble (GOUI CommentList, the look of GO.detail.CommentsPanel) for a module's own message list
+ * (amd tasks messages): the avatar beside a bubble with a meta line over the text; the user's own on the right in
+ * the main colour, a `tone` tints the bubble (an internal note: success). The shared theme draws it, so a module
+ * needs no CommentsPanel.
+ *
+ *     el.html = messages.map(m => commentHtml({own: m.createdBy === userId, avatar: avatarHtml(m.author),
+ *         meta: {html: `<b>${escapeHtml(m.author)}</b> ${escapeHtml(smartDateTime(m.date))}`}, html: m.text,
+ *         tone: m.internal ? 'success' : null})).join('')
+ * @param {Object} config {own, avatar, meta, html, attachments, tone}: avatar and attachments trusted markup (avatarHtml(),
+ *     CommentsPanel.attachmentsHtml()); meta text (escaped) or {html}; html the message, sanitized here (sanitizeHtml());
+ *     tone success, warning, danger or info
+ * @returns {String} HTML
+ */
+export function commentHtml({own = false, avatar = '', meta = '', html = '', attachments = '', tone = null} = {}) {
+    const cls = ['go-comment', own ? 'go-comment-own' : '', ['success', 'warning', 'danger', 'info'].includes(tone) ? 'go-comment-' + tone : '']
+        .filter(Boolean).join(' ');
+
+    return `<div class="${cls}">${avatar || ''}<div class="go-comment-body">`
+        + (meta ? `<div class="go-comment-meta">${toHtml(meta)}</div>` : '')
+        + `<div class="go-comment-text">${sanitizeHtml(html ?? '')}</div>${attachments || ''}</div></div>`
 }

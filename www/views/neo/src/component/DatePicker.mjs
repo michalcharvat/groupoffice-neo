@@ -14,6 +14,7 @@ import {lookup, t} from '../Translate.mjs';
  *         selectRange: ({start, end}) => …    // a drag over days, both inclusive
  *     }}
  *     picker.setValue(start, end)             // shows that day or range and its month
+ *     picker.markedDays = ['2026-12-24']      // days with something on them (busy days), Y-m-d
  *
  * Unlike neo's DateSelector (GO.form.DateField's picker) it shows a range and does not animate.
  *
@@ -36,6 +37,12 @@ class DatePicker extends Component {
          * @member {Boolean} showWeekNbs=true
          */
         showWeekNbs: true,
+        /**
+         * Days marked as having something on them (classic busy days of a month widget), as 'Y-m-d' strings
+         * @member {String[]} markedDays_=[]
+         * @reactive
+         */
+        markedDays_: [],
         _vdom: {cn: []}
     }
 
@@ -74,6 +81,15 @@ class DatePicker extends Component {
         ]);
 
         me.render()
+    }
+
+    /**
+     * @summary Redraws the days with the new marks (before construct ends, construct renders).
+     * @param {String[]} value
+     * @param {String[]} oldValue
+     */
+    afterSetMarkedDays(value, oldValue) {
+        this.month && this.render()
     }
 
     /**
@@ -239,7 +255,8 @@ class DatePicker extends Component {
             monthName  = lookup('full_months')?.[month + 1] || formatDate(me.month, 'F'),
             rows       = [],
             arrow      = {tag: 'i', cls: ['go-icon'], text: 'arrow_drop_down'},
-            weekNbs    = me.showWeekNbs;
+            weekNbs    = me.showWeekNbs,
+            marked     = new Set(me.markedDays || []);
 
         for (let week = 0; week < 6; week++) {
             // the 4th day lies in the ISO week of a Monday and of a Sunday first weekday
@@ -254,6 +271,7 @@ class DatePicker extends Component {
                     cls        : ['go-datepicker-day',
                         day.getMonth() !== month ? 'other' : null,
                         ymd === today ? 'today' : null,
+                        marked.has(ymd) ? 'marked' : null,
                         from && ymd >= from && ymd <= to ? 'selected' : null,
                         // GOUI datepicker: the selected range is rounded at its ends
                         from && ymd === from ? 'head' : null,

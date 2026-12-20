@@ -16,7 +16,8 @@ import {t} from '../Translate.mjs';
  * `{displayField: 'name', secondaryField: 'isoName'}`.
  *
  * GOUI checkbox({color}) rows, e.g. the calendars: `colorField` colours each box (hex without '#', a white tick,
- * black on a light colour), `iconField` shows a Material icon after the name (a webcal calendar's 'web').
+ * black on a light colour), `iconField` shows a Material icon after the name (a webcal calendar's 'web'),
+ * `iconBefore: true` before it (the classic sf/dashboard board list).
  * `checkOnClick: false`: only the check box checks; a click on the rest of the row fires neo's `itemClick
  * {record}` alone, and `activeId` highlights one row apart from the checks (the calendar new events go to):
  *
@@ -56,6 +57,11 @@ class CheckList extends TextList {
          * @member {String|null} iconField=null
          */
         iconField: null,
+        /**
+         * True: the iconField icon stands before the name instead of after it
+         * @member {Boolean} iconBefore=false
+         */
+        iconBefore: false,
         /**
          * Material icon in place of every check box, null for check boxes
          * @member {String|null} leadIcon=null
@@ -103,7 +109,7 @@ class CheckList extends TextList {
                 {tag: 'span', cls: ['go-check-list-text'], html: super.createItemContent(record)}
             ];
 
-        icon && content.push({tag: 'i', cls: ['go-icon', 'go-check-list-icon'], text: icon});
+        icon && content.splice(me.iconBefore ? 1 : 2, 0, {tag: 'i', cls: ['go-icon', 'go-check-list-icon'], text: icon});
 
         (secondary || secondary === 0) && content.push(
             {tag: 'span', cls: ['go-check-list-secondary'], html: escapeHtml(String(secondary))});

@@ -85,6 +85,8 @@ class TimelineColumn extends NeoTimelineColumn {
                 cls          : ['go-scheduler-background', ...band.cls],
                 'aria-hidden': 'true',
                 style        : {
+                    // a colour of the data (hex only, hexColor() in mapBackgrounds), light and dark
+                    ...band.color ? {background: `color-mix(in srgb, #${band.color} 22%, transparent)`} : null,
                     height       : '100%',
                     left         : `${left}px`,
                     // a click falls through to the track: slotClick

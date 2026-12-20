@@ -11,7 +11,7 @@ import {dpSize, getState, setState} from '../State.mjs';
 import {dpPixels, onThemeChange} from '../Preferences.mjs';
 import client        from '../jmap/Client.mjs';
 import {t}           from '../Translate.mjs';
-import {escapeHtml, formatNumber} from '../Format.mjs';
+import {escapeHtml, formatNumber, hexColor} from '../Format.mjs';
 import {notify, notifyError} from '../Notify.mjs';
 import {LEVEL_DELETE, LEVEL_WRITE} from '../Acl.mjs';
 import {destroyEntities} from '../data/destroyEntities.mjs';
@@ -187,7 +187,10 @@ import {copyOnClick} from '../clipboard.mjs';
  * Row tints (classic row colours, invoices pay states): `rowCls` returning `go-row-success`,
  * `go-row-warning`, `go-row-danger` or `go-row-info` tints the row's cells (a selected row keeps the
  * selection colour); `go-row-accent` (primary) or `go-row-accent-success` / `-warning` / `-danger` draws a stripe
- * on the row's left edge, beside a tint (classic invoices AI rows). `rowDisabled: record => Boolean` greys a row out and ignores clicks on it
+ * on the row's left edge, beside a tint (classic invoices AI rows). `go-row-neutral` tints grey, `go-row-muted` and
+ * `go-row-text-danger` / `-warning` / `-info` colour the row's text, `go-row-bold` bolds it.
+ * A colour of the data (payment states from the settings): `rowColor: record => hex|null` tints the row with a low
+ * share of that colour, light and dark (hex only, as hexColor(); a selected row keeps the selection colour). `rowDisabled: record => Boolean` greys a row out and ignores clicks on it
  * (`go-row-disabled`). `cls: ['go-grid-no-lines']` drops the row dividers (address book cards);
  * an index letter above each group of rows is `groupBy` with a `groupRenderer` of the first letter.
  *
@@ -451,6 +454,11 @@ class GridPanel extends GridContainer {
          * @member {Function|null} rowCls=null
          */
         rowCls: null,
+        /**
+         * (record) => a hex colour of the data (with or without '#') that tints the record's row, null: none
+         * @member {Function|null} rowColor=null
+         */
+        rowColor: null,
         /**
          * (record) => Boolean: a disabled row, greyed out, clicks on it ignored
          * @member {Function|null} rowDisabled=null
@@ -1668,7 +1676,7 @@ class GridPanel extends GridContainer {
 
     /**
      * @summary Colors a row like the first custom field select option with render mode "row" among
-     * its values (ExtJS GridView.getRowCFStyle()); hidden columns count too.
+     * its values (ExtJS GridView.getRowCFStyle()); hidden columns count too. Else {@link #rowColor} tints it.
      * @param {Neo.grid.Row} row
      * @protected
      */
@@ -1689,11 +1697,16 @@ class GridPanel extends GridContainer {
             }
         }
 
-        vdom.cls = (vdom.cls || []).filter(cls => cls !== 'go-cf-row');
+        const hex = !style && this.rowColor ? hexColor(this.rowColor(record)) : null;
+
+        vdom.cls = (vdom.cls || []).filter(cls => cls !== 'go-cf-row' && cls !== 'go-row-color');
 
         if (style) {
             vdom.cls.push('go-cf-row');
             vdom.style = {...vdom.style, ...style}
+        } else if (hex) {
+            vdom.cls.push('go-row-color');
+            vdom.style = {...vdom.style, '--go-row-color': '#' + hex}
         }
     }
 
@@ -2296,7 +2309,7 @@ class GridPanel extends GridContainer {
 
         // rows that render a group band, a custom field row color or a rowCls
         // (autoHeight: the hook refits after neo measured a wrapText row)
-        me.hookRows = !!(me.groupBy || me.enableGrouping || me.customFieldsEntity || me.rowCls || me.rowDisabled || me.hasSummaries() || me.autoHeight);
+        me.hookRows = !!(me.groupBy || me.enableGrouping || me.customFieldsEntity || me.rowCls || me.rowColor || me.rowDisabled || me.hasSummaries() || me.autoHeight);
         me.hookRows && me.hookBodies();
         me.hookAvailableRows();
 

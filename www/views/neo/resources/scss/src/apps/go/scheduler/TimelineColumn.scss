@@ -2,3 +2,11 @@
 .neo-theme-go .go-scheduler-background {
     background: color-mix(in srgb, var(--c-primary) 14%, transparent);
 }
+
+// backgrounds[] tone
+.neo-theme-go .go-scheduler-background {
+    &.go-scheduler-background-success { background: color-mix(in srgb, var(--c-success) 18%, transparent); }
+    &.go-scheduler-background-warning { background: color-mix(in srgb, var(--c-warning) 18%, transparent); }
+    &.go-scheduler-background-danger  { background: color-mix(in srgb, var(--c-danger) 18%, transparent); }
+    &.go-scheduler-background-info    { background: color-mix(in srgb, var(--fg-main) 12%, transparent); }
+}

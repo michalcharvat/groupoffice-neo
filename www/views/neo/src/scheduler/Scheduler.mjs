@@ -117,7 +117,8 @@ class Scheduler extends NeoScheduler {
          */
         eventRenderer: null,
         /**
-         * Bands behind the bars: [{resourceId, startDate, endDate, cls, inherit}]; inherit paints the descendants too
+         * Bands behind the bars: [{resourceId, startDate, endDate, cls, tone, color, inherit}]; inherit paints the
+         * descendants too; tone (success, warning, danger, info) or color (a hex colour of the data) colours the band
          * @member {Object[]} backgrounds_=[]
          * @reactive
          */
@@ -259,9 +260,10 @@ class Scheduler extends NeoScheduler {
 
     /**
      * @summary Groups the background bands by the row they paint: inherit adds each descendant of the resource.
-     * @param {Object[]} backgrounds [{resourceId, startDate, endDate, cls, inherit}], dates as instants
+     * @param {Object[]} backgrounds [{resourceId, startDate, endDate, cls, tone, color, inherit}], dates as instants
      * @param {Object[]} resources [{id, parentId}]
-     * @returns {Map<String, Object[]>} resource id => [{startDate, endDate, cls: String[]}], dates as instants
+     * @returns {Map<String, Object[]>} resource id => [{startDate, endDate, cls: String[], color}], dates as instants,
+     *     color the hex digits or null
      */
     static mapBackgrounds(backgrounds, resources) {
         const children = new Map(),
@@ -281,7 +283,8 @@ class Scheduler extends NeoScheduler {
                 return
             }
 
-            const band = {startDate, endDate, cls: [].concat(bg.cls || [])},
+            const tone = ['success', 'warning', 'danger', 'info'].includes(bg.tone) ? ['go-scheduler-background-' + bg.tone] : [],
+                  band = {startDate, endDate, cls: [...[].concat(bg.cls || []), ...tone], color: hexColor(bg.color)},
                   ids  = new Set([String(bg.resourceId)]);
 
             // breadth first over the descendants; a Set iterates what is added meanwhile and stops a parent cycle
