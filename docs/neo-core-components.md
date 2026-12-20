@@ -3800,3 +3800,18 @@ Repeat-fix finding #6 (owner remarks, "the same thing fixed many times"): ~120 `
   `flex: 1 1 0%`, and rows of a scrolling form must keep their content height.
 - Guard: `tests/layoutGapClasses.test.mjs` fails on an inline 4/8/12/16px gap or `minHeight: 0` in core src or a core
   module; e2e `e2e/layoutGapMinHeight.spec.mjs`. sf/amd modules are swept by their own cards.
+
+## Combo lists line up with their field (2026-12-20)
+
+- A combo's open list puts each row's text under the field's text, and its edges on the field's edges
+  (`resources/scss/go/form/field/Picker.scss`). The inset is `--go-picker-row-inset`: 16px for an inline-label field
+  (neo pads that input wider), dp(14) for other label positions (`GO.form.ComboBox` and `GO.form.LocalCombo` give
+  their list `go-picker-label-outside` when the picker is created; a later `labelPosition` change keeps it). A combo
+  built on neo's own ComboBox (filter FieldSet) gets the inline inset. "Create new: …" lines up the same way.
+- An avatar list in a field without an avatar (ContactCombo, an unpicked PrincipalCombo) keeps the avatar where
+  PrincipalCombo shows it once picked, so its name starts right of the field's text: there is no field avatar to match.
+- A list with an avatar or icon before the text sets `--go-picker-row-start` for the row's start padding. PrincipalList
+  (and ContactList, which shares its class) puts the avatar under `GO.PrincipalCombo`'s avatar and the name under its
+  text: .2rem start, the field's 2.4rem avatar, .8rem gap.
+- Guard: `e2e/comboListAlignment.spec.mjs` (avatar and plain combo of the task dialog, desktop and 390x844 phone,
+  within 2px).
