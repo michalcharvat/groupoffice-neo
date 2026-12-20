@@ -6,8 +6,11 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 
 setup({appConfig: {name: 'test'}});
 
-const {computeOverflow, movable} = await import('../src/toolbar/overflow.mjs');
+const {computeOverflow, menuButton, movable, takesPart} = await import('../src/toolbar/overflow.mjs');
 const {default: Button}           = await import('../src/button/Button.mjs');
+const {default: Toolbar}          = await import('../node_modules/neo.mjs/src/toolbar/Base.mjs');
+const {default: UploadButton}     = await import('../src/component/UploadButton.mjs');
+const {default: DetailPanel}      = await import('../src/detail/Panel.mjs');
 
 // the Sync card's module packages toolbar on a 390px phone (widths measured there)
 const sync = [
@@ -82,5 +85,90 @@ describe('movable (src/toolbar/overflow.mjs)', () => {
         ];
 
         assert.deepEqual(computeOverflow({items, width: 354, gap: 4, menuWidth: 48}), ['delete', 'edit'])
+    })
+});
+
+describe('overflow host (src/toolbar/overflow.mjs)', () => {
+    it("a detail panel's toolbar takes part and its own ⋮ (More) takes the moved buttons, no second ⋮", () => {
+        const detail  = Neo.create({module: DetailPanel}),
+              toolbar = detail.getReference('toolbar'),
+              more    = detail.getReference('moreButton');
+
+        assert.equal(takesPart(toolbar), true);
+        assert.equal(menuButton(toolbar), more);
+
+        // a detail that hides its ⋮ (esbjobs VesselDetail): overflow.mjs adds its own
+        more.hidden = true;
+        assert.equal(menuButton(toolbar), null);
+        detail.destroy()
+    });
+
+    it("neo's own toolbar subclasses and panel headers stay out", () => {
+        class Tabs extends Toolbar {static config = {className: 'Test.Tabs'}}
+        Neo.setupClass(Tabs);
+
+        assert.equal(takesPart(Neo.create({module: Tabs})), false);
+        assert.equal(takesPart(Neo.create({module: Toolbar, cls: ['neo-header-toolbar']})), false);
+        assert.equal(takesPart(Neo.create({module: Toolbar, overflowMenu: false})), false)
+    });
+
+    it('syncOverflowMenu() puts the moved buttons above the menu and takes them out again, keeping disabled items', async () => {
+        const toolbar = Neo.create({module: Toolbar, items: [
+                  {module: Button, icon: 'gpp_good', tooltip: 'Add Certificate', reference: 'add'},
+                  {module: Button, icon: 'more_vert', reference: 'more', isOverflowMenu: true, menu: [
+                      {id: 'print', text: 'Print'}, {id: 'delete', text: 'Delete'}
+                  ]}
+              ]}),
+              add  = toolbar.getReference('add'),
+              more = toolbar.getReference('more');
+
+        await more.menuListReady;
+        await more.setMenuItemDisabled('delete', true);
+
+        add.addCls('go-tb-overflowed');
+        toolbar.syncOverflowMenu(more);
+        assert.deepEqual(more.menuList.items.map(item => item.text ?? 'separator'), ['Add Certificate', 'separator', 'Print', 'Delete']);
+        assert.equal(more.menuList.store.get('delete').disabled, true);
+
+        // opened again: still one copy
+        toolbar.syncOverflowMenu(more);
+        assert.equal(more.menuList.items.filter(item => item.text === 'Add Certificate').length, 1);
+
+        // everything fits again
+        add.removeCls('go-tb-overflowed');
+        toolbar.syncOverflowMenu(more);
+        assert.deepEqual(more.menuList.items.map(item => item.text), ['Print', 'Delete']);
+        assert.equal(more.menuList.store.get('delete').disabled, true)
+    });
+
+    it('a menu replaced while ⋮ opens still gets the moved buttons (GO.button.Button toggleMenu())', async () => {
+        const toolbar = Neo.create({module: Toolbar, items: [
+                  {module: Button, icon: 'edit', tooltip: 'Edit', reference: 'edit', cls: ['go-tb-overflowed']},
+                  {module: Button, icon: 'more_vert', reference: 'more', isOverflowMenu: true, menu: [{id: 'print', text: 'Print'}]}
+              ]}),
+              more    = toolbar.getReference('more'),
+              opening = more.toggleMenu();
+
+        more.menu = [{id: 'cv', text: 'Download CV'}];
+        await opening;
+        assert.deepEqual(more.menuList.items.map(item => item.text ?? 'separator'), ['Edit', 'separator', 'Download CV'])
+    });
+
+    it('a moved upload button becomes an upload item of the menu: its files go through the button', () => {
+        const toolbar = Neo.create({module: Toolbar, items: [
+                  {module: UploadButton, buttonText: '', tooltip: 'Add from file', accept: '.pdf', multiple: false, reference: 'upload'}
+              ]}),
+              upload = toolbar.getReference('upload'),
+              fired  = [];
+
+        upload.on('files', ({files}) => fired.push(files));
+        upload.addCls('go-tb-overflowed');
+
+        const [item] = toolbar.overflowMenuItems();
+
+        assert.deepEqual(item.upload, {multiple: false, directory: false, accept: '.pdf'});
+        assert.equal(item.text, 'Add from file');
+        item.handler({files: ['a.pdf']});
+        assert.deepEqual(fired, [['a.pdf']])
     })
 });

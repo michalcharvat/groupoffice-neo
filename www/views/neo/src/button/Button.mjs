@@ -119,13 +119,15 @@ class Button extends NeoButton {
     menuOpening = null
 
     /**
-     * @summary Runs beforeShowMenu() before the menu opens, then toggles it.
+     * @summary Runs beforeShowMenu() before the menu opens, then toggles it. An `isOverflowMenu` button's menu gets the
+     * toolbar's buttons that don't fit first (src/toolbar/overflow.mjs).
      * @returns {Promise<void>}
      */
     async toggleMenu() {
-        let me = this;
+        let me      = this,
+            opening = me.menuList?.hidden !== false;
 
-        if (me.beforeShowMenu && me.menuList?.hidden !== false) {
+        if (me.beforeShowMenu && opening) {
             // a second click while the hook runs would start it again
             if (me.menuOpening) {
                 return
@@ -138,6 +140,16 @@ class Button extends NeoButton {
             } finally {
                 me.menuOpening = null
             }
+        }
+
+        // a toolbar's ⋮: the buttons that don't fit lead its menu (src/toolbar/overflow.mjs)
+        if (opening && me.isOverflowMenu) {
+            // the latest list: a menu replaced meanwhile builds a new one, which super.toggleMenu() shows
+            for (let ready; ready !== me.menuListReady;) {
+                await (ready = me.menuListReady)
+            }
+
+            Neo.getComponent(me.parentId)?.syncOverflowMenu?.(me)
         }
 
         return super.toggleMenu()

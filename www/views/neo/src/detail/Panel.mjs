@@ -255,6 +255,8 @@ class Panel extends Container {
                 module   : Button,
                 icon     : 'more_vert',
                 reference: 'moreButton',
+                // toolbar buttons that don't fit go to this menu (src/toolbar/overflow.mjs)
+                isOverflowMenu: true,
                 tooltip  : t('More'),
                 disabled : true
             }]

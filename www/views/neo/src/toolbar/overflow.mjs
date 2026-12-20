@@ -1,6 +1,7 @@
 import NeoButton  from '../../node_modules/neo.mjs/src/button/Base.mjs';
 import Toolbar    from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button     from '../button/Button.mjs';
+import UploadButton from '../component/UploadButton.mjs';
 import MenuList   from '../menu/List.mjs';
 import {t}        from '../Translate.mjs';
 
@@ -21,7 +22,8 @@ import {t}        from '../Translate.mjs';
  * - A moved button gets the class `go-tb-overflowed` (display: none, toolbar/Base.scss) and the ⋮ button shows. Its
  *   menu item runs the button's click; a button with a menu shows that menu below ⋮, a toggle button shows checked.
  * - A toolbar that already has a ⋮ menu (an item with `isOverflowMenu: true`, GO.grid.ListToolbar's) gets no
- *   second one: that menu lists the moved buttons first (overflowMenuItems()).
+ *   second one: that menu lists the moved buttons first (overflowMenuItems(); a ⋮ with its own `menu`, GO.detail.Panel's,
+ *   gets them through syncOverflowMenu()).
  *
  * Desktop: nothing changes while everything fits.
  */
@@ -78,7 +80,7 @@ const MENU_WIDTH = 48, // the ⋮ button (toolbar button height) until it was me
  * @param {Neo.toolbar.Base} toolbar
  * @returns {Boolean}
  */
-function takesPart(toolbar) {
+export function takesPart(toolbar) {
     return toolbar.constructor === Toolbar && toolbar.overflowMenu !== false && !toolbar.cls?.includes('neo-header-toolbar')
 }
 
@@ -138,7 +140,7 @@ async function sync(toolbar, mounted) {
  * @param {Neo.toolbar.Base} toolbar
  * @returns {Neo.component.Base|null}
  */
-function menuButton(toolbar) {
+export function menuButton(toolbar) {
     return toolbar.items.find(item => item.isOverflowMenu && !item.hidden && !item.isOwnOverflowMenu) ||
         toolbar.items.find(item => item.isOwnOverflowMenu) || null
 }
@@ -193,14 +195,20 @@ Toolbar.prototype.overflowMenuItems = function() {
         const tooltip = button.tooltip?.text ?? button.tooltip;
 
         return {
-            text    : button.text || (typeof tooltip === 'string' ? tooltip : '') || button.ariaLabel || '',
+            // a native title last (amd crew's Add Certificate From File)
+            text    : button.text || (typeof tooltip === 'string' ? tooltip : '') || button.ariaLabel || button.vdom?.title || '',
             icon    : button.icon,
             iconCls : button.iconCls,
             disabled: button.disabled,
             ...button.enableToggle ? {checked: !!button.pressed} : {},
             // disabled or hidden while the menu was open: nothing
             handler : () => button.disabled || button.hidden || button.isDestroyed ? null : button.menu
-                ? me.showOverflowButtonMenu(button) : button.onClick({component: button, detail: 0, id: button.id})
+                ? me.showOverflowButtonMenu(button) : button.onClick({component: button, detail: 0, id: button.id}),
+            // the menu's own file chooser (GO.menu.List upload item); the files go through the button
+            ...button instanceof UploadButton ? {
+                upload : {multiple: button.multiple, directory: button.directory, accept: button.accept},
+                handler: ({files}) => button.disabled || button.hidden || button.isDestroyed ? null : button.onInputChange({files})
+            } : {}
         }
     })
 };
@@ -227,10 +235,7 @@ Toolbar.prototype.showOverflowButtonMenu = async function(button) {
         return
     }
 
-    const live  = button.menuList?.store,
-          // an item disabled on the button's own menu (setMenuItemDisabled()) stays disabled here
-          menu  = (Array.isArray(button.menu) ? button.menu : button.menu?.items || []).map(item =>
-              item.id != null && live?.get(item.id) ? {...item, disabled: !!live.get(item.id).disabled} : item),
+    const menu  = liveItems(button, Array.isArray(button.menu) ? button.menu : button.menu?.items || []),
           items = button.handler ? [{
               text   : button.text,
               icon   : button.icon,
@@ -239,6 +244,36 @@ Toolbar.prototype.showOverflowButtonMenu = async function(button) {
           }, {separator: true}, ...menu] : menu;
 
     me.isDestroyed || MenuList.showAt({appName: me.appName, windowId: me.windowId, target: menuButton(me)?.id, items})
+};
+
+/**
+ * @summary Menu items of a button with the disabled state of its own menu: an item disabled there since
+ * (setMenuItemDisabled()) stays disabled.
+ * @param {Neo.button.Base} button
+ * @param {Object[]} items
+ * @returns {Object[]}
+ */
+function liveItems(button, items) {
+    const live = button.menuList?.store;
+
+    return items.map(item => item?.id != null && live?.get(item.id) ? {...item, disabled: !!live.get(item.id).disabled} : item)
+}
+
+/**
+ * @summary Puts the moved buttons at the top of the own menu of an `isOverflowMenu` button that has a `menu`
+ * (GO.detail.Panel's ⋮), and takes those of an earlier opening out. GO.button.Button calls it before the menu opens.
+ * @param {Neo.button.Base} button
+ */
+Toolbar.prototype.syncOverflowMenu = function(button) {
+    const list  = button.menuList,
+          items = list?.items || [],
+          own   = items.filter(item => !item?.isOverflowItem),
+          moved = this.overflowMenuItems();
+
+    if (list && (moved.length || own.length !== items.length)) {
+        list.items = [...moved.length ? [...moved, {separator: true}].map(item => ({...item, isOverflowItem: true})) : [],
+            ...liveItems(button, own)]
+    }
 };
 
 Toolbar.prototype.construct = function(config) {
