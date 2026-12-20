@@ -380,6 +380,16 @@ $go-filetypes: (
     }
 }
 
+// No hover tooltips on a touch screen without hover (a phone, a tablet): a tap fires mouseenter and focus, and neo's
+// tooltip (or the one above) would stay over the screen until the next tap. A touch laptop keeps them; title and
+// aria-label stay, so the native long-press and screen readers still have the text
+@media (hover: none) and (pointer: coarse) {
+    .neo-tooltip,
+    .go-html-tooltip {
+        display: none !important;
+    }
+}
+
 // A plain <input type="search"> in a component's own vdom (GO.form.multiselect.Field, GO.permissions.SharePanel,
 // GO.groups.GroupModuleGrid): drawn like a neo text field, from the same tokens. Global: no neo field class
 // loads it with its own sheet
