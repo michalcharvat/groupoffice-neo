@@ -123,6 +123,31 @@
         }
     }
 
+    // a native checkbox in rendered HTML (email header address items): the same box, ticked by :checked
+    input.go-check {
+        appearance: none;
+        margin    : 0;
+
+        &:checked::before {
+            transform: scale(1);
+        }
+
+        // forced colours replace the tick's background with Canvas
+        @media (forced-colors: active) {
+            appearance: auto;
+
+            &::before {
+                content: none;
+            }
+
+            // .go-check drops the outline for a border colour, which forced colours may paint the same
+            &:focus-visible {
+                outline       : .2rem solid Highlight;
+                outline-offset: .2rem;
+            }
+        }
+    }
+
     // CheckList rows: checked = selected (a GO.tree.TreePanel row is selected, its box is not)
     .go-check-list .neo-selected > .go-check::before {
         transform: scale(1);

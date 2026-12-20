@@ -92,8 +92,9 @@
         cursor     : pointer;
         white-space: nowrap;
 
+        // the core .go-check box (go/shared/_common.scss), centred on the text
         input {
-            margin        : 0 .2rem 0 .4rem;
+            margin        : -.2rem .4rem 0 .4rem;
             vertical-align: middle;
         }
     }

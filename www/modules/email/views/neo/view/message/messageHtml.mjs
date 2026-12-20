@@ -130,7 +130,7 @@ function addressItems(mail, items) {
     mail = mail.toLowerCase();
 
     return items.map((item, index) => item.email !== mail ? '' :
-        ` <label class="go-email-addressitem-label"><input type="checkbox" class="go-email-addressitem" data-item="${index}" data-render="${item.render}"${item.checked ? ' checked' : ''}>${escapeHtml(item.text || '')}</label>`).join('')
+        ` <label class="go-email-addressitem-label"><input type="checkbox" class="go-check go-email-addressitem" data-item="${index}" data-render="${item.render}"${item.checked ? ' checked' : ''}>${escapeHtml(item.text || '')}</label>`).join('')
 }
 
 /**

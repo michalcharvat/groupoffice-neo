@@ -216,7 +216,8 @@ emailMessagePanelPlugins: {
 header render: after a load, a flag change and `panel.refreshHeader()`. It must be synchronous: the header is one HTML
 string (`messageHtml.mjs` `headerHtml(…, {items})`), rendered once, so keep the state in the plugin (e.g. from the
 view response) and answer from it. A checkbox is `<label class="go-email-addressitem-label"><input
-class="go-email-addressitem" data-item data-render>text</label>` after the address's `&gt;`; not after the avatar.
+class="go-check go-email-addressitem" data-item data-render>text</label>` after the address's `&gt;`; not after the avatar.
+A native `input.go-check` gets the core check box look (`go/shared/_common.scss`, ticked by `:checked`).
 A click: the browser has already toggled the box, the panel sets the item's `checked` to the clicked input's state
 (an address in From and CC has two inputs for one item) and calls `handler(checked, message, panel)`; the plugin does
 its work and then calls `panel.refreshHeader()`, which asks `addressItems()` again (so on a failure it answers the old
