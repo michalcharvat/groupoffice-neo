@@ -5,10 +5,11 @@ import SplitButton from '../../../../../../../views/neo/src/button/SplitButton.m
 import SearchButton  from '../../../../../../../views/neo/src/toolbar/SearchButton.mjs';
 import JmapStore     from '../../../../../../../views/neo/src/data/JmapStore.mjs';
 import GridPanel          from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
+import ColumnRenderers    from '../../../../../../../views/neo/src/grid/ColumnRenderers.mjs';
 import client        from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {notify, notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {destroyEntities} from '../../../../../../../views/neo/src/data/destroyEntities.mjs';
-import {blobUrl, escapeHtml, formatUserDateTime, smartDateTime} from '../../../../../../../views/neo/src/Format.mjs';
+import {blobUrl, escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import {fmt, t as coreT, translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import {searchFilter, suggestedFilters} from '../../../../../../../views/neo/src/filter/filterTypes.mjs';
 import {postForm}     from '../../../../../../../views/neo/src/postForm.mjs';
@@ -32,7 +33,6 @@ const INSTANCE_FILTERS = [
 const PAGE_SIZE = 50;
 
 const text   = ({value}) => escapeHtml(value ?? ''),
-      date   = ({value}) => value ? `<span title="${escapeHtml(formatUserDateTime(value))}">${escapeHtml(smartDateTime(value))}</span>` : '',
       number = ({value}) => escapeHtml(value ?? '');
 
 /**
@@ -180,9 +180,9 @@ class Main extends Container {
                 {dataField: 'hostname', text: t('Hostname'), flex: 1, hideable: false,
                  renderer: ({record}) => `<span class="${record.enabled ? '' : 'go-deactivated'}">${escapeHtml(record.hostname)}</span>`},
                 {dataField: 'isTrial', text: t('Trial'), width: 70, cellAlign: 'center',
-                 renderer: ({value}) => value ? '<i class="go-icon">check</i>' : ''},
-                {dataField: 'createdAt', text: coreT('Created at'), width: 140, cellAlign: 'right', renderer: date},
-                {dataField: 'lastLogin', text: t('Last login'), width: 140, cellAlign: 'right', renderer: date},
+                 renderer: ColumnRenderers.check},
+                {dataField: 'createdAt', text: coreT('Created at'), width: 140, type: 'datecolumn', shortDate: true},
+                {dataField: 'lastLogin', text: t('Last login'), width: 140, type: 'datecolumn', shortDate: true},
                 {dataField: 'userCount', text: t('User count'), width: 110, cellAlign: 'right', renderer: number},
                 {dataField: 'usersMax', text: t('Maximum users'), width: 120, cellAlign: 'right', renderer: number},
                 {dataField: 'loginCount', text: t('Login count'), width: 110, cellAlign: 'right', renderer: number},

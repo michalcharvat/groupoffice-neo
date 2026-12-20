@@ -1,5 +1,6 @@
 import Button    from '../../../../../../views/neo/src/button/Button.mjs';
 import GridPanel from '../../../../../../views/neo/src/grid/GridPanel.mjs';
+import ColumnRenderers from '../../../../../../views/neo/src/grid/ColumnRenderers.mjs';
 import {escapeHtml} from '../../../../../../views/neo/src/Format.mjs';
 import {t as coreT} from '../../../../../../views/neo/src/Translate.mjs';
 import Window    from '../../../../../../views/neo/src/Window.mjs';
@@ -72,7 +73,7 @@ class TemplatePickerDialog extends Window {
             columns: [
                 {dataField: 'name', text: coreT('Name'), flex: 1, hideable: false, renderer: text},
                 {dataField: 'group_name', text: t('Group'), width: 200, renderer: text},
-                {dataField: 'isDefault', text: t('Default'), width: 110, renderer: ({value}) => value ? '<i class="go-icon">check</i>' : ''}
+                {dataField: 'isDefault', text: t('Default'), width: 110, renderer: ColumnRenderers.check}
             ]
         }, {
             module: Toolbar,

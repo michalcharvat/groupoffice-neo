@@ -9,7 +9,8 @@ import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import {fmt}         from '../../../../../../../views/neo/src/Translate.mjs';
 import ConfirmDialog from '../../../../../../../views/neo/src/view/ConfirmDialog.mjs';
 import Window        from '../../../../../../../views/neo/src/Window.mjs';
-import {moduleRights, t} from '../util.mjs';
+import ModuleRegistry from '../../../../../../../views/neo/src/ModuleRegistry.mjs';
+import {t} from '../util.mjs';
 import CategoryDialog from './CategoryDialog.mjs';
 
 /**
@@ -56,7 +57,7 @@ class CategoriesDialog extends Window {
                 icon   : 'add',
                 text   : t('Add'),
                 // the server lets only module managers create categories
-                hidden : !moduleRights().mayManage,
+                hidden : !ModuleRegistry.mayManage('community', 'bookmarks'),
                 handler: () => me.openCategory(null)
             }, {
                 module   : Button,

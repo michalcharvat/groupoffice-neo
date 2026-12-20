@@ -2,7 +2,7 @@ import GridPanel    from '../../../../../../../views/neo/src/grid/GridPanel.mjs'
 import JmapStore    from '../../../../../../../views/neo/src/data/JmapStore.mjs';
 import client       from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {parseYmd}   from '../../../../../../../views/neo/src/DateUtil.mjs';
-import {escapeHtml, formatDate, formatUserDateTime, smartDateTime, userFormat} from '../../../../../../../views/neo/src/Format.mjs';
+import {escapeHtml, formatDate, userFormat} from '../../../../../../../views/neo/src/Format.mjs';
 import ContactModel from '../model/Contact.mjs';
 import {contactAvatarHtml, indexChar, renderName, settings, t, typeName} from '../util.mjs';
 
@@ -26,8 +26,6 @@ const principalNames    = new Map(),
 export const addressBookNames = new Map();
 
 const esc = escapeHtml;
-
-const dateRenderer = ({value}) => value ? `<span title="${esc(formatUserDateTime(value))}">${esc(smartDateTime(value, false))}</span>` : '';
 
 const ymdRenderer = ({value}) => {
     const date = parseYmd(value);
@@ -139,20 +137,20 @@ function createColumns(enabledColumns) {
         dataField: 'lastContactAt',
         text     : t('Last contact at'),
         width    : 140,
-        cellAlign: 'right',
-        renderer : dateRenderer
+        type     : 'datecolumn',
+        smartDate: true
     }, {
         dataField: 'createdAt',
         text     : t('Created at'),
         width    : 140,
-        cellAlign: 'right',
-        renderer : dateRenderer
+        type     : 'datecolumn',
+        smartDate: true
     }, {
         dataField: 'modifiedAt',
         text     : t('Modified at'),
         width    : 140,
-        cellAlign: 'right',
-        renderer : dateRenderer
+        type     : 'datecolumn',
+        smartDate: true
     }, {
         dataField: 'createdBy',
         stateKey : 'creator',

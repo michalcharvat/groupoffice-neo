@@ -39,7 +39,7 @@ test('maildomains: search, inactive domains, a deep link and double click; the h
 	const {a, off} = await createDomains(page, {a: {domain: 'a', description: 'First domain', totalQuota: 2048}, off: {domain: 'off', active: false}}),
 		  app = await neuralLink.connectToApp('go'),
 		  {viewId, detailId} = await openDomain(app, a.id),
-		  gridId = await component(app, {reference: 'grid'}, {rootId: viewId}),
+		  gridId = await component(app, {className: 'GO.community.maildomains.view.DomainTable'}, {rootId: viewId}),
 		  names  = async () => (await records(app, gridId)).map(r => r.domain).filter(n => n.startsWith(`e2e${stamp}`)).sort();
 
 	// the deep link selected it; the header shows domain, description, owner and quota
@@ -188,6 +188,16 @@ test('maildomains: an alias is added with mailboxes and typed addresses, edited,
 
 	expect([...saved.recipients].sort()).toEqual(['box@' + name, 'outside@example.org']);
 	await expect(row(page, gridId, 'info@' + name)).toBeVisible();
+
+	// Created at / Modified at: core GO.grid.DateColumn (smartDate): the smart date without the time, the full
+	// date-time (with the time) as title
+	const dates = row(page, gridId, 'info@' + name).locator('span[title]');
+
+	await expect(dates).toHaveCount(2);
+	for (const date of await dates.all()) {
+		await expect(date).toHaveAttribute('title', /\d{1,2}:\d{2}/);
+		await expect(date).not.toHaveText(/\d{1,2}:\d{2}/)
+	}
 
 	// edit (double click): the address without the domain, read only
 	await row(page, gridId, 'info@' + name).dblclick();

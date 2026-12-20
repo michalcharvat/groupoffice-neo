@@ -448,8 +448,12 @@ describe('multi_instance Main (MainPanel.js)', () => {
 		assert.equal(render('storageQuota', 512), '512 bytes');
 		assert.equal(render('storageQuota', 1.5 * 1024 ** 3), '1.5 GB');
 		assert.equal(render('storageUsage', 2 * 1024 ** 5), '2048.0 TB');
-		assert.equal(render('lastLogin', null), '');
-		assert.match(render('createdAt', '2026-12-18T10:00:00Z'), /^<span title="[^"]+">[^<]+<\/span>$/);
+		// dates: core GO.grid.DateColumn, short date-time with the full one as title
+		for (const field of ['createdAt', 'lastLogin']) {
+			assert.equal(columns[field].type, 'datecolumn');
+			assert.equal(columns[field].shortDate, true);
+			assert.equal(columns[field].renderer, undefined)
+		}
 		assert.equal(render('hostname', 'a.example', {enabled: false}), '<span class="go-deactivated">a.example</span>');
 		assert.equal(render('hostname', 'a.example', {enabled: true}), '<span class="">a.example</span>');
 		assert.equal(render('isTrial', true), '<i class="go-icon">check</i>');

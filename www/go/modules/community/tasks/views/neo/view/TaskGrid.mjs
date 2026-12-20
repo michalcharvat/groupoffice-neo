@@ -3,7 +3,7 @@ import client     from '../../../../../../../views/neo/src/jmap/Client.mjs';
 import {notifyError} from '../../../../../../../views/neo/src/Notify.mjs';
 import GridPanel  from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import JmapStore  from '../../../../../../../views/neo/src/data/JmapStore.mjs';
-import {escapeHtml, formatUserDateTime, smartDateTime} from '../../../../../../../views/neo/src/Format.mjs';
+import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import TaskModel  from '../model/Task.mjs';
 import {categories, dateState, formatDuration, formatTaskDate, principalHtml, principals, PROGRESS, progressBarHtml,
@@ -13,8 +13,6 @@ const t = translator('community', 'tasks');
 
 // GOUI loads all tasks (limit 0); scroll loading keeps big lists fast
 export const PAGE_SIZE = 50;
-
-const dateTimeRenderer = ({value}) => value ? `<span title="${escapeHtml(formatUserDateTime(value))}">${escapeHtml(smartDateTime(value))}</span>` : '';
 
 const nameRenderer = cache => ({value}) => escapeHtml(cache.get(value)?.name ?? '');
 
@@ -178,17 +176,17 @@ export const COLUMNS = [{
 }, {
     dataField: 'createdAt',
     text     : t('Created at'),
-    cellAlign: 'right',
+    type     : 'datecolumn',
+    shortDate: true,
     width    : 164,
-    hidden   : true,
-    renderer : dateTimeRenderer
+    hidden   : true
 }, {
     dataField: 'modifiedAt',
     text     : t('Modified at'),
-    cellAlign: 'right',
+    type     : 'datecolumn',
+    shortDate: true,
     width    : 164,
-    hidden   : true,
-    renderer : dateTimeRenderer
+    hidden   : true
 }, {
     dataField: 'createdBy',
     stateKey : 'creator',

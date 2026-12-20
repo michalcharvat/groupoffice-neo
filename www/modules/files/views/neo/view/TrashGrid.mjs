@@ -1,5 +1,5 @@
 import GridPanel   from '../../../../../views/neo/src/grid/GridPanel.mjs';
-import {escapeHtml, formatUserDateTime, smartDateTime} from '../../../../../views/neo/src/Format.mjs';
+import {escapeHtml} from '../../../../../views/neo/src/Format.mjs';
 import {translator} from '../../../../../views/neo/src/Translate.mjs';
 import FolderStore from '../data/FolderStore.mjs';
 import {iconNameHtml} from './FilesGrid.mjs';
@@ -45,8 +45,8 @@ class TrashGrid extends GridPanel {
             dataField: 'deletedAt',
             text     : t('Deleted at'),
             width    : 150,
-            cellAlign: 'right',
-            renderer : ({value}) => value ? `<span title="${escapeHtml(formatUserDateTime(value))}">${escapeHtml(smartDateTime(value))}</span>` : ''
+            type     : 'datecolumn',
+            shortDate: true
         }]
     }
 

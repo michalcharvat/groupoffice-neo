@@ -1,7 +1,7 @@
 import GridPanel  from '../../../../../../../views/neo/src/grid/GridPanel.mjs';
 import JmapStore  from '../../../../../../../views/neo/src/data/JmapStore.mjs';
 import client     from '../../../../../../../views/neo/src/jmap/Client.mjs';
-import {escapeHtml, formatUserDateTime, smartDateTime} from '../../../../../../../views/neo/src/Format.mjs';
+import {escapeHtml} from '../../../../../../../views/neo/src/Format.mjs';
 import {translator} from '../../../../../../../views/neo/src/Translate.mjs';
 import NoteModel  from '../model/Note.mjs';
 import {isLocked} from './Encrypt.mjs';
@@ -10,8 +10,6 @@ const t = translator('community', 'notes');
 
 // GOUI loads 20 per scroll step; 40 fills a tall screen in one request
 const PAGE_SIZE = 40;
-
-const dateTimeRenderer = ({value}) => value ? `<span title="${escapeHtml(formatUserDateTime(value))}">${escapeHtml(smartDateTime(value))}</span>` : '';
 
 /** Principal id → name, for the "Created by" / "Modified by" columns */
 const principalNames = new Map();
@@ -57,17 +55,17 @@ class NoteGrid extends GridPanel {
         }, {
             dataField: 'createdAt',
             text     : t('Created at'),
-            cellAlign: 'right',
+            type     : 'datecolumn',
+            shortDate: true,
             width    : 164,
-            hidden   : true,
-            renderer : dateTimeRenderer
+            hidden   : true
         }, {
             // GOUI datetimecolumn: right aligned, smart date, full date as title
             dataField: 'modifiedAt',
             text     : t('Modified at'),
-            cellAlign: 'right',
-            width    : 164,
-            renderer : dateTimeRenderer
+            type     : 'datecolumn',
+            shortDate: true,
+            width    : 164
         }, {
             dataField: 'createdBy',
             stateKey : 'creator/name',

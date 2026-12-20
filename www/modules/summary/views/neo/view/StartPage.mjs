@@ -2,7 +2,6 @@ import Container      from '../../../../../views/neo/node_modules/neo.mjs/src/co
 import Dashboard      from '../../../../../views/neo/node_modules/neo.mjs/src/dashboard/Container.mjs';
 import Toolbar        from '../../../../../views/neo/node_modules/neo.mjs/src/toolbar/Base.mjs';
 import Button         from '../../../../../views/neo/src/button/Button.mjs';
-import client         from '../../../../../views/neo/src/jmap/Client.mjs';
 import ModuleRegistry from '../../../../../views/neo/src/ModuleRegistry.mjs';
 import {getState, setState} from '../../../../../views/neo/src/State.mjs';
 import {t as coreT, translator} from '../../../../../views/neo/src/Translate.mjs';
@@ -79,7 +78,7 @@ class StartPage extends Container {
                 icon     : 'settings',
                 text     : t('Manage announcements'),
                 // GO.settings.modules.summary.write_permission
-                hidden   : !(client.isAdmin || ModuleRegistry.isAvailable('legacy', 'summary', 'mayManage')),
+                hidden   : !ModuleRegistry.mayManage('legacy', 'summary'),
                 handler  : () => me.manageAnnouncements()
             }]
         }, {

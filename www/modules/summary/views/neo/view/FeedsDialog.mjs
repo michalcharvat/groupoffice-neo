@@ -55,7 +55,7 @@ class FeedsDialog extends Window {
         super.construct(config);
 
         let me        = this,
-            mayManage = client.isAdmin || ModuleRegistry.isAvailable('legacy', 'summary', 'mayManage');
+            mayManage = ModuleRegistry.mayManage('legacy', 'summary');
 
         me.items = [{
             // a scrolling box: the table itself would stretch its rows over the height
