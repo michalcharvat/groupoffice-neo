@@ -3,6 +3,8 @@ import DateRangeField from '../../form/DateRangeField.mjs';
 import DateTimeField  from '../../form/DateTimeField.mjs';
 import DurationField  from '../../form/DurationField.mjs';
 import FormDemo       from './FormDemo.mjs';
+import LocalCombo     from '../../form/LocalCombo.mjs';
+import {fieldRow}     from '../../form/fieldRow.mjs';
 
 /**
  * Dev demo: GOUI form/DateTimePage — DateField, DateTimeField (with and without time
@@ -24,7 +26,7 @@ class DateTimeDemo extends FormDemo {
             name     : 'start',
             labelText: 'DateTimeField (time zone)',
             required : true,
-            hint     : 'Required, not later than 2030'
+            maxValue : '2030-12-31T23:59:00Z'
         }, {
             module      : DateTimeField,
             name        : 'localStart',
@@ -37,7 +39,25 @@ class DateTimeDemo extends FormDemo {
             name     : 'dateOnly',
             labelText: 'DateTimeField (withTime: false)',
             withTime : false
+        }, fieldRow([{
+            module       : DateField,
+            name         : 'rowDate',
+            labelText    : 'Date (inline)',
+            labelPosition: 'inline'
         }, {
+            module       : DateTimeField,
+            name         : 'rowStart',
+            labelText    : 'Start (inline)',
+            labelPosition: 'inline'
+        }, {
+            module       : LocalCombo,
+            name         : 'rowKind',
+            labelText    : 'Kind (inline)',
+            labelPosition: 'inline',
+            displayField : 'name',
+            valueField   : 'id',
+            store        : {keyProperty: 'id', data: [{id: 1, name: 'Meeting'}, {id: 2, name: 'Call'}]}
+        }], {reference: 'inlineRow'}), {
             module   : DateRangeField,
             name     : 'range',
             labelText: 'DateRangeField'
@@ -63,6 +83,9 @@ class DateTimeDemo extends FormDemo {
             start      : '2026-10-16T08:30:00Z',
             localStart : '2026-10-16T14:00:00',
             dateOnly   : '2026-12-24',
+            rowDate    : '2026-10-16',
+            rowStart   : '2026-10-16T14:00:00Z',
+            rowKind    : 1,
             range      : '2026-10-01..2026-10-31',
             duration   : '1:30',
             minutes    : 95,

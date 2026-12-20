@@ -1,11 +1,16 @@
-// GO.form.DateTimeField: date input grows, time input fits "--:--"
+// GO.form.DateTimeField: the time input sits beside the date input in the DateField outline,
+// as wide as its `size` (the user's time format); the date input takes the rest and may shrink
 .neo-theme-go .go-datetimefield {
-    .go-datetime-date {
-        flex: 1 1 auto;
+    // small gaps (the triggers have their own): a date and a time fit a third of a dialog row
+    .neo-textfield-input {
+        min-width    : 0;
+        padding-right: 4px;
     }
 
     .go-datetime-time {
-        flex : none;
-        width: 12rem;
+        flex        : none;
+        width       : auto;
+        // the date input's right padding is the gap
+        padding-left: 0;
     }
 }
