@@ -311,6 +311,7 @@ test('contact layout editor v2: remove and add back, drag between cards, Alt+Arr
 	// removed by x, back by drag before IBAN
 	await ed.button('remove', 'BIC').click();
 	await expect(ed.item('BIC')).toBeVisible();
+	await shot(page.locator('#' + win), 'editorRemoved');
 	await ed.drag(ed.item('BIC'), ed.tile('IBAN'), 'before');
 	await expect(ed.tile('BIC')).toHaveAttribute('data-card', 'companyCard');
 	expect((await ed.keys('companyCard')).slice(0, 2)).toEqual(['BIC', 'IBAN']);
@@ -319,6 +320,7 @@ test('contact layout editor v2: remove and add back, drag between cards, Alt+Arr
 	await ed.drag(ed.tile('vatNo'), ed.cardEnd('contactCard'), 'center');
 	await expect(ed.tile('vatNo')).toHaveAttribute('data-card', 'contactCard');
 	expect((await ed.keys('contactCard')).at(-1)).toBe('vatNo');
+	await shot(page.locator('#' + win), 'editorMoved');
 
 	// Alt+Arrow: past the last place of the contact card into the start of Company; the focus follows
 	await ed.tile('vatNo').focus();
@@ -330,6 +332,9 @@ test('contact layout editor v2: remove and add back, drag between cards, Alt+Arr
 
 	// ⋮ Move to card ▸ Contact
 	await ed.button('menu', 'vatNo').click();
+	await ed.menu('Width').hover();
+	await expect(ed.menu('Full width')).toBeVisible();
+	await shot(page.locator('body'), 'editorTileMenu');
 	await ed.menu('Move to card').click();
 	await ed.menu('Contact').click();
 	await expect(ed.tile('vatNo')).toHaveAttribute('data-card', 'contactCard');
@@ -348,7 +353,8 @@ test('contact layout editor v2: remove and add back, drag between cards, Alt+Arr
 	await expect(ed.tile('debtorNumber')).toHaveClass(/go-layout-span-4/);
 	await expect(ed.tile('IBAN')).toHaveClass(/go-layout-span-12/);
 
-	await shot(page.locator('#' + win), 'layoutEditor');
+	await ed.root.locator('.go-layout-tile[data-card="companyCard"]').last().evaluate(el => el.scrollIntoView({block: 'end'}));
+	await shot(page.locator('#' + win), 'editorColumns');
 
 	await page.locator('#' + await component(app, {reference: 'saveButton'}, {rootId: win})).click();
 	await until(async () => !(await app.getComponent(detailId, ['editingLayout'])).editingLayout, 'the editor to close');
@@ -484,7 +490,5 @@ test('contact layout editor: no Customize layout on a phone, the saved layout ap
 	await expect(page.locator('#' + company)).not.toContainText('ABNANL2A');
 	await expect(page.locator('#' + company + ' p.s4', {hasText: 'D-42'})).toHaveCount(1);
 
-	if (process.env.NEO_SCREENSHOTS) {
-		await page.screenshot({path: `${process.env.NEO_SCREENSHOTS}/layoutDetailPhone.png`})
-	}
+	await shot(page.locator('body'), 'layoutDetailPhone');
 });
