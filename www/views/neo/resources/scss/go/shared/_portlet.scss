@@ -1,0 +1,63 @@
+// The portlet card (classic x-portlet): GO.legacy.summary.Portlet, every start page portlet, and any module's card
+// that takes the classes (sf/dashboard widgets): a grey card with the z1 shadow, the header on the card's grey, the
+// body white. Theme-wide (Global.scss), so it loads without the summary module's class
+.neo-theme-go .go-portlet {
+    background-color: var(--bg-mid);
+    border-radius   : 1.2rem;
+    box-shadow      : 0 .2rem .1rem -.1rem rgba(0, 0, 0, .2), 0 .1rem .1rem 0 rgba(0, 0, 0, .14), 0 .1rem .3rem 0 rgba(0, 0, 0, .12); /* dark-ok: shadow */
+    overflow        : hidden;
+
+    &.go-portlet-collapsed .go-portlet-body {
+        display: none;
+    }
+
+    .go-portlet-header {
+        gap    : .4rem;
+        padding: .4rem .4rem .4rem 1.4rem;
+    }
+
+    // classic x-panel-header-text: subheading, regular
+    .go-portlet-title {
+        align-items: center;
+        color      : var(--fg-text);
+        display    : flex;
+        font-size  : 1.8rem;
+        font-weight: normal;
+        min-width  : 0;
+
+        span {
+            overflow     : hidden;
+            text-overflow: ellipsis;
+            white-space  : nowrap;
+        }
+    }
+
+    .go-portlet-body {
+        background-color: var(--bg-lowest);
+        max-height      : 60rem;
+        overflow-y      : auto;
+
+        // a grid sized to its rows (autoHeight) scrolls its own rows from here, so it loads more on scroll
+        // (classic tasks portlet maxHeight dp(600), less the tab bar of the tabbed portlets)
+        .go-grid {
+            max-height: 54rem;
+        }
+
+        // the tabbed portlets (news, e-mail, folder): the tab bar on the body's white
+        .neo-tab-container {
+            background-color: var(--bg-lowest);
+        }
+
+        // HTML written by people (announcements, news): its pictures fit the row
+        .go-html-formatted img {
+            height   : auto;
+            max-width: 100%;
+        }
+    }
+}
+
+// classic Compact theme (_compact.scss): an outline instead of the shadow
+html.compact .neo-theme-go .go-portlet {
+    box-shadow: none;
+    outline   : 1px solid var(--fg-divider);
+}
