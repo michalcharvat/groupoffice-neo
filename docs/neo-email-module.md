@@ -194,6 +194,11 @@ emailMessagePanelPlugins: {
         toolbarItems: [/* buttons inserted after Forward */],
         menuItems   : [/* items of the "more" menu */]
     }),
+    // optional, synchronous, on every header render: checkboxes after the header's From / To / CC / BCC
+    // addresses, keyed by address (any case); several per address are fine (one per contact)
+    addressItems: (message, panel) => ({
+        'jan@example.com': [{checked: false, text: 'Jan Novák', handler: (checked, message, panel) => {}}]
+    }),
     // optional: extra items of an attachment's menu (smime "Add to SMIME certificates")
     attachmentMenuItems: (attachment, message, panel) => [],
     // optional, synchronous: click on an attachment (and its menu's "Open"); return true when
@@ -206,6 +211,27 @@ emailMessagePanelPlugins: {
 (`panel.message` = `{accountId, mailbox, uid}`, `panel.reload(extra)` reloads it, also an attached message; `load()` needs `{accountId, mailbox, uid}`). Users: calendar (`itip`:
 `view/ItipPanel.mjs` as a part with Accept / Maybe / Decline / Import), smime (password before view,
 `SmimeBar` part with verify and certificate details, decrypt).
+
+`addressItems` (card 4 of sf/mailarchive, `docs/design.md` "Header checkboxes" in the sf repo) is asked on every
+header render: after a load, a flag change and `panel.refreshHeader()`. It must be synchronous: the header is one HTML
+string (`messageHtml.mjs` `headerHtml(…, {items})`), rendered once, so keep the state in the plugin (e.g. from the
+view response) and answer from it. A checkbox is `<label class="go-email-addressitem-label"><input
+class="go-email-addressitem" data-item data-render>text</label>` after the address's `&gt;`; not after the avatar.
+A click: the browser has already toggled the box, the panel sets the item's `checked` to the clicked input's state
+(an address in From and CC has two inputs for one item) and calls `handler(checked, message, panel)`; the plugin does
+its work and then calls `panel.refreshHeader()`, which asks `addressItems()` again (so on a failure it answers the old
+state and the box flips back). `data-render` counts the renders: neo skips an `html` equal to the last one, which
+would leave the box the browser toggled, and a click from an older render is ignored (its index may now name
+another item). The class is on the input only: a click on the label text
+reaches the input as a second click event, only that one counts. Without plugins (or without items) the header is
+byte for byte the HTML from before (mocha + `emailHeaderAddressItems.spec.mjs`). An attached message
+(`panel.message.attachment`) asks too: skip it when the plugin needs a uid.
+
+`panel.setMessage(data, {reload})` (another module's copy of a message, e.g. a saved mail or amd's incoming invoice
+e-mail): `reload(options)` → Promise of the data again, with the flags collected so far (`unblock`, `filterXSS`,
+`no_max_body_size`); Unblock images, the XSS link and Show entire message call it. A reload answered after another
+message was shown is dropped, and of overlapping reloads (Unblock, then Show entire message before the first answer)
+only the last shows, asked with both flags; an error is shown and the old data stays. Without `reload` the same data is shown again.
 
 `openAttachment` runs before core's own handling in `attachments.mjs` `openAttachment()`, plugins
 in registration order; the first one that returns `true` wins, a plugin that throws is logged and

@@ -13,6 +13,7 @@ import {unescapeHtml, t} from '../../util.mjs';
  * - .go-email-attachment[data-attachment], .go-email-attachment-more, .go-email-attachments-more
  * - .go-email-unblock, .go-email-filterxss, .go-email-fullbody, .go-email-spam, .go-email-notspam
  * - .go-email-contact (avatar of a known contact), .go-email-msglink[data-link]
+ * - .go-email-addressitem[data-item] a plugin's checkbox after an address (index in `options.items`)
  */
 
 /**
@@ -23,21 +24,27 @@ import {unescapeHtml, t} from '../../util.mjs';
  * @param {Boolean} [options.actions=true] spam bar (not for an attached message)
  * @param {String} [options.prefix] DOM id prefix: menus align to `<prefix>-address-<n>`,
  *                 `<prefix>-attachment-<n>`, `<prefix>-more-<n>` and `<prefix>-allmore`
+ * @param {Object[]} [options.items] plugins' address items {email (lower case), checked, text}:
+ *                 a checkbox after each matching From / To / CC / BCC address
+ * @param {Number} [options.render] render number on the checkboxes, so a re-render always replaces them
  * @returns {String}
  */
-export function headerHtml(data, addresses, {actions=true, prefix='go-email'}={}) {
+export function headerHtml(data, addresses, {actions=true, prefix='go-email', items=[], render=0}={}) {
+    items = items.map(item => ({...item, render}));
+
+
     const subject = unescapeHtml(data.subject) || t('No subject'),
           date    = data.udate ? data.udate * 1000 : null;
 
     // classic layout: caption/value rows, the avatar top right, attachments inside the header
     return `<div class="go-email-message-header">
         <table class="go-email-message-header-table">
-            ${row(t('From'), address({email: data.sender, personal: data.from}, addresses, prefix) + priority(data.priority))}
+            ${row(t('From'), address({email: data.sender, personal: data.from}, addresses, prefix, items) + priority(data.priority))}
             ${row(t('Subject'), escapeHtml(subject))}
             ${date ? row(coreT('Date'), escapeHtml(formatUserDateTime(date))) : ''}
-            ${recipients(t('To'), data.to, addresses, prefix)}
-            ${recipients(t('CC'), data.cc, addresses, prefix)}
-            ${recipients(t('BCC'), data.bcc, addresses, prefix)}
+            ${recipients(t('To'), data.to, addresses, prefix, items)}
+            ${recipients(t('CC'), data.cc, addresses, prefix, items)}
+            ${recipients(t('BCC'), data.bcc, addresses, prefix, items)}
         </table>
         ${avatar(data, addresses, prefix)}
         ${attachmentsHtml(data.attachments, prefix)}
@@ -94,9 +101,10 @@ export function bodyHtml(data, prefix='go-email') {
  * @param {Object} recipient {email, personal}
  * @param {Object[]} addresses
  * @param {String} prefix
+ * @param {Object[]} items plugins' address items
  * @returns {String}
  */
-function address({email, personal}, addresses, prefix) {
+function address({email, personal}, addresses, prefix, items) {
     const name = unescapeHtml(personal || ''),
           mail = String(email || '');
 
@@ -108,6 +116,21 @@ function address({email, personal}, addresses, prefix) {
 
     return (name ? escapeHtml(name) + ' ' : '')
         + `&lt;<a class="go-email-address" id="${prefix}-address-${index}" data-address="${index}" tabindex="0">${escapeHtml(mail)}</a>&gt;`
+        + addressItems(mail, items)
+}
+
+/**
+ * Checkboxes of the plugins' items for an address. The class is on the input only: a click on
+ * the label text reaches the input as one more click, so only that one is handled
+ * @param {String} mail
+ * @param {Object[]} items {email (lower case), checked, text}
+ * @returns {String}
+ */
+function addressItems(mail, items) {
+    mail = mail.toLowerCase();
+
+    return items.map((item, index) => item.email !== mail ? '' :
+        ` <label class="go-email-addressitem-label"><input type="checkbox" class="go-email-addressitem" data-item="${index}" data-render="${item.render}"${item.checked ? ' checked' : ''}>${escapeHtml(item.text || '')}</label>`).join('')
 }
 
 /**
@@ -116,16 +139,17 @@ function address({email, personal}, addresses, prefix) {
  * @param {Object[]} list
  * @param {Object[]} addresses
  * @param {String} prefix
+ * @param {Object[]} items
  * @returns {String}
  */
-function recipients(label, list, addresses, prefix) {
+function recipients(label, list, addresses, prefix, items) {
     if (!Array.isArray(list) || !list.length) {
         return ''
     }
 
-    const items = list.map(r => address(r, addresses, prefix)).filter(Boolean);
+    const html = list.map(r => address(r, addresses, prefix, items)).filter(Boolean);
 
-    return items.length ? row(label, items.map(item => item + ';').join(' ')) : ''
+    return html.length ? row(label, html.map(item => item + ';').join(' ')) : ''
 }
 
 /**

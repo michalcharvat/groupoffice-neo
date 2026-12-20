@@ -32,7 +32,9 @@ import * as messageApi from './messageApi.mjs';
  *   when another load() replaced it); options are the route's flags (unblock, filterXSS,
  *   no_max_body_size, plaintext, password) and stay for reload()
  * - loadAttached(parent, attachment): a message attached to another one (.eml, read only)
- * - setMessage(data): message data the caller already has (read only), see openMessageDataWindow()
+ * - setMessage(data, {reload}): message data the caller already has (read only), see openMessageDataWindow();
+ *   `reload(options)` → Promise of new data for Unblock images / Show entire message
+ * - refreshHeader(): renders the header again and asks the plugins' addressItems() again
  * - reset() empties the panel
  * - reference 'toolbar': the host may insert buttons (Main adds the phone's close button at 0)
  * - events: load {message} (the response; Main marks the message as read), loadError {error},
@@ -55,6 +57,9 @@ import * as messageApi from './messageApi.mjs';
  *             toolbarItems: [{module: Button, icon: 'event', text: '…', handler}],
  *             menuItems   : [{text: '…', icon: '…', handler}]  // the "more" menu
  *         }),
+ *         // optional, synchronous, on every header render: checkboxes after the header's addresses,
+ *         // keyed by address (any case); the plugin calls panel.refreshHeader() after it changed them
+ *         addressItems: (message, panel) => ({'a@b.cz': [{checked: true, text: '…', handler: checked => {}}]}),
  *         // optional: items of an attachment's menu (e.g. smime "Import certificate")
  *         attachmentMenuItems: (attachment, message, panel) => [],
  *         // optional, synchronous: click / "Open" on an attachment; true = handled, core then does
@@ -173,6 +178,11 @@ class MessagePanel extends Container {
      * @member {Object[]} addresses=[]
      */
     addresses = []
+    /**
+     * Plugins' address items in the header, by data-item: {email (lower case), checked, text, handler}
+     * @member {Object[]} addressItems=[]
+     */
+    addressItems = []
     /**
      * Toolbar components and menu items the plugins added for the shown message
      * @member {Object} pluginState
@@ -315,20 +325,23 @@ class MessagePanel extends Container {
     /**
      * @summary Shows message data the caller already has, e.g. another module's copy of an e-mail in the shape of
      * email/message/view (ExtJS LinkedMessagePanel.setMessage()). Read only like an attached message: reply needs an account level
-     * and, like forward, the data's temporary `path`; reload() (Unblock images, Show entire message) shows the same
-     * data again: the server is not asked for another version.
+     * and, like forward, the data's temporary `path`. reload() (Unblock images, Show entire message) asks
+     * `reload` for new data with the flags collected so far; without it the same data is shown again.
      *
-     *     panel.setMessage(await client.call('AmdInvoiceIncomingDocument/emailMessage', {id}))
+     *     panel.setMessage(await view({id}), {reload: options => view({id, ...options})})
      * @param {Object} data
+     * @param {Object} [config]
+     * @param {Function} [config.reload] (options) → Promise of the data with the flags unblock, filterXSS, no_max_body_size
+     * @param {Object} [config.options] flags the data was loaded with (reload() passes them)
      * @returns {Promise<Object|null>} the data, null when another message replaced it
      */
-    async setMessage(data) {
+    async setMessage(data, {reload, options={}}={}) {
         const me         = this,
               generation = me.loadGeneration = (me.loadGeneration || 0) + 1;
 
         me.loadKey = null;
-        me.message = {attachment: {name: data.subject || ''}, parent: null, data};
-        me.options = {};
+        me.message = {attachment: {name: data.subject || ''}, parent: null, data, reload};
+        me.options = options;
         me.addCls('go-has-selection');
         await me.showMessage(data, generation);
 
@@ -355,7 +368,25 @@ class MessagePanel extends Container {
         me.loadKey = null;
 
         if (me.message.data) {
-            return me.setMessage(me.message.data)
+            const {data, reload} = me.message,
+                  message = me.message,
+                  options = {...me.options, ...extra},
+                  // only the last of overlapping reloads shows; it carries the flags of the earlier ones
+                  token   = message.reloadToken = (message.reloadToken || 0) + 1,
+                  current = () => !me.isDestroyed && me.message === message && message.reloadToken === token;
+
+            if (!reload) {
+                return me.setMessage(data)
+            }
+
+            me.options = options;
+
+            return Promise.resolve().then(() => reload(options)).then(
+                next => current() ? me.setMessage(next, {reload, options}) : null,
+                error => {
+                    current() && notifyError(me, error);
+                    return null
+                })
         }
 
         return me.message.attachment
@@ -381,6 +412,7 @@ class MessagePanel extends Container {
 
         me.messageData = null;
         me.addresses = [];
+        me.addressItems = [];
         // a failed load keeps its message: no empty state then
         me.toggleCls('go-has-selection', !!me.message);
         me.removePluginParts();
@@ -415,10 +447,9 @@ class MessagePanel extends Container {
             attached = !!me.message.attachment;
 
         me.messageData      = data;
-        me.addresses = [];
         me.removePluginParts();
 
-        me.getReference('header').html = headerHtml(data, me.addresses, {actions: !attached, prefix: me.id});
+        me.refreshHeader();
         me.getReference('body').html   = bodyHtml(data, me.id);
         me.updateButtons();
 
@@ -599,7 +630,10 @@ class MessagePanel extends Container {
 
         let node;
 
-        if ((node = has('go-email-attachment-more'))) {
+        if ((node = has('go-email-addressitem'))) {
+            // a click on a box of an older render (the header changed meanwhile) could hit another item by its index
+            Number(node.data?.render) === me.headerRender && me.onAddressItem(Number(node.data?.item), node.checked)
+        } else if ((node = has('go-email-attachment-more'))) {
             const index = has('go-email-attachment')?.data?.attachment;
             me.showAttachmentMenu(index, `${me.id}-more-${index}`)
         } else if ((node = has('go-email-attachments-more'))) {
@@ -1009,13 +1043,64 @@ class MessagePanel extends Container {
     }
 
     /**
-     * @protected
+     * Renders the header of the shown message again, with the plugins' current addressItems()
      */
     refreshHeader() {
-        const me = this;
+        const me   = this,
+              data = me.messageData;
 
-        me.addresses = [];
-        me.getReference('header').html = headerHtml(me.messageData, me.addresses, {actions: !me.message?.attachment, prefix: me.id})
+        if (!data || me.isDestroyed) {
+            return
+        }
+
+        me.addresses    = [];
+        me.addressItems = me.pluginAddressItems(data);
+        // a new render number: neo skips an equal html, which would keep a box the user toggled but the plugin rolled back
+        me.addressItems.length && (me.headerRender = (me.headerRender || 0) + 1);
+        me.getReference('header').html = headerHtml(data, me.addresses, {actions: !me.message?.attachment, prefix: me.id, items: me.addressItems, render: me.headerRender})
+    }
+
+    /**
+     * The plugins' address items for the header
+     * @param {Object} data the shown message
+     * @returns {Object[]} {email (lower case), checked, text, handler}
+     * @protected
+     */
+    pluginAddressItems(data) {
+        const items = [];
+
+        for (const plugin of this.messagePlugins()) {
+            try {
+                Object.entries(plugin.addressItems?.(data, this) || {}).forEach(([email, list]) =>
+                    (list || []).forEach(item => items.push({...item, email: String(email).toLowerCase()})))
+            } catch (e) {
+                console.error(`emailMessagePanelPlugins ${plugin.id} addressItems`, e)
+            }
+        }
+
+        return items
+    }
+
+    /**
+     * A click on a plugin's checkbox: the browser already toggled it, the plugin gets the new state
+     * @param {Number} index data-item
+     * @param {Boolean} [checked] the clicked input's state (an address shown twice has two inputs for one item)
+     * @protected
+     */
+    onAddressItem(index, checked) {
+        const item = this.addressItems[index];
+
+        if (!item) {
+            return
+        }
+
+        item.checked = typeof checked === 'boolean' ? checked : !item.checked;
+
+        try {
+            item.handler?.(item.checked, this.messageData, this)
+        } catch (e) {
+            console.error('emailMessagePanelPlugins addressItems handler', e)
+        }
     }
 
     async moveToSpam() {
