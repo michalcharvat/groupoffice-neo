@@ -373,6 +373,15 @@ class LinesDetail extends FieldDetail {
 }
 Neo.setupClass(LinesDetail);
 
+class MultiLinesDetail extends FieldDetail {
+    static config = {className: 'GO.test.layoutfields.view.MultiLinesDetail'}
+
+    createBody() {
+        return [{module: PropertyList, reference: 'linesCard', look: 'lines', fields: ['mails', 'flags', 'iban']}]
+    }
+}
+Neo.setupClass(MultiLinesDetail);
+
 class GapDetail extends FieldDetail {
     static config = {className: 'GO.test.layoutfields.view.GapDetail'}
 
@@ -406,7 +415,10 @@ describe('GO.detail.Panel field cards', () => {
         {key: 'settings2', label: 'Settings 2', cellLabel: {html: '&nbsp;'}, value: r => r.iban},
         {key: 'agreed', label: 'Agreed', type: 'boolean', keepEmpty: true, cellLabel: () => 'OK?', value: r => r.agreed},
         {key: 'link', label: 'Link', value: r => ({html: `<a class="go-field-action" data-field="link" data-index="3">${r.name}</a>`}),
-            action: (r, node) => actions.push([r.id, node.data.index])}
+            action: (r, node) => actions.push([r.id, node.data.index])},
+        // several values: one label, a value each in the lines look
+        {key: 'mails', label: 'E-mail', value: r => r.mails?.map(email => ({email}))},
+        {key: 'flags', label: 'Flags', type: 'boolean', value: r => r.flags}
     ];
 
     beforeEach(() => {
@@ -583,6 +595,58 @@ describe('GO.detail.Panel field cards', () => {
         await tick();
         assert.deepEqual(lines(), []);
         assert.equal(card.hidden, false);
+        panel.destroy()
+    });
+
+    it('a lines field with several values shows one label with a value each, e-mails keep their composer link', async () => {
+        const panel = Neo.create(MultiLinesDetail, {appName: 'test'}),
+              list  = panel.getReference('linesCard').getReference('lines');
+
+        panel.setRecord({id: 1, name: 'Acme', iban: 'NL01', mails: ['a@example.com', '', 'b@example.com'], flags: [true, null, false]});
+        await tick();
+        assert.deepEqual(list.records.slice(1), [['Flags', 'Yes', 'No'], ['IBAN', 'NL01']], 'empty values left out (false is a value of a boolean), each formatted by the type');
+        // {email: ''} is no empty value for the panel, the list leaves it out
+        assert.deepEqual(list.vdom.cn.map(n => n.tag), ['dt', 'dd', 'dd', 'dt', 'dd', 'dd', 'dt', 'dd']);
+        assert.deepEqual(list.vdom.cn[2].cn[0].cls, ['go-dl-email']);
+        assert.deepEqual(list.emails.map(e => e.email), ['a@example.com', 'b@example.com'], 'each opens the composer');
+
+        // moved into a cells card (an own card of the layout): a line each, the addresses as text
+        assert.equal(await panel.fieldCardHtml('x', {mails: ['a@example.com', '<b>'], flags: [false]}, new Map(FIELDS.map(f => [f.key, f])),
+            {x: {columns: 1, fields: ['mails', 'flags']}}),
+            '<p class="s12 pad"><label>E-mail</label><span>a@example.com<br>&lt;b&gt;</span></p><p class="s12 pad"><label>Flags</label><span>No</span></p>');
+
+        // an array without values leaves its line out
+        panel.setRecord({id: 2, name: 'None', iban: 'NL02', mails: ['', null], flags: []});
+        await tick();
+        assert.deepEqual(list.vdom.cn.map(n => n.text), ['IBAN', 'NL02']);
+        panel.destroy()
+    });
+
+    it('onPrint() waits for the lookup values of the field cards, and skips a record no longer shown', async () => {
+        const panel   = Neo.create(FieldDetail, {appName: 'test'}),
+              printed = [];
+
+        // getTitle() runs only when it prints (print() itself needs a mounted component)
+        panel.getTitle = record => (printed.push([record.id, html(panel, 'mainCard')]), 'title');
+
+        panel.setRecord({id: 1, name: 'First'});
+        await tick();
+        const printing = panel.onPrint();
+        await tick();
+        assert.deepEqual(printed, [], 'the lookup has not resolved');
+        pending.get(1)('looked up');
+        await printing;
+        assert.equal(printed.length, 1);
+        assert.match(printed[0][1], /looked up/, 'printed with the lookup value');
+
+        // another record shown before the lookup resolves: no print of the old one
+        panel.setRecord({id: 2, name: 'Second'});
+        await tick();
+        const stale = panel.onPrint();
+        panel.setRecord({id: 3, name: 'Third'});
+        pending.get(2)('two');
+        await stale;
+        assert.equal(printed.length, 1);
         panel.destroy()
     });
 

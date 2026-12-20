@@ -367,7 +367,8 @@ class LayoutWindow extends Window {
                 try {
                     const value = record ? await me.panel.fieldValue(field, record) : null;
 
-                    return [key, value === null ? null : typeof value === 'object' ? String(value.html ?? '') : escapeHtml(String(value))]
+                    // several values (an array) show side by side
+                    return [key, value === null ? null : [].concat(value).map(v => typeof v === 'object' ? ('html' in v ? String(v.html ?? '') : escapeHtml(String(v.email ?? ''))) : escapeHtml(String(v))).join(', ')]
                 } catch (e) {
                     return [key, null]
                 }

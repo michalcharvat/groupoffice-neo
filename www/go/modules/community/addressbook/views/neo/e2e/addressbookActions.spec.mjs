@@ -70,6 +70,30 @@ test('addressbook contact: Send (vCard), Print, the detail\'s phone and address;
 		// row 58: the phone number calls it (tel:, digits only), the address opens the map; recorded in the App worker
 		const worker = await until(() => attachPageSharedAppWorker({browser, page}), 'the App worker');
 		try {
+			// Print waits for the lookup values of the field cards (GO.detail.Panel onPrint()): the address book
+			// name, held back until the gate opens, is in the printed copy
+			await page.evaluate(() => window.e2ePrinted.length = 0);
+			await worker.evaluate(id => {
+				const detail = Neo.getComponent(id),
+					  get    = detail.getAddressBookName;
+
+				globalThis.e2eGate = new Promise(resolve => globalThis.e2eOpenGate = resolve);
+				detail.addressBookNames.clear();
+				detail.getAddressBookName = async function(...args) {
+					await globalThis.e2eGate;
+					return get.apply(this, args)
+				};
+				// the field cards fill again from empty
+				detail.fieldsRecordKey = null;
+				detail.showRecord(detail.record);
+				detail.onPrint()
+			}, ab.detailId);
+			await page.waitForTimeout(1500);
+			expect(await page.evaluate(() => window.e2ePrinted.length), 'no print before the lookup resolved').toBe(0);
+			await worker.evaluate(id => (globalThis.e2eOpenGate(), delete Neo.getComponent(id).getAddressBookName), ab.detailId);
+			await until(async () => (await page.evaluate(() => window.e2ePrinted)).some(html => html.includes(name) && html.includes(prefix + ' A')),
+				'the print frame with the looked-up address book');
+
 			await worker.evaluate(() => {
 				globalThis.e2eOpened = [];
 				globalThis.e2eWindowOpen ??= Neo.Main.windowOpen;

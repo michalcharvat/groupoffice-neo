@@ -135,6 +135,18 @@ describe('core components from the module style audits', () => {
         assert.ok(!set.cls.includes('go-fieldset-framed'))
     });
 
+    it('PropertyList keeps its own class next to a cls of the caller, in the order it had without one', () => {
+        assert.deepEqual(create(PropertyList, {}).cls.slice(0, 4), ['go-detail-property-list', 'go-detail-card', 'go-card', 'neo-container']);
+
+        const card = create(PropertyList, {cls: ['go-portcall-port-card']});
+        assert.ok(card.cls.includes('go-portcall-port-card'));
+        assert.ok(card.cls.includes('go-detail-property-list'));
+
+        // a caller that named it itself keeps it once
+        const named = create(PropertyList, {cls: ['go-detail-property-list', 'go-detail-stack']});
+        assert.equal(named.cls.filter(c => c === 'go-detail-property-list').length, 1)
+    });
+
     it('Card title can change after construction', () => {
         const card = create(PropertyList, {title: 'Tour'});
 
