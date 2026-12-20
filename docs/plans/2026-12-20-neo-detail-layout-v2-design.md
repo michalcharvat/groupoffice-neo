@@ -1,6 +1,6 @@
 # neo: detail layout editor v2 - field catalogue, add/remove fields, drag and drop, widths, own cards
 
-Design, 2026-12-20. Status: proposed; one open question for the owner (section 11: how columns behave on the phone).
+Design, 2026-12-20. Status: agreed with the owner 2026-12-20 (section 11).
 Follows v1 (board card `20261212-024910-neo-customizable-detail-panel-layout-car`, done).
 
 ## 1. Goal
@@ -70,8 +70,9 @@ What follows from them:
   hidden and moved.
 - Custom fields are not in the catalogue. The "Custom fields" block stays one card; the layout moves it (and hides it,
   as v1 does for every card), never single custom fields.
-- The editor is desktop only: on a phone ⋮ Customize layout is not offered. Where a layout does not fit (phone), the
-  fields stack; how exactly is the open question of section 11.
+- The editor is desktop only: on a phone ⋮ Customize layout is not offered.
+- Phones: nothing new. v2 generates the same cell HTML the details produce today (12-grid spans, `go-row-start`) from
+  the layout; the existing grid CSS decides how it looks on a phone (section 4.6, section 11).
 
 ## 3. Current state (v1, verified in code)
 
@@ -230,30 +231,10 @@ the owner, section 2). The editor offers the widths full, 3/4, 2/3, 1/2, 1/3, 1/
 - ⋮ Customize layout is not offered on a phone. The ⋮ menu is built synchronously (`createLayoutMenuItems()`), so
   the panel follows the phone state with `watchPhone()` and keeps it in a flag the menu reads. An editor open when
   the window shrinks to phone width stays open.
-- The saved layout applies on the phone: same cards, same order, same removed fields. Only the arrangement gives way:
-  every field becomes full width. When: at the phone breakpoint (`body.go-phone`, `watchPhoneBodyCls()`,
-  `PHONE_WIDTH` 576, set in popped-out windows too) and in a card narrower than 480 px (`@container`, as
-  `go-detail-stack` today). Core SCSS only (`_detail-grid.scss`), no module CSS.
-- In which order the stacked fields come is the open question (section 11):
-  - **Option A, sequence order (= row order).** The fields stack in the card's order. Two `s6` fields side by side,
-    E-mail (left) and Phone (right), then Notes (`s12`):
-
-    ```
-    desktop:  | E-mail      | Phone       |        phone:  E-mail
-              | Notes                     |                Phone
-                                                           Notes
-    ```
-
-    A card `| IBAN | BIC |` / `| VAT no. | Customer no. |` stacks IBAN, BIC, VAT no., Customer no.: left then
-    right, row by row. That is the order of the cards that opt into `go-detail-stack` today. New: every field card
-    stacks at the phone breakpoint; today most cards (the contact's Company card too) keep their % widths on a phone.
-  - **Option B, column groups.** A card is a sequence of blocks: a column group (`columns: [[...], [...]]`, its
-    columns side by side, fields stacked inside each column) or a full-width field between groups. On the phone a
-    group stacks column 1, then column 2; full-width fields stay where they are. The same IBAN card stacks IBAN,
-    VAT no., BIC, Customer no. In this design the columns of a group are equal (2 columns = halves), so a 1/3 field
-    next to a 2/3 one is not possible (unequal column widths would be one more setting per group), and the rows of
-    the columns don't line up when values wrap. The editor gets "split into columns" / "full width" per block
-    instead of a width per field. A group of one row reads the same in both options.
+- The saved layout applies on the phone: same cards, same order, same removed fields, same cell HTML. No new phone
+  rule and no new phone SCSS: the existing detail grid CSS (`_detail-grid.scss`, including `go-stack` /
+  `go-detail-stack` where a card or cell already uses them) behaves exactly as today. Where cells stack, they stack in
+  the card's field order (row order), as today.
 
 ### 4.7 Own cards
 
@@ -274,7 +255,7 @@ the owner, section 2). The editor offers the widths full, 3/4, 2/3, 1/2, 1/3, 1/
 
 ## 5. Data model: layout format v2
 
-v2 adds one key to v1; nothing else changes. Option A (section 4.6):
+v2 adds one key to v1; nothing else changes:
 
 ```json
 {
@@ -291,10 +272,6 @@ v2 adds one key to v1; nothing else changes. Option A (section 4.6):
 - `cards.<cardKey>`: `columns` (1-4, the default width), `fields` (ordered; a key, or `{key, span, rowStart}` with
   `span` 1-12 and `rowStart` true), and for own cards `title`. A card entry may hold only `columns` (fields stay the
   default ones).
-- Option B would store `fields` as blocks instead: `[{"columns": [["emailAddresses"], ["phoneNumbers"]]}, "notes"]`
-  (a key alone is a full-width field). The rest of the format is the same. If B is chosen, card A first specifies
-  its validation (1-4 columns per group, duplicates across groups, at most 50 blocks), the drop and keyboard
-  destinations (a column of a group, between blocks) and tests with a full-width field between groups.
 - Field keys: a declared field's `key` (section 6). Card keys: v1 keys (`reference`) and `own-<n>`.
 - **Resolving a card** (core, `ViewLayout.mjs` `resolveFields(card, layout, context)`):
   0. Index every explicitly placed key (all `cards[*].fields`) first.
@@ -400,7 +377,7 @@ hide (key = the form field `name` where they match).
 1. **Core (card A)**: engine, format v2 (fields, spans, columns, own-card entries), server validation,
    `detailFields`, field cards, ContactDetail as pilot (its cards become field cards, its v1 keys kept). The v1 editor
    keeps working on it: field cards register their fields (`registerLayoutField()`), so v1 show/hide works until B.
-2. **Editor (card B)**: canvas, catalogue, drag and drop, keyboard, widths and columns, popout, phone rule.
+2. **Editor (card B)**: canvas, catalogue, drag and drop, keyboard, widths and columns, popout, no menu on phones.
    **Own cards (card B2)**: new / rename / delete, after B.
 3. **Sweeps (cards C, D1-D2, E1-E3)**, one per repo part, start after A (they don't need B):
    - Per detail, each PropertyList card filled by `cellsHtml()` / `setCells()` / `setLines()` with label/value cells
@@ -408,8 +385,7 @@ hide (key = the form field `name` where they match).
      expression unchanged (`x && [...]` becomes an empty value or `show`). Values that use locals of
      `renderRecord()` read them from the panel.
    - The card's `columns` is `12 /` its most common cell span (`s6` → 2, `s4` → 3, `s12` → 1, `s3` → 4); cells of that
-     span carry no `span`, other cells carry theirs (`s12` notes → `span: 12`); `go-row-start` gives `rowStart`. So the default look does not change (Option A). With Option B the sweep must also group `s6` runs
-     into two-column groups, column first, which changes the order of fields on phones and needs a check per card.
+     span carry no `span`, other cells carry theirs (`s12` notes → `span: 12`); `go-row-start` gives `rowStart`. So the default look does not change, on desktop or phone.
    - Tables, lists, timelines, charts and other block content stay hand-built (fixed content).
    - Existing helpers convert once: amd windfarms `detailSections.mjs` maps 1:1 onto `detailFields` (field, format →
      `type`, condition → `show`, cls → span); sf ProjectDetail's `cell(field, …)` helper and the amd helper files
@@ -458,9 +434,10 @@ hide (key = the form field `name` where they match).
   fields kept; rename, Save, reload; delete, Save, reload: gone, its fields under Removed; Reset. The custom fields
   block moves and hides as one card and adds nothing to the catalogue. Drop the first removed field on the empty catalogue; drag in the popped-out editor; an address moved to
   another card opens by Enter. As a user without the manage right: no menu item, the saved layout applies. Phone
-  (390x844) and a 550 px window: no menu item, fields full width in the chosen order (section 11), removed fields
-  stay removed.
-- Screenshots: editor light and dark (desktop); the resulting detail light and dark (desktop) and at 390x844.
+  (390x844): no menu item; the saved layout applies (removed fields stay removed) and the detail looks as the grid
+  CSS makes it today.
+- Screenshots: editor light and dark (desktop); the resulting detail light and dark (desktop), and at 390x844 only to
+  check that the detail looks as before (no new phone behaviour).
 - Sweeps: per card a mocha test that every key in a detail's `fields` is declared, and before/after screenshots of
   each converted detail (light desktop + 390x844).
 
@@ -482,7 +459,7 @@ Round 1 (2026-12-20, gpt-6.2-astra, read-only, whole design): 14 findings, all a
 11. No async render contract: section 6 (render contract).
 12. Empty catalogue can't take a drop: section 4.3.
 13. Popout needs drag and drop re-enabled in the new window: section 4.1 (with a fallback).
-14. 480 px container vs 576 px phone breakpoint, and `isPhone()` is async: section 4.6.
+14. 480 px container vs 576 px phone breakpoint, and `isPhone()` is async: the menu uses a `watchPhone()` flag (section 4.6); the stacking part is moot, the owner keeps today's grid CSS on phones.
 
 Round 2 (2026-12-20, gpt-6.2-astra, read-only, changed sections after the owner's answers): 11 findings, all
 accepted, none rejected.
@@ -494,26 +471,24 @@ accepted, none rejected.
    exceptions carry a span).
 4. `orderKeys()` drops keys missing from the defaults: section 5 (step 3).
 5. Stale values while a lookup is pending: section 6 (render contract).
-6. Option A stacking at the phone breakpoint is new for most cards; B changes only multi-row groups: sections 4.6 and 11.
-7. Option B had no validation contract: section 5.
+6. Option A stacking at the phone breakpoint is new for most cards: moot, no new phone rule (owner, section 11).
+7. Option B had no validation contract: moot, the owner chose A.
 8. One drag axis per root; popout must not register `onDrop` twice: section 4.3.
 9. v1 keyed cells lost their card: section 4.2.
 10. The pilot example made `buyerReference` full width: section 6.
 11. The own card test deleted before saving; titles with markup: section 9.
 
-## 11. Open question for the owner
+## 11. Decided: phones and the custom fields block (owner, 2026-12-20)
 
-**On the phone, in which order do the fields of a multi-column card stack?** Your two answers pull apart: "Na
-telefonu by se drželo pořadí sloupců" (keep the column order) and "full width field taky přes p12 poloviční přes p6"
-(widths per field as today). Section 4.6 shows both:
+Asked which order a two-column card (IBAN | BIC, VAT no. | Customer no.) takes on the phone, the owner answered:
 
-- **A. Width per field (s12 / s6 / s4 ...), phone stacks in row order** (E-mail, Phone, Notes; IBAN, BIC, VAT no.,
-  Customer no.). Same as the details today on desktop and phone; sweeps keep every detail's look unchanged; any width
-  per field.
-- **B. Column groups with full-width fields between them, phone stacks column by column** (IBAN, VAT no., BIC,
-  Customer no.). Keeps "column order" on the phone, but widths are per group, not per field (no 1/3 next to 2/3), the
-  rows of the columns don't line up, and the sweeps change the phone order of every converted card with more than one
-  row of side-by-side fields.
+> "Ale logiku máme už ve stávající verzi GO ne? My neděláme nic jiného než generátor HTML tech polí a editační část ne?"
 
-**Recommendation: A.** It is the width model you named (p12 / p6), it is what every detail does on the phone today, and
-in our cards the fields side by side are pairs that belong together (IBAN | BIC), so row order reads right.
+English: "But we already have the logic in the current GO version, don't we? We do nothing but a generator of the HTML
+of those fields, and the editing part, right?"
+
+So: widths per field on the 12-grid (the former option A), and nothing new for phones. v2 generates the same cell
+HTML from the layout, plus the editor; the responsive behaviour is what the existing grid CSS does today. Column
+groups (the former option B) are dropped.
+
+Custom fields block: "Order + hiding the whole block" - the v1 hide toggle stays.
