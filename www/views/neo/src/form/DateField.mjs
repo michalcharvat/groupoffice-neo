@@ -154,7 +154,8 @@ class DateField extends NeoDateField {
 
                 me.invalidInput = false;
                 me.value        = ymd;
-                me.fireUserChangeEvent(ymd, oldValue)
+                // the value, not ymd: a subclass (DateTimeField) adds its time
+                me.fireUserChangeEvent(me.value, oldValue)
             }
         }
 
