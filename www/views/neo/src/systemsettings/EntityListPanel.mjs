@@ -113,6 +113,10 @@ Neo.setupClass(EntityListStore);
  * onAction(action, record) for extra `actions`, and mayEdit(record) / mayDelete(record) to hide a row's buttons,
  * createHeaderItems() / createToolbarItems() (left in the toolbar) / createExtraItems() for more items.
  * A subclass with a query of its own overrides load() and sets the table's `records` (no push reloads then).
+ *
+ * On a phone the rows are tiles (ActionTable `phoneList`, default `true`: the first two columns): a tap edits, a swipe
+ * shows the row's actions (⋮: Edit, Delete). A subclass sets `phoneList: {tile: record => ({title, subtitle})}` for
+ * better tiles, `false` for the table.
  */
 class EntityListPanel extends Container {
     static config = {
@@ -201,6 +205,11 @@ class EntityListPanel extends Container {
          */
         deleteKey: false,
         /**
+         * Tiles on a phone (ActionTable phoneList): true for the first two columns, {tile}, or false for the table
+         * @member {Object|Boolean} phoneList=true
+         */
+        phoneList: true,
+        /**
          * The entities give the session's authentication domains (IMAP, LDAP servers): read them
          * again after each load, save and delete (client.reloadAuthDomains())
          * @member {Boolean} authDomains=false
@@ -276,6 +285,7 @@ class EntityListPanel extends Container {
             columns  : me.columns,
             sort     : me.jmapSort,
             deleteKey: me.deleteKey,
+            phoneList: me.phoneList,
             // no entity: a subclass's own records
             jmapStore: me.entity ? {
                 module    : EntityListStore,

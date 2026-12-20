@@ -115,6 +115,7 @@ class ColumnSelectDialog extends Window {
             layout: {ntype: 'vbox', align: 'stretch'},
             items : [{
                 module     : ActionTable,
+                phoneList  : false, // a table on a phone: the check boxes choose the columns
                 reference  : 'columns',
                 flex       : 'none',
                 keyProperty: 'name',

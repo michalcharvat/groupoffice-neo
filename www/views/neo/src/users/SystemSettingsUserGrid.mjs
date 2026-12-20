@@ -82,6 +82,21 @@ class SystemSettingsUserGrid extends Container {
             rowLines : 2, // avatar, name + user name
             flex     : 1,
             stateId  : 'users-grid',
+            // a phone: avatar, name over user name, last login (or "Disabled"); a tap opens the user, a swipe the row menu
+            phoneList: {
+                tile    : user => ({
+                    leading : {name: user.displayName, blobId: user.avatarId},
+                    title   : user.displayName,
+                    subtitle: user.username,
+                    trailing: user.enabled ? smartDateTime(user.lastLogin) : t('Disabled')
+                }),
+                trailing: [{
+                    text   : t('More'),
+                    icon   : 'more_horiz',
+                    color  : 'var(--c-primary)',
+                    handler: ({record}) => me.grid.showRowMenu(record, me.grid.getPhoneList()?.getTileId(record))
+                }]
+            },
             entityActions: {
                 dialog      : () => import('../usersettings/UserSettingsDialog.mjs'),
                 displayField: 'displayName',

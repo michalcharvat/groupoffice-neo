@@ -1,5 +1,5 @@
 import MultiselectField from '../form/multiselect/Field.mjs';
-import {groupCell}      from '../permissions/SharePanel.mjs';
+import {groupRowData}   from '../permissions/SharePanel.mjs';
 
 /** member names shown per group (ExtJS: relation limit 5) */
 const MEMBERS = 5;
@@ -27,11 +27,10 @@ class UserGroupGrid extends MultiselectField {
 
     /**
      * @param {Object} record
-     * @returns {String} HTML
-     * @protected
+     * @returns {Object} {name, description (the first members), avatarId, icon}
      */
-    nameCell(record) {
-        return groupCell(record, MEMBERS)
+    rowData(record) {
+        return groupRowData(record, MEMBERS)
     }
 }
 

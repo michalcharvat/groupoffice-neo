@@ -35,6 +35,7 @@ class RssFeedGrid extends GridPanel {
          * @protected
          */
         className: 'GO.legacy.summary.RssFeedGrid',
+        phoneList: false, // a table on a phone: a feed read in full ("Show summary" wraps the preview), a tile cuts it
         autoExpandColumn: 'title',
         /**
          * su_rss_feeds row {id, title, url, summary}

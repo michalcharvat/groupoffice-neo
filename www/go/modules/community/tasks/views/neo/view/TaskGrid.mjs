@@ -89,7 +89,9 @@ export const COLUMNS = [{
     width    : 48,
     hideable : false,
     sortable : false,
-    renderer : ({record}) => `<span class="go-check${record.progress === 'completed' ? ' go-checked' : ''}" role="checkbox" aria-checked="${record.progress === 'completed'}"></span>`
+    renderer : ({record}) => `<span class="go-check${record.progress === 'completed' ? ' go-checked' : ''}" role="checkbox" aria-checked="${record.progress === 'completed'}"></span>`,
+    // a phone tile has no check: a swipe right completes or reopens (the grid's cellClick, as the check does)
+    goSwipe  : {text: t('Completed'), icon: 'check', disabled: task => task.permissionLevel < LEVEL_WRITE}
 }, {
     dataField: 'id',
     text     : t('ID'),

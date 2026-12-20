@@ -43,6 +43,7 @@ class ExportDialog extends Window {
 
         me.items = [{
             module   : ActionTable,
+            phoneList: false, // a table on a phone: the check boxes choose the fields
             reference: 'table',
             flex     : 'none',
             cls      : ['go-cf-export-table'],

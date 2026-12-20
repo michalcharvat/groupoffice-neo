@@ -33,6 +33,8 @@ class SystemSettingsPanel extends Container {
                 {text: t('Module'), field: 'moduleTitle'}
             ],
             actions  : [{action: 'edit', icon: 'edit', tooltip: t('Edit')}],
+            // a phone: the entity over its module, a tap edits
+            phoneList: {tile: record => ({leading: 'storage', title: record.title, subtitle: record.moduleTitle}), actions: []},
             listeners: {
                 action        : ({record}) => me.edit(record),
                 rowDoubleClick: ({record}) => me.edit(record)

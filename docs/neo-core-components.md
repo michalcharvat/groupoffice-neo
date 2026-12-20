@@ -3590,6 +3590,52 @@ grid.getPhoneList()?.set({lines: 3});              // repaints; refreshTiles() w
   list does not claim, the parent does and the events reach the same plugin. With SwipeActions first the pull is
   a native scroll (`pan-y`) and never reaches the plugin; without the parent a scrolled list does not swipe
   (`mobileList.spec.mjs` checks it).
+- System settings lists (2026-12-19): a grid in a dialog has no viewport above it, so `watchPhone()` takes the
+  viewport of the component's window (`ntype: 'viewport'`, same `windowId`); before that no grid in a dialog ever
+  switched. Entity grids (`entityActions`) without `navigateOnRowClick` open their dialog on `phoneTap` (the desktop
+  double click); the row menu goes on a swipe action calling `showRowMenu(record, getPhoneList().getTileId(record))`.
+  A grid sized by `fitToRows()` fits its tiles (`heightForRows()` uses the list's `itemHeight`, `setPhone()` refits).
+  `GO.list.ActionTable` opts in with `phoneList` (`true`: title and subtitle from the first two text columns;
+  `{tile, actions, lines}`: the tile gets the caller's record); its actions become trailing swipe actions firing
+  `action` with the tile as `target` (hidden ones disabled), a tap fires `rowDoubleClick`. `EntityListPanel` has
+  `phoneList: true` by default, so every module card built on it (API keys, OAuth, comments labels, DAV, IMAP/LDAP
+  authenticators, OIDC, WOPI, system tasks with its own tile) shows tiles. Own tiles: Users (avatar, name, user name,
+  last login or "Disabled"; swipe More = the row menu), Groups (members; swipe Delete), custom fields (entities;
+  field sets and fields with database name · type, all row actions as swipes), Default permissions; Auth allow groups
+  uses the column tile. Left as tables (check-box editors, matrices, sort lists): group module rights
+  (`GroupRights`, `GroupModuleGrid`), `SharePanel`, custom field export, module sort, ACL overview. Spec
+  `e2e/settingsGridsPhone.spec.mjs`, test `tests/actionTablePhoneList.test.mjs`.
+- Every grid (2026-12-20, owner: "system-wide"): `phoneList` null is on for every `GO.grid.GridPanel`; the list is
+  made at once for `phoneList` / `navigateOnRowClick` grids, lazily on the first phone report for the rest (a desktop
+  grid adds only the width listener). `autoHeight` grids (link cards, detail grids) size to their tiles through
+  `PhoneList.heightForCount()` (rows, section headers and the gap below the last card) plus a visible footer, keep the
+  "Show more..." footer visible below the tiles (`.go-grid-footer` is not hidden in `go-grid-phone`; the list is
+  inserted before it) and don't page on their own when they have "Show more..." (every tile is mounted, so the
+  near-the-end loader would load all pages). `ActionTable` is on unless a column is a check box (an editor). The
+  multiselect field (group members, user groups) shows tiles too from its `rowData()` ({name, description, avatarId,
+  icon}; UserGroupGrid gives the first members through `groupRowData()` of SharePanel): a tap checks or unchecks, a
+  checked row shows `check_circle` instead of its avatar (as RecipientPicker). A multiselect field with more columns
+  than name and check (sync books' default star) keeps its table. Explicit `phoneList: false`, each with its reason:
+  SharePanel (level per group), GridField (cells edited in place), GroupModuleGrid and GroupRights (check box matrices),
+  import ColumnSelectDialog, custom field ExportDialog and multi_instance InstanceDialog (check boxes choose), module
+  sort (drag order), ACL overview (matrix). Gantt and Scheduler are not GO grids. A phone list without swipe actions
+  of its own gets `defaultSwipeActions()`: one per `actionColumn()` (its handler gets the tile id as the button) and
+  "More" for a `rowMenuColumn()` (`showRowMenu()` with entityActions, else the grid's `cellClick` of `rowMenu`, as
+  DomainGridCard listens); leading, one per column with `goSwipe: {text, icon}`, which fires that column's
+  `cellClick` (the tasks `complete` column: the Tasks portlet and task link cards complete a task with a swipe
+  right). A tap selects the row, fires `phoneTap`, then: `navigate` with `navigateOnRowClick`; else,
+  when the module has no `phoneTap` listener (`GridPanel.hasListener()`), `tapAsDoubleClick()`: `rowClick` and
+  `rowDoubleClick` {record, data: {path: [], currentTarget: tile id}} as a desktop double click, without the selection
+  model's rowClick listener (it would toggle the row off again; it is put back first). So every module grid keeps its
+  row action (portlets, pickers, amd/sf grids) without code of its own; a module with a different phone action
+  listens to `phoneTap` (asked before the event fires, a `once` listener is gone after it) (files, email, maildomains, RecipientPicker, LogEntryGrid, the multiselect field). neo has no
+  public hasListener: the helper reads its private `Symbol('eventMap')`, guarded by a test. GridPanel can't override
+  Observable methods (`addListener`, `on`): neo copies the mixin onto every class prototype over them. The selection
+  model's listener comes back with `order: 'before'` (it registers with the view, before module listeners);
+  a `listeners` config rowClick of the grid itself then runs after it. AnnouncementsPortlet and RssFeedGrid keep their tables
+  (feeds read in full; a tile cuts them to a line). The Calendar portlet gives its own tile (the Time column's time:
+  `columnTile()` formats a timestamp as a date). `goSwipe` takes `disabled(record)` like any swipe action (a
+  read-only task).
 
 ## Touch scrollbars (2026-12-16)
 

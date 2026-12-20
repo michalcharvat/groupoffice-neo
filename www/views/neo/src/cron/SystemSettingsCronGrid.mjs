@@ -62,7 +62,13 @@ class SystemSettingsCronGrid extends EntityListPanel {
                 text : String(record.error).length > 20 ? String(record.error).substring(0, 20) + '…' : String(record.error)
             }] : []},
             {text: t('Job'), field: 'job', width: 400}
-        ]
+        ],
+        // a phone: the task over its expression and next run, enabled at the end
+        phoneList: {tile: record => ({
+            title   : record.name,
+            subtitle: [record.expression, runTime(record.nextrun)].filter(Boolean).join(' · '),
+            trailing: activeText(record)
+        })}
     }
 
     createHeaderItems() {

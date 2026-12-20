@@ -240,6 +240,10 @@ class MultiselectField extends Container {
             startItems: me.title ? [{ntype: 'component', tag: 'h4', cls: ['go-toolbar-title'], flex: 'none', text: me.title}] : []
         }, {
             module         : GridPanel,
+            // a phone: avatar, name and description, a tick instead of the avatar once checked (as GO.view.RecipientPicker);
+            // a tap checks or unchecks the row (onConstructed()). More columns (sync books' default) keep the table.
+            phoneList      : me.createColumns().some(column => column.dataField !== 'name' && column.type !== 'check') ? false
+                : {tile: record => me.phoneTile(record)},
             reference      : 'grid',
             flex           : 1,
             rowLines       : 2, // avatar, name + description
@@ -312,7 +316,19 @@ class MultiselectField extends Container {
         // every value change, a check or a set one (RecipientPicker clears its groups this way)
         me.valueField.on('change', ({value, oldValue}) => me.fire('change', {component: me, value, oldValue}));
         grid.body.on('scrollEdge', () => grid.store.loadMore().catch(() => {}));
-        grid.on({afterEdit: me.onAfterEdit, scope: me})
+        grid.on({afterEdit: me.onAfterEdit, scope: me});
+        grid.on('phoneTap', ({record}) => me.checkable && me.onAfterEdit({record, dataField: 'selected', value: !me.isChecked(record.id)}))
+    }
+
+    /**
+     * @summary The phone tile of a row: avatar (a tick once checked), name and description.
+     * @param {Object} record
+     * @returns {Object} GO.list.ListTile slots
+     */
+    phoneTile(record) {
+        const {name, description, avatarId, icon} = this.rowData(record);
+
+        return {leading: this.isChecked(record.id) ? 'check_circle' : icon || {name, blobId: avatarId}, title: name, subtitle: description}
     }
 
     /**
@@ -439,7 +455,7 @@ class MultiselectField extends Container {
 
     /**
      * @param {Object} record
-     * @returns {Object} {name, description, avatarId}
+     * @returns {Object} {name, description, avatarId, icon} (an icon instead of the avatar)
      */
     rowData(record) {
         return {name: String(record.name ?? ''), description: record.description || '', avatarId: record.avatarId}
@@ -452,9 +468,9 @@ class MultiselectField extends Container {
      * @protected
      */
     nameCell(record) {
-        const {name, description, avatarId} = this.rowData(record);
+        const {name, description, avatarId, icon} = this.rowData(record);
 
-        return avatarCell(avatarHtml(name, ['go-avatar-small'], {blobId: avatarId}), name, description)
+        return avatarCell(avatarHtml(name, ['go-avatar-small'], icon ? {icon, color: '9e9e9e'} : {blobId: avatarId}), name, description)
     }
 }
 

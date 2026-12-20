@@ -69,6 +69,17 @@ class SystemSettingsGroupGrid extends Container {
             rowLines : 2, // name + members
             flex     : 1,
             stateId  : 'groups-grid',
+            // a phone: name over the first members; a tap opens the group, a swipe deletes it (the row menu's Delete)
+            phoneList: {
+                tile    : group => ({leading: 'group', title: group.name, subtitle: me.membersText(group)}),
+                trailing: [{
+                    text    : t('Delete'),
+                    icon    : 'delete',
+                    color   : 'var(--c-danger)',
+                    disabled: group => !me.grid.canDelete(group),
+                    handler : ({record}) => me.grid.deleteRecords([record])
+                }]
+            },
             entityActions: {
                 dialog   : () => import('./GroupDialog.mjs'),
                 // the system groups can't be deleted
@@ -131,6 +142,16 @@ class SystemSettingsGroupGrid extends Container {
      * @protected
      */
     groupCell(group) {
+        return `<div class="go-groups-cell"><div class="go-groups-name">${escapeHtml(group.name ?? '')}</div><small>${escapeHtml(this.membersText(group))}</small></div>`
+    }
+
+    /**
+     * @summary The members line of a group: the first members' names and how many more.
+     * @param {Object} group
+     * @returns {String} the names of the first members (as far as loaded), "and n more"
+     * @protected
+     */
+    membersText(group) {
         let me      = this,
             users   = group.users || [],
             members = users.slice(0, MEMBERS).map(id => me.names.get(String(id))).filter(Boolean).join(', '),
@@ -138,7 +159,7 @@ class SystemSettingsGroupGrid extends Container {
 
         more > 0 && (members += fmt(t(' and {count} more'), {count: more}));
 
-        return `<div class="go-groups-cell"><div class="go-groups-name">${escapeHtml(group.name ?? '')}</div><small>${escapeHtml(members)}</small></div>`
+        return members
     }
 
     /**
@@ -163,7 +184,7 @@ class SystemSettingsGroupGrid extends Container {
             return
         }
 
-        !me.isDestroyed && !grid.isDestroyed && grid.view?.createViewData(false, true)
+        !me.isDestroyed && !grid.isDestroyed && grid.refreshRows()
     }
 
     /**

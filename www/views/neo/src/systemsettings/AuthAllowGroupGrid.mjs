@@ -45,6 +45,8 @@ class AuthAllowGroupGrid extends Container {
                 {action: 'edit',   icon: 'edit',   tooltip: t('Edit')},
                 {action: 'delete', icon: 'delete', tooltip: t('Delete')}
             ],
+            // a phone: the group over its IP pattern, a tap edits, a swipe edits or deletes
+            phoneList: true,
             listeners: {
                 action        : ({action, record}) => action === 'edit' ? me.edit(record.id) : me.remove(record),
                 rowDoubleClick: ({record}) => me.edit(record.id)

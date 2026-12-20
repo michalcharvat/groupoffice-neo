@@ -145,9 +145,12 @@ import {copyOnClick} from '../clipboard.mjs';
  *     columns: [..., Grid.rowMenuColumn()]
  *
  * From code: openDialog({entityId} | {values}), deleteRecords(records) (fires `deleted` {entity, ids, next}), and
- * deleteSelectedMenuItem() for the ⋮ menu of the owner's toolbar.
+ * deleteSelectedMenuItem() for the ⋮ menu of the owner's toolbar. In the phone list a tap opens the dialog as a
+ * double click does (not on a grid with `navigateOnRowClick`, whose tap navigates); the row menu is a swipe action
+ * that calls showRowMenu(record, getPhoneList().getTileId(record)).
  *
- * Phone list: a grid with `navigateOnRowClick` (an EntityList grid) and not `autoHeight`, or with `phoneList`, shows a GO.list.PhoneList of GO.list.ListTile rows instead of its header and
+ * Phone list: every grid (unless `phoneList: false`: inline editing, check box editors, matrices) shows a GO.list.PhoneList
+ * of GO.list.ListTile rows instead of its header and
  * rows while its window is at most PHONE_WIDTH (576px, util/device.mjs) wide: the same store, the selection (a tap
  * selects the row and fires `navigate` as a row click does), scroll loading (also for `showMore`) and the empty
  * state. `tile` maps a record to its row, `leading` / `trailing` are GO.list.plugin.SwipeActions, `lines` (2 or 3,
@@ -165,6 +168,10 @@ import {copyOnClick} from '../clipboard.mjs';
  *
  * `section` (optional) puts a header above every row whose section differs from the previous record's, null for
  * none (e.g. not sorted by the key); see GO.list.PhoneList.
+ *
+ * The list is made at once for a grid with `phoneList` or `navigateOnRowClick` (modules call getPhoneList() early), for the
+ * others on the first phone-wide report. An `autoHeight` or fitToRows() grid sizes to its tiles (no inner scroll) and keeps
+ * its "Show more..." footer below them.
  *
  * Without `tile` the row comes from the columns (columnTile(): title and subtitle the first two text columns, trailing a
  * date column, leading an avatar column); `phoneList: false` keeps the table.
@@ -451,7 +458,7 @@ class GridPanel extends GridContainer {
         rowDisabled: null,
         /**
          * GO.list.PhoneList config {tile, section, lines, leading, trailing}: shown instead of the rows in a phone-wide window.
-         * null: on (tile from the columns) for a grid with navigateOnRowClick that is not autoHeight; false: off
+         * null: on (tile from the columns) for every grid; false: off (inline editing, check box editors, matrices)
          * @member {Object|Boolean|null} phoneList=null
          */
         phoneList: null
@@ -605,11 +612,15 @@ class GridPanel extends GridContainer {
     /**
      * @summary Height of a grid that shows `count` rows without scrolling. neo's body shows
      * ceil(bodyHeight / rowHeight) - 1 rows and nothing below one row, so the body gets 1px
-     * more than the rows. 0 rows: just the header.
+     * more than the rows. 0 rows: just the header. A phone list shows `count` tiles instead (no header).
      * @param {Number} count rows
      * @returns {Number} px
      */
     heightForRows(count) {
+        if (this.isPhone && this.phoneListView) {
+            return this.phoneListView.heightForCount(count) + (this.footerToolbar && !this.footerToolbar.hidden ? this.footerHeight : 0) + 1
+        }
+
         return GridPanel.chromeHeight(this.hideHeaders) + (this.footerToolbar && !this.footerToolbar.hidden ? this.footerHeight : 0) + count * this.rowHeight + 1
     }
 
@@ -633,8 +644,18 @@ class GridPanel extends GridContainer {
      * @protected
      */
     fitHeight() {
-        const me     = this,
-              empty  = me.emptyRow && !!me.store?.isLoaded && !me.store.count ? me.rowHeight : 0,
+        const me = this;
+
+        // a phone list grows with its tiles (one for the empty text), no inner scroll
+        if (me.isPhone && me.phoneListView) {
+            const count = me.store?.count || (me.emptyRow && me.store?.isLoaded ? 1 : 0),
+                  tiles = me.phoneListView.heightForCount(count) + (me.footerToolbar && !me.footerToolbar.hidden ? me.footerHeight : 0) + 1;
+
+            me.height = me.maxAutoHeight ? Math.min(tiles, me.maxAutoHeight) : tiles;
+            return
+        }
+
+        const empty  = me.emptyRow && !!me.store?.isLoaded && !me.store.count ? me.rowHeight : 0,
               // whole px: neo writes a fractional number without a unit, which the browser ignores (measured rows are fractional)
               height = Math.ceil(GridPanel.chromeHeight(me.hideHeaders) + (me.footerToolbar && !me.footerToolbar.hidden ? me.footerHeight : 0) + (me.view?.rowGeometry?.totalHeight || 0) + empty + 1);
 
@@ -2253,7 +2274,9 @@ class GridPanel extends GridContainer {
             {keydown: me.onGroupHeaderEvent, delegate: '.go-grid-group-collapsible', scope: me}
         ]);
 
-        (me.phoneList ?? (me.navigateOnRowClick && !me.autoHeight)) && me.initPhoneList();
+        // every grid: a list of tiles on a phone; made at once when asked for (modules call getPhoneList() early), else on
+        // the first phone-wide report, so a desktop grid adds no list
+        me.phoneList !== false && me.initPhoneList(me.phoneList == null && !me.navigateOnRowClick);
 
         me.navigateOnRowClick && me.on('rowClick', me.onNavigateRowClick, me);
         me.navigateOnRowClick && me.addCls('go-grid-navigate');
@@ -3207,6 +3230,8 @@ class GridPanel extends GridContainer {
 
         return {
             dataField, text: '', width: buttonText ? 120 : 48, sortable: false, hideable: false, cellAlign: 'center', goActionHandler: handler,
+            // the phone list's swipe action of the column (defaultSwipeActions())
+            goAction : {icon, title: title || buttonText || '', hidden, disabled},
             renderer : ({record, gridContainer}) => hidden?.(record) || gridContainer?.rowDisabled?.(record) ? '' :
                 `<button type="button" class="go-row-action${buttonText ? ' go-row-action-text' : ''}"${gridContainer?.store ? ` id="${gridContainer.id}__${escapeHtml(dataField)}__${escapeHtml(gridContainer.store.getKey(record))}"` : ''} data-action="${escapeHtml(dataField)}"${disabled?.(record) ? ' disabled' : ''} title="${escapeHtml(title)}" aria-label="${escapeHtml(title || buttonText || '')}">${label}</button>`,
             ...config
@@ -3232,14 +3257,108 @@ class GridPanel extends GridContainer {
      * @summary Adds the GO.list.PhoneList of `phoneList` and switches to it in a phone-wide window.
      * @protected
      */
-    initPhoneList() {
+    initPhoneList(lazy = false) {
         const me = this;
 
-        me.phoneListView = me.add({module: PhoneList, tile: record => columnTile(me.allColumns, record, {gridContainer: me, store: me.store}),
-            ...(me.phoneList === true ? null : me.phoneList), dp: me.dp, store: me.store});
+        lazy || me.createPhoneList();
+        me.stopWatchPhone = watchPhone(me, phone => {
+            phone && !me.phoneListView && me.createPhoneList();
+            me.setPhone(phone)
+        })
+    }
+
+    /**
+     * @summary Whether the grid has a listener of an event (GO.list.PhoneList leaves a tap to a `phoneTap` of the module).
+     * @param {String} name
+     * @returns {Boolean}
+     */
+    hasListener(name) {
+        // shortcut: neo has no public hasListener and keeps its registry under a private Symbol('eventMap'); the
+        // test fails when a neo upgrade moves it (tests/actionTablePhoneList.test.mjs)
+        const key = Object.getOwnPropertySymbols(this).find(symbol => symbol.description === 'eventMap');
+
+        return !!(key && this[key][name]?.length)
+    }
+
+    /**
+     * @summary A phone tap on a grid that neither navigates nor has a `phoneTap` of its module: a desktop double click,
+     * so every grid keeps its row action (open, edit, pick) on a phone. `rowClick` then `rowDoubleClick` {record, data},
+     * the selection model left out (the tile selected the row; it would toggle it off again).
+     * @param {Object} record
+     * @param {String} [tileId] the tile, `data.currentTarget` (a menu target)
+     */
+    tapAsDoubleClick(record, tileId) {
+        const me   = this,
+              sm   = me.view?.selectionModel,
+              data = {path: [], currentTarget: tileId};
+
+        sm && me.un('rowClick', sm.onRowClick, sm);
+
+        try {
+            me.fire('rowClick', {data, record})
+        } finally {
+            sm && !me.isDestroyed && me.on({rowClick: sm.onRowClick, scope: sm, order: 'before'})
+        }
+
+        me.isDestroyed || me.fire('rowDoubleClick', {data, record})
+    }
+
+    /**
+     * @summary The swipe actions of a phone list without its own: trailing one per action column (GridPanel.actionColumn(),
+     * its handler gets the tile as the button) and "More" for the row ⋮ (showRowMenu() with entityActions, else the
+     * grid's `cellClick` of the `rowMenu` column, as a click on the ⋮ fires it); leading one per column with
+     * `goSwipe: {text, icon}`, a cell clicked on a desktop (its `cellClick` {dataField, record}, such as a task's check).
+     * @returns {Object} {leading, trailing}
+     * @protected
+     */
+    defaultSwipeActions() {
+        const me     = this,
+              tileId = record => me.phoneListView?.getTileId(record),
+              off    = (action, record) => !!me.rowDisabled?.(record) || !!action.hidden?.(record) || !!action.disabled?.(record);
+
+        const shown = me.allColumns.filter(column => !column.hidden),
+              cell  = (dataField, record) => me.fire('cellClick', {dataField, record, data: {currentTarget: tileId(record), path: []}});
+
+        return {leading: shown.filter(column => column.goSwipe).map(({dataField, goSwipe}) => ({
+            color: 'var(--c-primary)', ...goSwipe, handler: ({record}) => cell(dataField, record)
+        })), trailing: [
+            ...me.allColumns.filter(column => column.goActionHandler && column.goAction && !column.hidden).map(({goAction, goActionHandler}) => ({
+                text    : goAction.title || goAction.icon,
+                icon    : goAction.icon || 'touch_app',
+                color   : 'var(--c-primary)',
+                disabled: record => off(goAction, record),
+                handler : ({record}) => goActionHandler(record, me, tileId(record))
+            })),
+            ...me.allColumns.some(column => column.dataField === 'rowMenu' && !column.hidden) ? [{
+                text   : t('More'),
+                icon   : 'more_horiz',
+                color  : 'var(--c-primary)',
+                handler: ({record}) => me.entityActions
+                    ? me.showRowMenu(record, tileId(record))
+                    : cell('rowMenu', record)
+            }] : []
+        ]}
+    }
+
+    /**
+     * @summary Adds the GO.list.PhoneList of `phoneList` (and its pull indicator) to the grid.
+     * @protected
+     */
+    createPhoneList() {
+        const me = this;
+
+        const config = me.phoneList === true || me.phoneList == null ? {} : me.phoneList;
+
+        const list   = {module: PhoneList, tile: record => columnTile(me.allColumns, record, {gridContainer: me, store: me.store}),
+                  // without swipe actions of its own: those of the row's columns (defaultSwipeActions())
+                  ...config.leading || config.trailing ? null : me.defaultSwipeActions(),
+                  ...config, dp: me.dp, store: me.store},
+              // above the "Show more..." footer of an autoHeight grid
+              footer = me.footerToolbar ? me.items.indexOf(me.footerToolbar) : -1;
+
+        me.phoneListView = footer >= 0 ? me.insert(footer, list) : me.add(list);
         // outside the list: its rows replace the list's own nodes
-        me.phoneListView.pullIndicator = me.add({ntype: 'component', cls: ['go-phone-pull'], hidden: true});
-        me.stopWatchPhone = watchPhone(me, phone => me.setPhone(phone))
+        me.phoneListView.pullIndicator = me.add({ntype: 'component', cls: ['go-phone-pull'], hidden: true})
     }
 
     /**
@@ -3259,6 +3378,8 @@ class GridPanel extends GridContainer {
 
         me.isPhone = phone;
         me.toggleCls('go-grid-phone', phone);
+        // a grid sized to its rows: tiles are taller than rows
+        me.fittedRows !== null ? me.fitToRows(me.fittedRows) : me.autoHeight && me.view?.rowGeometry && me.fitHeight();
         me.syncPhoneSelection()
     }
 

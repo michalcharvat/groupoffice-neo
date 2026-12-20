@@ -204,6 +204,7 @@ class GridField extends Container {
             items    : (me.toolbarItems ? me.toolbarItems({add: {...add, ui: 'primary'}, search}) : ['->', search, {...add, ui: 'primary'}]).filter(Boolean)
         }] : [], {
             module     : GridPanel,
+            phoneList  : false, // a table on a phone: the cells are edited in place
             reference  : 'grid',
             // a double click opens the row dialog, it does not edit the cell
             cellEditing: !inDialog,

@@ -1,8 +1,9 @@
 @use "../../../../go/go";
 
 // GO.list.PhoneList: a GO.grid.GridPanel with phoneList shows it instead of its header and rows in a phone-wide window
+// (the "Show more..." footer of an autoHeight grid stays below the tiles)
 .go-grid:not(.go-grid-phone) > :is(.go-phone-list, .go-phone-pull),
-.go-grid.go-grid-phone > :not(.go-phone-list, .go-phone-pull) {
+.go-grid.go-grid-phone > :not(.go-phone-list, .go-phone-pull, .go-grid-footer) {
     display: none !important;
 }
 

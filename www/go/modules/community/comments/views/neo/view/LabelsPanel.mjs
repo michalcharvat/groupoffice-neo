@@ -20,7 +20,9 @@ class LabelsPanel extends EntityListPanel {
             text: t('Labels'),
             flex: true,
             vdom: record => [CommentsPanel.labelIconVdom(record), {tag: 'span', text: record.name || ''}]
-        }]
+        }],
+        // a phone: the column draws vdom, which the default tile skips
+        phoneList   : {tile: record => ({leading: 'label', title: record.name})}
     }
 }
 

@@ -60,6 +60,7 @@ class InstanceDialog extends Dialog {
             header: {text: t('Modules')},
             items : [{
                 module   : ActionTable,
+                phoneList: false, // a table on a phone: the check boxes choose the modules
                 reference: 'modules',
                 flex     : 'none',
                 emptyText: t('Save the instance first'),

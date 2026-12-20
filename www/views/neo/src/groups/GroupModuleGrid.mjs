@@ -73,6 +73,7 @@ class GroupModuleGrid extends Container {
             showMore : false
         }, {
             module         : GridPanel,
+            phoneList      : false, // a table on a phone: a matrix of check boxes (module rights per group)
             reference      : 'grid',
             flex           : 1,
             rowLines       : 2, // icon, name + package

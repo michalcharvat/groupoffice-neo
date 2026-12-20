@@ -70,6 +70,15 @@ Neo.setupClass(ActionTableGrid);
  * JmapStore: the rows come from its queries and follow server pushes; `records` then gives the loaded records. Setting
  * `records` still shows them (an owner with its own query), without push reloads.
  *
+ * A phone-wide window shows GO.list.ListTile rows instead (`phoneList: false`, or a check column without `phoneList`,
+ * keeps the table) (GO.grid.GridPanel#phoneList, the grid
+ * sized to the tiles): `tile` gets the caller's record (without it, or with `phoneList: true`, the title and subtitle
+ * are the texts of the first two columns), a tap fires `rowDoubleClick`, the actions named in `actions` (default all)
+ * are trailing swipe actions (those named in `leading` on the other side) that fire `action` with the row as
+ * `target`. A hidden action shows disabled.
+ *
+ *     phoneList: {tile: record => ({title: record.name, subtitle: record.type}), actions: ['delete']}
+ *
  * Events: action {action, record, target (DOM id of the button, for menus)}, check {record, field, checked},
  * rowDoubleClick {record}, sort {sort}, deleteKey {record}, load {records} and loadError {error} (jmapStore),
  * gridChange {grid} (the grid was created, or a column change replaced it and its store)
@@ -128,7 +137,14 @@ class ActionTable extends Container {
          * A GO.data.JmapStore config: the grid's store queries the rows (keyProperty and toRecords are set here)
          * @member {Object|null} jmapStore=null
          */
-        jmapStore: null
+        jmapStore: null,
+        /**
+         * Tiles on a phone: {tile: record => GO.list.ListTile slots, actions: action names (default all), leading:
+         * action names on the leading side, lines}, true or null: tiles of the columns (null: not with a check column,
+         * an editor), false: the table
+         * @member {Object|Boolean|null} phoneList=null
+         */
+        phoneList: null
     }
 
     /**
@@ -276,6 +292,7 @@ class ActionTable extends Container {
                 model      : {keyProperty: ROW_KEY, fields: [{name: ROW_KEY, type: 'String'}, ...ActionTable.fieldNames(me.columns).map(name => ({name}))]}
             },
             columns,
+            phoneList    : me.phoneConfig(),
             listeners    : {
                 afterEdit     : me.onAfterEdit,
                 deleteKey     : me.onDeleteKey,
@@ -284,6 +301,61 @@ class ActionTable extends Container {
                 scope         : me
             }
         }
+    }
+
+    /**
+     * @summary The grid's phoneList of `phoneList`: tiles of the caller's records, the actions as swipe actions.
+     * @returns {Object|Boolean} false without `phoneList`: the table stays
+     * @protected
+     */
+    phoneConfig() {
+        const me     = this,
+              // default: tiles, unless check boxes make the table an editor
+              auto   = me.phoneList == null && !me.columns.some(column => column.type === 'check'),
+              config = me.phoneList === true || auto ? {} : me.phoneList;
+
+        if (!config) {
+            return false
+        }
+
+        const {tile = record => me.columnsTile(record), actions, leading = [], lines} = config,
+              swipe = item => ({
+                text    : item.tooltip || item.action,
+                icon    : item.icon,
+                color   : item.action === 'delete' ? 'var(--c-danger)' : 'var(--c-primary)',
+                disabled: record => {
+                    const rec = me.plainRecord(record);
+                    return !rec || !!item.hidden?.(rec) || !!item.disabled?.(rec)
+                },
+                handler : ({record}) => {
+                    const rec = me.plainRecord(record);
+                    rec && me.fire('action', {action: item.action, record: rec, target: me.grid?.getPhoneList()?.getTileId(record)})
+                }
+              }),
+              shown = me.actions.filter(item => !actions || actions.includes(item.action) || leading.includes(item.action));
+
+        return {
+            lines,
+            tile    : record => tile(me.plainRecord(record) || {}),
+            // a side holds about four buttons on a 320px phone: `leading` moves some to the other side
+            leading : shown.filter(item => leading.includes(item.action)).map(swipe),
+            trailing: shown.filter(item => !leading.includes(item.action)).map(swipe)
+        }
+    }
+
+    /**
+     * @summary A tile of the columns: the texts of the first two text columns (not hidden, no check box, no vdom).
+     * @param {Object} record the caller's record
+     * @returns {Object} GO.list.ListTile slots {title, subtitle}
+     * @protected
+     */
+    columnsTile(record) {
+        const [title = '', subtitle = ''] = this.columns
+            .filter(column => !column.hidden && column.type !== 'check' && !column.vdom && (column.field || column.render))
+            .map(column => String((column.render ? column.render(record) : record[column.field]) ?? ''))
+            .filter(Boolean);
+
+        return {title, subtitle}
     }
 
     /**
