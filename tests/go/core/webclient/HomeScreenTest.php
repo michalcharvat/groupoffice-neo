@@ -65,6 +65,18 @@ class HomeScreenTest extends TestCase
 		$this->assertStringContainsString('media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)" href="/views/neo/icon.php?k=splash&amp;s=2732x2048&amp;', $head);
 	}
 
+	public function testCurrentIphonesHaveAStartupImage(): void
+	{
+		$head = HomeScreen::head('/', 'light');
+		// iPhone 15/16 (393x852), 15/16 Plus and Pro Max (430x932), 16 Pro and 17 (402x874), 16/17 Pro Max (440x956),
+		// 17 Air (420x912), 6.1" with Display Zoom (320x693): CSS px @3, the image in device pixels
+		foreach ([[393, 852], [430, 932], [402, 874], [440, 956], [420, 912], [320, 693]] as [$w, $h]) {
+			foreach (['portrait' => [$w, $h], 'landscape' => [$h, $w]] as $orientation => [$pw, $ph]) {
+				$this->assertStringContainsString('<link rel="apple-touch-startup-image" media="(device-width: ' . $w . 'px) and (device-height: ' . $h . 'px) and (-webkit-device-pixel-ratio: 3) and (orientation: ' . $orientation . ')" href="/views/neo/icon.php?k=splash&amp;s=' . ($pw * 3) . 'x' . ($ph * 3) . '&amp;', $head);
+			}
+		}
+	}
+
 	public function testNeoPageHeadCarriesTheTags(): void
 	{
 		ob_start();
@@ -82,6 +94,8 @@ class HomeScreenTest extends TestCase
 		// the boot screen of the installed app has the splash colour
 		$this->assertStringContainsString('@media (display-mode: standalone)', $head);
 		$this->assertStringContainsString('.go-boot { background: #' . HomeScreen::color() . ';', $head);
+		// and the page itself from the first paint: no white screen between the startup image and the boot screen
+		$this->assertStringContainsString('html { background: #' . HomeScreen::color() . '; }', $head);
 	}
 
 	public function testHeadFollowsColourScheme(): void

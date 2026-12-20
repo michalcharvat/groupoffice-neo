@@ -493,6 +493,9 @@ class Neo {
 		@media (prefers-reduced-motion: reduce) { .go-boot::before { animation: none; } }
 		/* the home screen app: the splash screen's colour (neo\HomeScreen) until the app shows, no white flash */
 		@media (display-mode: standalone) {
+			/* the first paint, before any sheet or the boot screen: no white screen between the splash image and the app */
+			html { background: #<?= neo\HomeScreen::color() ?>; }
+			html:has(body.dark) { background: #<?= neo\HomeScreen::DARK ?>; }
 			.go-boot { background: #<?= neo\HomeScreen::color() ?>; color: #fff; }
 			body.dark .go-boot { background: #<?= neo\HomeScreen::DARK ?>; }
 			.go-boot::before { border-color: #fff5; border-top-color: #fff; }

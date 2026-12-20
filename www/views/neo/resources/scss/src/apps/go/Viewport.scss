@@ -17,6 +17,23 @@
                 padding-bottom: 0;
             }
         }
+
+        // the login fills the screen edge to edge: its colour also under the insets (home indicator, corners)
+        &:has(> .go-login.neo-active-item) {
+            background-color: var(--c-header-bg);
+        }
+
+        // the home screen app: boot screen (Neo.php .go-boot), loading card and login in one colour
+        @media (display-mode: standalone) {
+            &:has(> .go-loading.neo-active-item) {
+                background-color: var(--c-header-bg);
+                color           : #fff;
+
+                .go-loading {
+                    color: inherit;
+                }
+            }
+        }
     }
 }
 
