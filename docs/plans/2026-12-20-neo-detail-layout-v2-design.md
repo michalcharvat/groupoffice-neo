@@ -1,14 +1,14 @@
-# neo: detail layout editor v2 - field catalogue, add/remove fields, drag and drop, columns
+# neo: detail layout editor v2 - field catalogue, add/remove fields, drag and drop, widths, own cards
 
-Design, 2026-12-20. Status: proposed; open questions for the owner in section 11.
+Design, 2026-12-20. Status: proposed; one open question for the owner (section 11: how columns behave on the phone).
 Follows v1 (board card `20261212-024910-neo-customizable-detail-panel-layout-car`, done).
 
 ## 1. Goal
 
 An admin or module manager arranges the fields of a detail view for everyone: remove a field, add it back or add a
-field the default layout does not show (each custom field too), drag fields within and between cards, drag cards,
-and add or remove columns of a card. The editor shows the same layout as the detail. A detail that declares nothing
-keeps working as in v1.
+field the default layout does not show, drag fields within and between cards, set how wide a field is, set the
+columns of a card, and create their own cards. The editor shows the same layout as the detail. A detail that declares
+nothing keeps working as in v1. Custom fields stay one block.
 
 ## 2. Owner decisions (quoted)
 
@@ -38,18 +38,40 @@ English: "It won't work on the phone. The view is small."
 English: "The layout doesn't apply on the phone if it doesn't fit; that's why we have a flex layout that is stacked
 on the phone and as designed on the desktop. On the phone the order of the columns would be kept."
 
+Answers to the first round of open questions:
+
+> Custom fields: "Otázkou je jestli skrývat ty CF - přidáváme je protože nám něco chybí takže bych logiku h nich
+> neuplatňoval - max poradí a to nechme tedy v celém bloku"
+
+English: "The question is whether to hide the custom fields at all - we add them because something is missing, so I
+wouldn't apply the logic to them - at most the order, and let's leave that for the whole block."
+
+> Full-width fields: "Ted make přece full width field taky přes p12 poloviční přes p6 atd"
+
+English: "Today we already make a full-width field with p12 [s12], a half one with p6 [s6], and so on."
+
+> New empty cards: "Yes, in v2"
+
+> Custom field values in the API: "Založ na to kartu později se na to podíváme"
+
+English: "Create a card for it, we'll look at it later." (Backlog card
+`20261220-201753-core-security-custom-field-values-of-unr`, not started.)
+
 What follows from them:
 
 - No in-place edit mode of the detail. The editor is the v1 dialog (`GO.detail.LayoutWindow`), grown into a
   WYSIWYG editor that can move into its own browser window (section 4.1).
-- Removing a field hides it; a catalogue offers every field that can be added (removed ones, fields the default
-  does not show, each custom field).
+- Removing a field hides it; a catalogue offers every declared field that can be added (removed ones and fields the
+  default does not show).
 - Drag and drop of fields within and between cards, and of cards.
-- Add and remove columns of a card.
-- The editor is desktop only: on a phone ⋮ Customize layout is not offered.
-- A card's fields are a flex layout of columns. Where the columns don't fit (phone), they stack: column 1, then
-  column 2, ...; within a column the layout's order. Removed fields stay removed on the phone. So fields are stored
-  per column (section 5).
+- Widths as the detail has them today: each field spans part of the 12-column grid (s12 full, s6 half, s4 a third).
+  "Add / remove column" sets the default width of a card's fields (section 4.5).
+- An administrator can create a titled card, drag fields into it, rename and delete it. Default cards can only be
+  hidden and moved.
+- Custom fields are not in the catalogue. The "Custom fields" block stays one card; the layout moves it (and hides it,
+  as v1 does for every card), never single custom fields.
+- The editor is desktop only: on a phone ⋮ Customize layout is not offered. Where a layout does not fit (phone), the
+  fields stack; how exactly is the open question of section 11.
 
 ## 3. Current state (v1, verified in code)
 
@@ -119,139 +141,193 @@ The window: `headerTools('popout', 'maximize', 'close')`, about `min(1100px, 100
 +-- Customize layout ------------------------------------ [popout][max][x] --+
 | The layout applies to everyone. It hides data from view only ...           |
 | +-- Layout ---------------------------------------+ +-- Fields ----------+  |
-| | :: Contact             [- column][+ column][eye]| | [search.........]  |  |
+| | :: Contact      Columns [- 2 +]            [eye]| | [search.........]  |  |
 | | +--------------------+ +--------------------+   | | Removed            |  |
-| | | :: E-mail      [x] | | :: Phone       [x] |   | |  :: Birthday  [+]  |  |
-| | | :: Address     [x] | | :: Website     [x] |   | | Contact            |  |
-| | +--------------------+ +--------------------+   | |  :: Job title [+]  |  |
-| | :: Company             [- column][+ column][eye]| | Custom: Sales      |  |
-| |   ...                                           | |  :: Region    [+]  |  |
-| | :: Comments (fixed content)               [eye] | |                    |  |
+| | | :: E-mail   [½][x] | | :: Phone    [½][x] |   | |  :: Birthday  [+]  |  |
+| | +--------------------+ +--------------------+   | | Contact            |  |
+| | +-----------------------------------------+     | |  :: Job title [+]  |  |
+| | | :: Notes                     [full][x]  |     | |                    |  |
+| | +-----------------------------------------+     | |                    |  |
+| | :: Billing (own card) Columns [- 2 +] [rename][delete]                 |  |
+| | :: Custom fields (fixed content)          [eye] | |                    |  |
+| | [+ New card]                                    | |                    |  |
 | +-------------------------------------------------+ +--------------------+  |
 | [Reset]                                              [Cancel] [Save]       |
 +----------------------------------------------------------------------------+
 ```
 
-- **Layout (canvas)**: the cards of the detail in the draft's order. A field card shows its columns side by side,
-  a tile per field: drag handle, label, the value of the record the detail shows (rendered by the same field
-  definition and the same core CSS as the detail), a remove button (x). An empty value shows a dimmed "-", so an
-  empty field can still be placed. A card that is not a field card (comments, files, history, links, a hand-built
-  PropertyList, other modules' cards) is one row "fixed content" with hide/show and drag, as in v1. v1 keyed cells
-  of a hand-built card stay hideable rows under it, as in v1.
-- Card header: drag handle, title, `Remove column` / `Add column` (1 to 4 columns), hide/show.
-- **Fields (catalogue)**: search over labels; groups "Removed", the entity's declared fields not in the layout, one
-  group per custom field set the user may read. Each item: drag handle, label, `Add`. A field in the layout is not
-  in the catalogue: a field is in one place only.
+- **Layout (canvas)**: the cards in the draft's order. A field card shows its fields as tiles in the same 12-column
+  grid as the detail (same core CSS): drag handle, label, the value of the record the detail shows (rendered by the
+  same field definition), a width button and a remove button (x). An empty value shows a dimmed "-", so an empty
+  field can still be placed. A card that is not a field card (comments, files, history, links, custom fields, a
+  hand-built PropertyList, other modules' cards) is one row "fixed content" with drag and hide/show, as in v1. v1
+  keyed cells of a hand-built card stay hideable rows under it, as in v1.
+- Card header: drag handle, title, `Columns` stepper (1 to 4), hide/show. An own card has rename and delete instead
+  of hide/show.
+- `New card` at the end of the canvas: asks for a title, adds an empty own card (drop target) at the end.
+- **Fields (catalogue)**: search over labels; groups "Removed" and the entity's declared fields not in the layout.
+  Each item: drag handle, label, `Add`. A field in the layout is not in the catalogue: a field is in one place only.
+  No custom fields (owner, section 2).
 - The detail behind still previews the draft (v1 `previewLayout()`); the canvas is where it is edited.
 - Popout: `enableDragDrop()` loads WS/DragDrop for the component's current `windowId`; a popped-out dialog changes it.
   The editor enables drag and drop again after a `windowId` change (and after returning to the page). Tests drag in
-  the popped-out window and close it after the opener switched records. If that turns out to need more than a
-  re-enable on `windowId` change, the popout tool is dropped from card B and maximize stays (follow-up card).
-- Reset (default layout), Cancel, Save as in v1.
+  the popped-out window and close it after the opener switched records. If that needs more than a re-enable on
+  `windowId` change, the popout tool moves to a follow-up card and maximize stays.
+- Reset (default layout, own cards gone), Cancel, Save as in v1.
 
 ### 4.2 Removing and adding
 
 - x on a tile, or Delete on a focused tile: the field goes to `hiddenFields` and appears under "Removed".
-- `Add` (or Enter on a catalogue item): the field goes to the end of the first column of the card focused last
-  (default: the first field card); a drag puts it where it is dropped. It leaves `hiddenFields`.
+- `Add` (or Enter on a catalogue item): the field goes to the end of the card focused last (default: the first field
+  card); a drag puts it where it is dropped. It leaves `hiddenFields`.
+- v1 keyed cells register with their card: `registerLayoutField(key, label, cardKey)`, so the editor lists them under
+  it. A saved hidden key the current record didn't show still gets a Restore entry (label = key), as in v1.
 - A removed v1 keyed cell (`setCells()` of a hand-built card) has no definition the panel could render elsewhere: its
   catalogue entry only has `Restore`, which takes it out of `hiddenFields` back into its own card. It is not
   draggable onto the canvas.
+- Deleting an own card moves its fields to "Removed" (asks first when it holds fields).
 
 ### 4.3 Drag and drop
 
-`enableDragDrop()` on the canvas and on the catalogue, one `group`, `position: 'between'`:
+`enableDragDrop()` with one `group` and `position: 'between'`, on separate drop roots because the axis is per root:
+the card list (vertical, cards), each field card body and the catalogue (`horizontal` for card bodies, where tiles sit
+side by side so before / after is by x). On popout the addon is imported for the new window without registering
+`onDrop` again; a test checks that one gesture makes exactly one move after popping out and returning.
 
-- `accept: {'.go-layout-tile': '.go-layout-tile, .go-layout-column-end', '.go-layout-card-row': '.go-layout-card-row'}`.
-  A tile drops before or after another tile (within a column) or on the end of a column (`go-layout-column-end`,
-  the whole area of an empty column). A card drops before or after another card.
-- Catalogue items are tiles too. The catalogue has its own drop zone covering the whole list
-  (`go-layout-catalogue-drop`, in the `accept` targets of `.go-layout-tile`), so a canvas tile dropped there is
-  removed even when the catalogue is empty (with `accept` set, WS/DragDrop offers only matching targets, not the
-  root).
+- `accept: {'.go-layout-tile': '.go-layout-tile, .go-layout-card-end, .go-layout-catalogue-drop',
+  '.go-layout-card-row': '.go-layout-card-row'}`. A tile drops before or after another tile, or on the end of a card
+  (`go-layout-card-end`, the whole body of an empty card). A card drops before or after another card.
+- The catalogue has its own drop zone over the whole list (`go-layout-catalogue-drop`): a canvas tile dropped there is
+  removed, also when the catalogue is empty (with `accept` set, WS/DragDrop offers only matching targets).
 - `onDrop` changes the draft only; canvas and detail re-render from it. The draft logic is pure functions
-  (`src/detail/layoutDraft.mjs`) so it is unit tested without DOM.
+  (`src/detail/layoutDraft.mjs`), unit tested without DOM.
 
 ### 4.4 Keyboard (alternative to drag and drop)
 
 - Tiles and card rows are focusable (Tab into the canvas, arrow keys between tiles).
-- Alt+ArrowUp / Alt+ArrowDown move a tile within its column; Alt+ArrowLeft / Alt+ArrowRight to the end of the
-  previous / next column, past the first / last column into the previous / next field card. On a card row
-  Alt+ArrowUp/Down moves the card (the v1 up/down buttons stay too).
-- Each tile has a ⋮ menu: Move up, Move down, Move to ▸ (card, column), Remove. Catalogue items: Add to ▸
-  (card, column). The focus follows the moved tile; an `aria-live` region says where it went ("Birthday: Contact,
-  column 2, position 3").
+- Alt+ArrowUp / Alt+ArrowDown (and Alt+ArrowLeft / Right) move a tile one place earlier / later in its card; past the
+  first / last place into the previous / next field card. On a card row Alt+ArrowUp/Down moves the card (the v1
+  up/down buttons stay too).
+- Each tile has a ⋮ menu: Move earlier, Move later, Move to card ▸, Width ▸, Remove. Catalogue items: Add to ▸ (card).
+  The focus follows the moved tile; an `aria-live` region says where it went ("Birthday: Contact, position 3").
 
-### 4.5 Columns
+### 4.5 Widths and columns
 
-- `Add column` appends an empty column (at most 4). `Remove column` removes the last column and appends its fields to
-  the column before it (nothing lost; at least 1 column).
-- In the detail a field card renders its columns as a flex row (`.go-detail-columns` with one `.go-detail-column`
-  each, `flex: 1 1 0`, `min-width: 0`). A field is as wide as its column; rows of different columns are not aligned
-  (each column is its own list).
-- Full-width content (notes, a long description) belongs in a one-column card. The sweeps put trailing `s12` cells
-  of a card into a one-column card without header right below (open question 3).
+The detail's grid stays: 12 columns, a field spans 1 to 12 (`s12` full, `s6` half, `s4` a third, `s3` a quarter;
+the owner, section 2). The editor offers the widths full, 3/4, 2/3, 1/2, 1/3, 1/4 (`s12`, `s9`, `s8`, `s6`, `s4`,
+`s3`); the stored value is the span 1-12, so module defaults such as `s2` keep working.
+
+- A card has a column count, 1 to 4. It is the default width of its fields: 1 column = `s12`, 2 = `s6`, 3 = `s4`,
+  4 = `s3`. `Add column` / `Remove column` change it; fields with their own width keep it.
+- A field's width button (or ⋮ Width) sets its own span; "Card default" clears it.
+- Fields fill rows left to right in their order; a field that does not fit the row starts the next one. A field may
+  be marked "start a new row" (classic `go-row-start`, kept for the few module defaults that use it).
+- Rendering: the existing `cellsHtml()` classes (`s<span> pad`), so a declared card looks like the hand-built cards of
+  today.
 
 ### 4.6 Phones
 
 - ⋮ Customize layout is not offered on a phone. The ⋮ menu is built synchronously (`createLayoutMenuItems()`), so
-  the panel follows the phone state with `watchPhone()` and keeps it in a flag the menu reads; `isPhone()` (a
-  promise) is not called there. An editor open when the window shrinks to phone width stays open (no data loss).
-- The saved layout applies on the phone: same cards, same order, same removed fields. Columns that don't fit stack in
-  column order, `.go-detail-columns` turns into `flex-direction: column` in two cases, both in core SCSS
-  (`_detail-grid.scss`), no module CSS:
-  - the phone breakpoint: `body.go-phone` (`watchPhoneBodyCls()`, `PHONE_WIDTH` 576, set in popped-out windows too),
-    so a 550 px window stacks even when a card body is wider than 480 px;
-  - a narrow card on the desktop: the card body is an inline-size container and `@container (width < 480px)`
-    stacks it (the threshold of `go-detail-stack` today).
+  the panel follows the phone state with `watchPhone()` and keeps it in a flag the menu reads. An editor open when
+  the window shrinks to phone width stays open.
+- The saved layout applies on the phone: same cards, same order, same removed fields. Only the arrangement gives way:
+  every field becomes full width. When: at the phone breakpoint (`body.go-phone`, `watchPhoneBodyCls()`,
+  `PHONE_WIDTH` 576, set in popped-out windows too) and in a card narrower than 480 px (`@container`, as
+  `go-detail-stack` today). Core SCSS only (`_detail-grid.scss`), no module CSS.
+- In which order the stacked fields come is the open question (section 11):
+  - **Option A, sequence order (= row order).** The fields stack in the card's order. Two `s6` fields side by side,
+    E-mail (left) and Phone (right), then Notes (`s12`):
+
+    ```
+    desktop:  | E-mail      | Phone       |        phone:  E-mail
+              | Notes                     |                Phone
+                                                           Notes
+    ```
+
+    A card `| IBAN | BIC |` / `| VAT no. | Customer no. |` stacks IBAN, BIC, VAT no., Customer no.: left then
+    right, row by row. That is the order of the cards that opt into `go-detail-stack` today. New: every field card
+    stacks at the phone breakpoint; today most cards (the contact's Company card too) keep their % widths on a phone.
+  - **Option B, column groups.** A card is a sequence of blocks: a column group (`columns: [[...], [...]]`, its
+    columns side by side, fields stacked inside each column) or a full-width field between groups. On the phone a
+    group stacks column 1, then column 2; full-width fields stay where they are. The same IBAN card stacks IBAN,
+    VAT no., BIC, Customer no. In this design the columns of a group are equal (2 columns = halves), so a 1/3 field
+    next to a 2/3 one is not possible (unequal column widths would be one more setting per group), and the rows of
+    the columns don't line up when values wrap. The editor gets "split into columns" / "full width" per block
+    instead of a width per field. A group of one row reads the same in both options.
+
+### 4.7 Own cards
+
+- `New card` asks for a title (plain text, at most 100 characters, escaped on output; not translated: it is the
+  admin's text). The card gets a key `own-<n>`, joins `order` at the end, has 2 columns by default and is empty.
+- Own cards are field cards for declared fields only. An empty own card is not shown in the detail.
+- Rename and delete in the card header. Default cards can't be renamed or deleted, only moved and hidden.
+- On the phone and in narrow cards own cards behave like the others.
+- Lifecycle: the panel creates a `PropertyList` field card for every own card of the layout (on load and on every
+  preview), before it orders the cards, and destroys those no longer in the layout (delete, Reset, Cancel). The
+  editor shows empty own cards; the detail doesn't.
+- Keys: `own-<n>`, n 1-999, the lowest unused number. The pattern is reserved: a module card `reference` matching it
+  is a programming error (the panel warns and ignores the own card). An own card is in `order` exactly once and never
+  in `hidden`.
+- Delete removes the card entry and its `order` entry together and moves all its stored field keys (also those not
+  available to the editing user) to `hiddenFields`. The editor checks the `MAX_KEYS` limit of `hiddenFields` before it
+  changes the draft and says so when it would be exceeded.
 
 ## 5. Data model: layout format v2
 
-v2 adds one key to v1; nothing else changes.
+v2 adds one key to v1; nothing else changes. Option A (section 4.6):
 
 ```json
 {
-  "order":        ["contactCard", "companyCard", "customFields", "comments"],
+  "order":        ["contactCard", "own-1", "companyCard", "customFields", "comments"],
   "hidden":       ["history"],
-  "hiddenFields": ["BIC", "customFields.Region"],
+  "hiddenFields": ["BIC"],
   "cards": {
-    "contactCard":  {"columns": [["emailAddresses", "addresses"], ["phoneNumbers", "urls"]]},
-    "companyCard":  {"columns": [["IBAN", "vatNo"], ["customFields.Size"]]},
-    "cf-detail-12": {"columns": [["customFields.Branch"], []]}
+    "contactCard": {"columns": 2, "fields": ["emailAddresses", "phoneNumbers", {"key": "notes", "span": 12}]},
+    "own-1":       {"title": "Billing", "columns": 2, "fields": ["IBAN", "vatNo", {"key": "debtorNumber", "rowStart": true}]}
   }
 }
 ```
 
-- `cards.<cardKey>.columns`: the card's columns, each an ordered list of field keys; 1 to 4 columns; a column may
-  be empty. Columns, not a flat list with a count: a flat list in a wrapping grid interleaves rows; per column the
-  phone keeps the column order (owner, section 2).
-- Field keys: a declared field's `key` (section 6); a custom field `customFields.<databaseName>`. Both fit the v1
-  key pattern.
-- Card keys: v1 keys (`reference`); field set cards `cf-detail-<fieldSetId>` (their stateId today).
-- **Resolving a card** (core, `ViewLayout.mjs` `resolveColumns(card, layout, context)`):
-  0. Index every explicitly placed key (all `cards[*].columns`) first.
-  1. Start from `cards[key].columns` if stored, else the card's default columns.
-  2. From default columns drop keys placed explicitly in any other card (a field moved to a later card is not
-     reclaimed by its source). Then drop keys that are unknown, not shown for this user (section 8), or in
-     `hiddenFields`. The server already rejects a key placed twice.
-  3. A default field of this card that the layout does not mention anywhere (a field added by a module update) is
-     inserted after its predecessor in its default column (`orderKeys()` per column), so new fields show up, as new
-     cards do in v1. A stored layout with fewer columns than the default puts it in the last column.
+- `cards.<cardKey>`: `columns` (1-4, the default width), `fields` (ordered; a key, or `{key, span, rowStart}` with
+  `span` 1-12 and `rowStart` true), and for own cards `title`. A card entry may hold only `columns` (fields stay the
+  default ones).
+- Option B would store `fields` as blocks instead: `[{"columns": [["emailAddresses"], ["phoneNumbers"]]}, "notes"]`
+  (a key alone is a full-width field). The rest of the format is the same. If B is chosen, card A first specifies
+  its validation (1-4 columns per group, duplicates across groups, at most 50 blocks), the drop and keyboard
+  destinations (a column of a group, between blocks) and tests with a full-width field between groups.
+- Field keys: a declared field's `key` (section 6). Card keys: v1 keys (`reference`) and `own-<n>`.
+- **Resolving a card** (core, `ViewLayout.mjs` `resolveFields(card, layout, context)`):
+  0. Index every explicitly placed key (all `cards[*].fields`) first.
+  1. Start from `cards[key].fields` if stored, else the card's default fields (with their default spans).
+  2. From default fields drop keys placed explicitly in any other card (a field moved to a later card is not reclaimed
+     by its source). Then drop keys that are unknown, not shown for this user (`show()`, section 8), or in
+     `hiddenFields`. The server rejects a key placed twice.
+  3. A default field of this card that the layout does not mention anywhere (added by a module update) is inserted
+     after its predecessor in the default order, so new fields show up, as new cards do in v1. The stored sequence is
+     kept as it is (fields moved in from other cards, and every field of an own card, which has no defaults); not
+     `orderKeys()`, which drops keys missing from the default list. Tests: a moved field in a default card and in an
+     own card.
+  4. A field's span: its stored `span`, else the `span` the card's default gives it (only exceptions carry one),
+     else `12 / columns`. So `Columns` 2 → 3 turns ordinary `s6` fields into `s4`, while a field pinned to `s12`
+     stays full width.
 - `hiddenFields` keeps its v1 meaning: removed fields.
-- **Editing changes the stored layout, not the resolved one.** The editor's draft is a clone of the stored layout;
-  each action changes only the keys it moves. Resolving (step 2) filters for rendering only. So a manager who can't
-  see a custom field set, or whose session lacks a module that declares fields, does not wipe their placements by
-  saving an unrelated change. The canvas shows such placements as a dimmed "not visible to you" tile that can be
-  moved or removed but shows no value.
+- **Editing changes the stored layout, not the resolved one.** The draft is a clone of the stored layout; each action
+  changes only the keys it moves. Resolving filters for rendering only, so a manager whose session lacks a module that
+  declares fields does not wipe its placements by saving an unrelated change. The canvas shows such placements as a
+  dimmed "not available to you" tile that can be moved or removed but shows no value.
 - **Empty layout**: `saveLayout()` sends null (delete) today when no top-level value has a `length`; a `cards` object
   has none, so a columns-only change would delete the layout. v2 treats a layout as empty only when its lists are
-  empty and `cards` has no key. Test: save `{cards: {companyCard: {columns: [[], []]}}}`, reload, it is still there.
-- **v1 compatibility**: a v1 layout is a v2 layout without `cards`: every card has its default columns minus
+  empty and `cards` has no key. Test: save `{cards: {companyCard: {columns: 3}}}`, reload, it is still there.
+- **v1 compatibility**: a v1 layout is a v2 layout without `cards`: every card has its default fields minus
   `hiddenFields`. No data migration and no version key. ContactDetail's v1 keys stay the field keys of the pilot, so
   stored v1 `hiddenFields` keep hiding them.
-- **Server** (`ViewLayout::validate()`): `cards` is an object of at most 100 card keys (key pattern), each exactly
-  `{columns}`; `columns` a list of 1 to 4 lists of keys; at most `MAX_KEYS` field keys in all cards together; a field
-  key at most once in the whole of `cards`. Anything else is rejected as in v1. Byte and count caps stay.
+- **Server** (`ViewLayout::validate()`): `cards` is an object of at most 100 card keys (key pattern); a card has only
+  `columns` (int 1-4), `fields` (list; key strings or objects with exactly `key`, optional `span` int 1-12, optional
+  `rowStart` true) and `title` (own cards only: key `own-<1-999>`, string 1-100 characters after trim, no control
+  characters); at most 20 own cards; own card keys match `own-<1-999>` and need a `title`; every own card is in `order` exactly once
+and not in `hidden`, and every `own-` key in `order` has a card entry; at most `MAX_KEYS` field keys in all cards
+  together; a field key at most once in the whole of `cards`. Anything else is rejected as in v1. Byte and count caps
+  stay.
 
 ## 6. Field catalogue API for modules
 
@@ -280,78 +356,63 @@ A field: `key` (unique per entity), `label()` (translated at render), `value(rec
 detail with a `properties` list). `panel` gives the value what the detail loaded besides the record (a looked-up
 name), so values that use local variables of `renderRecord()` today move to the panel.
 
-A detail lays fields out in a field card:
+A detail lays fields out in a field card, with the widths it has today: `columns` gives the ordinary width
+(2 = `s6`), a field names its own `span` only when it differs (`{key: 'notes', span: 12}`):
 
 ```js
-{module: PropertyList, reference: 'companyCard', title: t('Company'),
- fields: [['IBAN', 'vatNo', 'registrationNumber', 'buyerReference'], ['BIC', 'vatReverseCharge', 'debtorNumber']]}
+{module: PropertyList, reference: 'companyCard', title: t('Company'), columns: 2,
+ fields: ['IBAN', 'BIC', 'vatNo', 'vatReverseCharge', 'registrationNumber', 'debtorNumber', 'buyerReference']}
 ```
 
-`fields` (the default columns; a flat list is one column) makes the PropertyList a **field card**: the panel fills it
-from the resolved columns after `renderRecord()` and hides it when no field has a value; the detail no longer calls
-`setCells()` for it. A card without `fields` works as in v1 (hand-built, fixed content, v1 keyed cells hideable).
-
-**Custom fields** need no declaration. Every custom field of a set the viewer may read is a catalogue field
-(`customFields.<databaseName>`, label = field name, value = the type's `detailHtml()`). A field set card becomes a
-field card whose default columns are its fields split by the set's `columns` setting (as `columnsHtml()` does now).
-So custom fields can be removed, reordered and moved on every detail with a custom fields card, declared or not (28
-of 114 details). A custom field placed in another card leaves its set card; the set's filter (`matchesFilter`) still
-decides whether it shows.
-
-**Custom field values where they are placed**: today `DetailFieldsets` fetches `customFields` and the set filters'
-properties, and the panel releases hidden cards. In v2 the panel fetches them itself (one `Entity/get` of `id`,
-`customFields` and `getFilterProperties()`, or `getCustomFieldValues(record)` for legacy entities) whenever a visible
-card holds a custom field, whether the set block is visible or hidden, and hands the values to `DetailFieldsets`, so
-there is one request. On reload the panel reconciles placed custom fields against the **current** readable sets and
-clears the HTML of any field whose set disappeared (fixing `DetailFieldsets.reload()`, which today returns early
-without clearing when no readable set is left and falls back to the old set object when one is dropped).
-
-**Notes custom fields** (types with `noValue`, no `databaseName`) are not catalogue fields: they stay fixed inside
-their set card, rendered as today, and don't count as values.
+`fields` makes the PropertyList a **field card**: the panel fills it from the resolved fields after `renderRecord()`
+and hides it when no field has a value; the detail no longer calls `setCells()` for it. A card without `fields` works
+as in v1 (hand-built, fixed content, v1 keyed cells hideable).
 
 **Render contract**: the panel renders field cards in `renderFields(record)` after `renderRecord()`; a `value()` may
-return a promise (lookups, custom field `detailHtml()`). Each card is filled when all its values resolved; a result
-for a record or draft that is no longer shown is dropped (a generation counter, as `DetailFieldsets` and `load()`
-have). The canvas uses the same function, so the editor and the detail show the same values.
+return a promise (a lookup). Each card is filled when all its values resolved; a result for a record or draft that is
+no longer shown is dropped (a generation counter, as `load()` has). When the record changes, field cards are emptied
+at once (values and their actions), before the new values resolve, in the detail and the canvas, as ContactDetail
+clears its links today. Test the moment before a pending lookup resolves. The canvas uses the same function, so the editor
+and the detail show the same values.
 
-**Actions in values** (links, `mailto:`, a phone number, an address that opens the map): declared fields carry them as
-clickable cells (`cells.mjs` `{id, action}`); the panel listens once on the scroller (delegated, click and Enter), not
-per card, so a field keeps its action in any card. The pilot moves ContactDetail's `contactCard` listeners there and
-tests Enter on an address in another card.
+**Actions in values** (links, `mailto:`, a phone number, an address that opens the map): declared fields carry them
+as clickable cells (`cells.mjs` `{id, action}`); the panel listens once on the scroller (delegated, click and Enter),
+not per card, so a field keeps its action in any card, own cards too. The pilot moves ContactDetail's `contactCard`
+listeners there and tests Enter on an address in another card.
 
-**A detail without declarations** keeps v1: cards order and hide, v1 keyed cells hide; custom fields as above. Its
-catalogue holds removed v1 keyed cells and custom fields.
+**Custom fields** are not in the catalogue (owner, section 2). `DetailFieldsets` stays as it is; the layout handles
+the `customFields` block as one card (order, and hide as v1 does for every card).
 
-**Not derived from entity properties**: the client knows no entity schema, raw property names have no translated
-label, and records carry internal properties (`aclId`, `vcardBlobId`, `filesFolderId`). Only declared fields are
-offered (open question 2).
+**A detail without declarations** keeps v1: cards order and hide, v1 keyed cells hide. Its catalogue holds removed v1
+keyed cells only, and it can't get own cards (nothing to put in them): `New card` is offered only when the entity has
+declared fields.
+
+**Not derived from entity properties** (owner kept the recommendation): the client knows no entity schema, raw
+property names have no translated label, and records carry internal properties (`aclId`, `vcardBlobId`,
+`filesFolderId`). Only declared fields are offered.
 
 **Later, dialogs and grid columns** (out of scope): `detailFields` is per entity, not per view, so the same
-declarations (key, label, type, value) can generate grid columns (renderer = `value`, as `customFieldsEntity` does
-for custom fields) and name the fields a dialog may hide (key = the form field `name` where they match).
+declarations (key, label, type, value) can generate grid columns (renderer = `value`) and name the fields a dialog may
+hide (key = the form field `name` where they match).
 
 ## 7. Migration plan
 
-1. **Core (card A)**: engine, format v2, server validation, `detailFields`, field cards, custom field set cards as
-   field cards, ContactDetail as pilot (its cards become field cards, its v1 keys kept). The v1 editor keeps working
-   on it: field cards register their fields (`registerLayoutField()`), so v1 show/hide still works until card B.
-2. **Editor (card B)**: the canvas, catalogue, drag and drop, keyboard, columns, popout, phone rule.
+1. **Core (card A)**: engine, format v2 (fields, spans, columns, own-card entries), server validation,
+   `detailFields`, field cards, ContactDetail as pilot (its cards become field cards, its v1 keys kept). The v1 editor
+   keeps working on it: field cards register their fields (`registerLayoutField()`), so v1 show/hide works until B.
+2. **Editor (card B)**: canvas, catalogue, drag and drop, keyboard, widths and columns, popout, phone rule.
+   **Own cards (card B2)**: new / rename / delete, after B.
 3. **Sweeps (cards C, D1-D2, E1-E3)**, one per repo part, start after A (they don't need B):
    - Per detail, each PropertyList card filled by `cellsHtml()` / `setCells()` / `setLines()` with label/value cells
      becomes a field card; its cells move into the entity's `detailFields` file, one declaration per cell, the
      expression unchanged (`x && [...]` becomes an empty value or `show`). Values that use locals of
      `renderRecord()` read them from the panel.
-   - Default columns keep the look: `s6` pairs read row by row become two columns (cells 1, 3, 5 / 2, 4, 6);
-     `s4` triples three columns; a run of `s12` cells at the end goes into a one-column card without header below;
-     `s12` in the middle splits the card the same way. Small row alignment differences between columns are
-     accepted (screenshots before/after in each card).
-   - Such a continuation card names its source: `layoutParent: 'companyCard'`. It has no key of its own in `order` and
-     `hidden`: it is hidden with its parent and moves with it (directly after it), so a stored v1 layout that hid or
-     moved the source card still applies to the split. Its fields are a separate field card (own `cards` entry
-     `<parent>~2`), so fields can move between the two.
+   - The card's `columns` is `12 /` its most common cell span (`s6` → 2, `s4` → 3, `s12` → 1, `s3` → 4); cells of that
+     span carry no `span`, other cells carry theirs (`s12` notes → `span: 12`); `go-row-start` gives `rowStart`. So the default look does not change (Option A). With Option B the sweep must also group `s6` runs
+     into two-column groups, column first, which changes the order of fields on phones and needs a check per card.
    - Tables, lists, timelines, charts and other block content stay hand-built (fixed content).
-   - Existing helpers convert once: amd windfarms `detailSections.mjs` maps 1:1 onto `detailFields` (field,
-     format → `type`, condition → `show`); sf ProjectDetail's `cell(field, …)` helper and the amd helper files
+   - Existing helpers convert once: amd windfarms `detailSections.mjs` maps 1:1 onto `detailFields` (field, format →
+     `type`, condition → `show`, cls → span); sf ProjectDetail's `cell(field, …)` helper and the amd helper files
      (catalog `productCards.mjs`, esbjobs `projectCells.mjs`) become the declaration files.
    - A detail whose cards hold only tables stays as it is (v1 behaviour); the sweep lists them.
 4. Docs: `docs/neo-core-components.md` (detail rows: field cards, `detailFields`, layout v2), the go:neo skill's
@@ -361,94 +422,98 @@ for custom fields) and name the fields a dialog may hide (key = the form field `
 ## 8. Security
 
 - Who edits: unchanged v1 rule, client `mayEditLayout()` and server `ViewLayout::mayEdit()` (admin, or `mayManage`
-  of the view's module and `allowed_modules`). The layout applies to everyone. Phones get no menu item (UI only;
-  the server rule is the guard).
-- Nothing becomes visible that the user could not see before:
-  - Declared fields show only values of the record the user got from `Entity/get` (ACL checked by the server), and
-    only when `show()` allows.
-  - Custom fields: `Entity/get` returns the values of all fields whatever the set's ACL, and a layout is shared, so
-    a manager could place a field of a restricted set into a card everybody sees. **A custom field is shown (detail,
-    canvas and catalogue) only when its set is among `customFields.getFieldSets(entity)` of the viewer (FieldSet/get,
-    ACL) and the set's filter matches the record.** e2e with a user without read access to a set.
-  - Revoking access while a record stays open: on the FieldSet state change the panel reconciles placed fields
-    against the new readable sets and clears stale HTML (section 6). e2e: revoke a set's read access while the
-    detail is open, the field disappears.
-  - No raw entity properties in the catalogue.
-  - **The API is not the boundary for custom fields today.** `Entity/get` returns every custom field value of a
-    readable entity (`CustomFieldsTrait::getCustomFieldModels()` is cached per entity type, unfiltered;
-    `CustomFieldsModel::toArray()`), so a user without read access to a set can read its values through the API in
-    classic, GOUI and neo alike. v2 does not change that and must not make it worse (rules above). Filtering values
-    by the set's ACL at serialization is a core security change, outside this design: open question 5.
+  of the view's module and `allowed_modules`). The layout and own cards apply to everyone. Phones get no menu item
+  (UI only; the server rule is the guard).
+- Nothing becomes visible that the user could not see before: declared fields show only values of the record the
+  user got from `Entity/get` (ACL checked by the server), and only when `show()` allows. No raw entity properties, no
+  custom fields in the catalogue.
+- Own card titles are admin text shown to everyone: plain text, validated on the server (length, no control
+  characters), escaped on output; never HTML.
 - Server: the v1 caps stay (keys, bytes, layouts, total bytes); v2 adds the limits of section 5 and rejects anything
-  else. A layout holds names only, never values.
+  else. A layout holds names, spans and titles only, never values.
 - Presentation only, as in v1: removed fields still come through the API, exports and AI tools (the editor says so).
-- XSS: labels and text values are escaped by `cellsHtml()`; `{html}` stays the module's responsibility as today;
-  custom field HTML comes from the type's `detailHtml()` as today. The canvas renders through the same functions.
+- XSS: labels and text values are escaped by `cellsHtml()`; `{html}` stays the module's responsibility as today. The
+  canvas renders through the same functions.
+- Out of scope, found during this analysis: `Entity/get` returns the values of all custom fields of a readable entity,
+  whatever the field set's ACL (`CustomFieldsTrait::getCustomFieldModels()` is cached per entity type, unfiltered;
+  `CustomFieldsModel::toArray()`). v2 does not touch custom fields. Backlog card
+  `20261220-201753-core-security-custom-field-values-of-unr` (owner: look at it later).
 
 ## 9. Tests
 
-- PHPUnit `ViewLayoutTest` (extend): `cards` accepted and returned; rejected: 0 or 5 columns, a non-list column, an
-  unknown card property, a field key twice, too many keys, a bad key, too many cards; v1 layouts still accepted; a
-  non-manager still Forbidden (the guard test fails without the guard).
-- Mocha `tests/viewLayout.test.mjs` (extend): `resolveColumns()` with a v1 layout, a stored v2 layout, a new default
-  field after its predecessor, unknown keys dropped, a key in two cards kept in the first, fewer stored columns than
-  default; custom field of an unreadable set never resolved; set filter applied.
-- Mocha `tests/layoutDraft.test.mjs`: add, remove, drop before / after / on column end, keyboard moves across
-  columns and cards, add / remove column (fields move to the previous column).
+- PHPUnit `ViewLayoutTest` (extend): `cards` with columns, fields, spans, `rowStart`, own cards accepted and returned;
+  rejected: 0 or 5 columns, span 0 or 13, an unknown card or field property, a field key twice, too many keys, a bad
+  key, too many cards, 21 own cards, an own card missing from `order`, a title that is empty, too long or has control
+  characters, `title` on a default card; v1 layouts still accepted; a non-manager still Forbidden (the guard test
+  fails without the guard).
+- Mocha `tests/viewLayout.test.mjs` (extend): `resolveFields()` with a v1 layout, a stored v2 layout, a new default
+  field after its predecessor, unknown keys dropped, a destination-only override wins over the source's defaults in
+  both card orders, default spans vs `12 / columns` vs own span; a columns-only layout is not sent as null.
+- Mocha `tests/layoutDraft.test.mjs`: add, remove, drop before / after / on card end, keyboard moves across cards,
+  set and clear a width, add / remove column, new / rename / delete own card (fields to Removed); an edit by a
+  manager without a module keeps that module's placements; a superseded record's late value is dropped.
 - e2e (Playwright, contacts pilot, admin): remove a field and find it under Removed, add it back by button and by
-  drag; drag a field to another card and column; Alt+Arrow and ⋮ Move to; add and remove a column; move a custom
-  field into the Company card; Save, reload, the detail shows it; Reset. As a user without the manage right: no menu
-  item; a placed custom field of a set they can't read does not show. Phone-sized window: no menu item, the saved
-  layout's columns stack in column order and removed fields stay removed.
-- From the Codex review (section 10), each in the layer named: mocha: a columns-only layout is not sent as null;
-  a destination-only override wins over the source's defaults in both card orders; an edit by a manager with
-  partial visibility keeps the placements they can't see; a continuation card follows its parent's hidden / order of
-  a stored v1 layout; a Notes custom field stays in its set; a superseded record's late value is dropped. e2e:
-  revoke a set's read access with the detail open; a custom field moved out of a hidden set block still shows after
-  reload; an address moved to another card opens by Enter; drop the first removed field on the empty catalogue;
-  drag in the popped-out editor; a 550 px window stacks the columns and has no menu item.
+  drag; drag a field to another card; keyboard Alt+Arrow and ⋮ Move to card; set a field to full width; add and
+  remove a column; create "Billing <b>&", drag two fields in, Save, reload: title (literal text in editor and detail), order and
+  fields kept; rename, Save, reload; delete, Save, reload: gone, its fields under Removed; Reset. The custom fields
+  block moves and hides as one card and adds nothing to the catalogue. Drop the first removed field on the empty catalogue; drag in the popped-out editor; an address moved to
+  another card opens by Enter. As a user without the manage right: no menu item, the saved layout applies. Phone
+  (390x844) and a 550 px window: no menu item, fields full width in the chosen order (section 11), removed fields
+  stay removed.
 - Screenshots: editor light and dark (desktop); the resulting detail light and dark (desktop) and at 390x844.
 - Sweeps: per card a mocha test that every key in a detail's `fields` is declared, and before/after screenshots of
   each converted detail (light desktop + 390x844).
 
-## 10. Codex review (2026-12-20, gpt-6.2-astra, read-only)
+## 10. Codex review
 
-14 findings, all accepted; the fixes are in the sections named.
+Round 1 (2026-12-20, gpt-6.2-astra, read-only, whole design): 14 findings, all accepted, none rejected.
 
-1. Custom field values of restricted sets are in the `Entity/get` response: accepted as a fact (verified), outside
-   v2's scope; section 8 and open question 5.
-2. Revoked access leaves stale custom field HTML: section 6 (reconcile), section 8 (e2e).
+1. Custom field values of restricted sets are in the `Entity/get` response: accepted as a fact (verified); out of
+   scope after the owner's answer, backlog card (section 8).
+2. Revoked access leaves stale custom field HTML: moot, custom fields are no longer placed (owner).
 3. `saveLayout()` would delete a columns-only layout: section 5 (empty layout).
 4. A manager with partial visibility would wipe others' placements: section 5 (editing changes the stored layout).
-5. Split cards lose a v1 card's hidden/order: section 7 (`layoutParent`).
-6. A default card reclaims a field moved to a later card: section 5 (step 0 and 2).
+5. Split cards lose a v1 card's hidden/order: moot, no split cards (full width is a span, owner).
+6. A default card reclaims a field moved to a later card: section 5 (steps 0 and 2).
 7. Removed v1 keyed cells can't be placed elsewhere: section 4.2 (Restore only).
-8. A custom field moved out of a hidden set block loses its data: section 6 (the panel fetches).
-9. Notes custom fields have no key: section 6 (stay fixed in their set).
+8. A custom field moved out of a hidden set block loses its data: moot (owner).
+9. Notes custom fields have no key: moot (owner).
 10. Contact actions break when moved: section 6 (delegated actions).
 11. No async render contract: section 6 (render contract).
 12. Empty catalogue can't take a drop: section 4.3.
 13. Popout needs drag and drop re-enabled in the new window: section 4.1 (with a fallback).
 14. 480 px container vs 576 px phone breakpoint, and `isPhone()` is async: section 4.6.
 
-Rejected: none.
+Round 2 (2026-12-20, gpt-6.2-astra, read-only, changed sections after the owner's answers): 11 findings, all
+accepted, none rejected.
 
-## 11. Open questions for the owner
+1. Own cards had no component lifecycle: section 4.7 (lifecycle).
+2. Own card keys, order and delete underspecified: sections 4.7 and 5 (reserved `own-<n>`, exactly once in `order`,
+   not hidden, delete moves all stored keys, `MAX_KEYS` check).
+3. Columns from the most common span gave 6 columns for `s6`: sections 5 (step 4) and 7 (`columns` = 12 / span, only
+   exceptions carry a span).
+4. `orderKeys()` drops keys missing from the defaults: section 5 (step 3).
+5. Stale values while a lookup is pending: section 6 (render contract).
+6. Option A stacking at the phone breakpoint is new for most cards; B changes only multi-row groups: sections 4.6 and 11.
+7. Option B had no validation contract: section 5.
+8. One drag axis per root; popout must not register `onDrop` twice: section 4.3.
+9. v1 keyed cells lost their card: section 4.2.
+10. The pilot example made `buyerReference` full width: section 6.
+11. The own card test deleted before saving; titles with markup: section 9.
 
-1. **Card order of custom field sets and other modules' cards.** v1 moves the whole custom fields block and the block
-   of other modules' cards as one; inside them cards can only be hidden. Should each field set card (and each other
-   module's card) be its own movable card? Recommendation: not in v2. Fields can already leave their set; making the
-   blocks flat touches `DetailFieldsets` and `ModuleCards` loading. A follow-up card if it is missed.
-2. **Raw entity properties in the catalogue** (fields no module declared). Recommendation: no. Without a declaration
-   there is no translated label and no formatting, and internal ids would be offered.
-3. **Full-width fields.** A field is as wide as its column. The sweeps put trailing `s12` cells (notes, descriptions)
-   into a one-column card without header below their card, so the default look stays. Alternative: a full-width
-   area at the bottom of every field card (one more list in the format). Recommendation: the headerless card;
-   it keeps the format "columns only" and the phone rule simple.
-4. **New empty cards.** Should the editor let an admin create a new titled card (e.g. "Billing") to group fields?
-   Recommendation: not now; v2 moves fields between the module's cards. Easy to add later (a card key of the
-   layout's own with a title).
-5. **Custom field values of restricted field sets reach the API.** Upstream GroupOffice returns them to anyone who may
-   read the entity (section 8). Recommendation: a separate security card (core, topic branch, PR to Intermesh), first
-   asking Intermesh whether field set permissions are meant to protect values or only to declutter the UI; v2 does
-   not wait for it.
+## 11. Open question for the owner
+
+**On the phone, in which order do the fields of a multi-column card stack?** Your two answers pull apart: "Na
+telefonu by se drželo pořadí sloupců" (keep the column order) and "full width field taky přes p12 poloviční přes p6"
+(widths per field as today). Section 4.6 shows both:
+
+- **A. Width per field (s12 / s6 / s4 ...), phone stacks in row order** (E-mail, Phone, Notes; IBAN, BIC, VAT no.,
+  Customer no.). Same as the details today on desktop and phone; sweeps keep every detail's look unchanged; any width
+  per field.
+- **B. Column groups with full-width fields between them, phone stacks column by column** (IBAN, VAT no., BIC,
+  Customer no.). Keeps "column order" on the phone, but widths are per group, not per field (no 1/3 next to 2/3), the
+  rows of the columns don't line up, and the sweeps change the phone order of every converted card with more than one
+  row of side-by-side fields.
+
+**Recommendation: A.** It is the width model you named (p12 / p6), it is what every detail does on the phone today, and
+in our cards the fields side by side are pairs that belong together (IBAN | BIC), so row order reads right.
