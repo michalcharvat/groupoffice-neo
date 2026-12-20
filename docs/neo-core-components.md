@@ -3876,6 +3876,11 @@ and drop, widths, own cards UI) is card B, the module sweeps C-E.
   (12 / its most common span; other spans as `span`, `go-row-start` as `rowStart`). Tables, lists and other block
   content stay hand-built. Pilot: address book `view/contactFields.mjs` + `ContactDetail` (v1 keys kept, the e-mail,
   phone and address actions as field actions; screenshots before / after pixel-identical, light, dark and 390x844).
+- **Sweep notes** (core repo, card 20261220-202624): only grid cells convert; `setLines()` cards write a `<dl>`, so a
+  field card would change their look (tasks, zpushadmin stay v1), and block HTML stays hand-built (calendar event,
+  notes, comments). A record that is no entity (a virtual folder) gets no fields from `renderFields()`: the detail can
+  override it and fill its card with `fieldCardHtml(cardKey, record, catalogue, defaults)` (files `FileDetail`).
+  Entities that share a detail may share one declaration file (files: File and Folder).
 
 ## Layout gap classes and min-height default (2026-12-19)
 

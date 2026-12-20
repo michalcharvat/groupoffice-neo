@@ -1,7 +1,6 @@
 import {LEVEL_WRITE} from '../../../../../../../views/neo/src/Acl.mjs';
 import Button      from '../../../../../../../views/neo/src/button/Button.mjs';
 import Card        from '../../../../../../../views/neo/src/detail/Card.mjs';
-import {cellsHtml, nameHeaderHtml} from '../../../../../../../views/neo/src/detail/cells.mjs';
 import Panel       from '../../../../../../../views/neo/src/detail/Panel.mjs';
 import PropertyList from '../../../../../../../views/neo/src/detail/PropertyList.mjs';
 import client      from '../../../../../../../views/neo/src/jmap/Client.mjs';
@@ -14,12 +13,15 @@ import DomainGridCard from './DomainGridCard.mjs';
 import MailboxDialog  from './MailboxDialog.mjs';
 import MailboxExportDialog from './MailboxExportDialog.mjs';
 import MailboxTable   from './MailboxTable.mjs';
-import {domainStatusHtml, loadPrincipalNames, principalName, quotaRenderer, t, usageRenderer} from './util.mjs';
+import {t} from './util.mjs';
 
 /**
  * @summary Right pane: the selected domain on GO.detail.Panel (GOUI DomainDetail): owner and quota, the DNS
  * records with a DNS check, the mailboxes and the aliases. Toolbar: edit, ⋮ (export mailboxes, print, delete).
  * No links (GOUI has none); cards other modules register for MailDomain show below the aliases.
+ *
+ * The header is a field card: the panel fills it with the fields of view/domainFields.mjs (ModuleRegistry
+ * `detailFields` MailDomain), placed by the layout.
  *
  * Events: change {} (the domain was changed here), deleted {record} (GO.detail.Panel, the domain was deleted)
  * @class GO.community.maildomains.view.DomainDetail
@@ -43,8 +45,11 @@ class DomainDetail extends Panel {
 
         return [{
             module   : PropertyList,
-            reference: 'header',
-            header   : false
+            reference  : 'header',
+            header     : false,
+            layoutTitle: t('Domain'),
+            columns    : 3,
+            fields     : ['domain', 'userId', 'totalQuota', 'sumUsedQuota']
         }, {
             module   : Card,
             reference: 'dnsCard',
@@ -136,29 +141,7 @@ class DomainDetail extends Panel {
         me.getReference('dns').setDomain(domain, writable);
         me.getReference('mailboxes').setDomain(domain?.id || null);
         me.getReference('aliases').setDomain(domain?.id || null);
-        ['dnsCard', 'mailboxes', 'aliases'].forEach(ref => me.getReference(ref).hidden = !domain);
-
-        me.renderHeader();
-
-        // the owner's name may not be known yet
-        domain && loadPrincipalNames([domain.userId]).then(loaded => loaded && !me.isDestroyed && me.record === domain && me.renderHeader())
-    }
-
-    /**
-     * @summary GOUI: status, domain, description; owner and quotas
-     */
-    renderHeader() {
-        const domain = this.record;
-
-        this.getReference('header').setHtml(domain ? nameHeaderHtml({
-            avatar  : domainStatusHtml(domain),
-            title   : domain.domain,
-            subtitle: domain.description || null
-        }) + cellsHtml([
-            ['s4 pad', t('User'), principalName(domain.userId) || t('Not found')],
-            ['s4 pad', t('Quota'), quotaRenderer({value: domain.totalQuota})],
-            ['s4 pad', t('Used quota'), usageRenderer({value: domain.sumUsedQuota})]
-        ]) : '')
+        ['dnsCard', 'mailboxes', 'aliases'].forEach(ref => me.getReference(ref).hidden = !domain)
     }
 
     /**

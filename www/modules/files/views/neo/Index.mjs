@@ -22,6 +22,8 @@ ModuleRegistry.register({
     quickAdd  : {text: t('Folder'), icon: 'create_new_folder'},
     // header search results ("#files/file/5", "#files/folder/3")
     routes    : {File: id => 'file/' + id, Folder: id => 'folder/' + id},
+    // the fields of the file and folder detail (GO.detail.Panel field card, layout v2)
+    detailFields: {File: () => import('./view/fileFields.mjs'), Folder: () => import('./view/fileFields.mjs')},
     // ExtJS FileBrowser.js GO.checker.registerRequest(): mails the folder change notifications of the user
     // (the NotifyFolderChanges cron is not scheduled on install)
     poll      : () => client.legacy('files/notification/unsent'),
