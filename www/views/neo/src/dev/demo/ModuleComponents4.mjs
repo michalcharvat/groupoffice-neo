@@ -8,7 +8,7 @@ import TextField     from '../../../node_modules/neo.mjs/src/form/field/Text.mjs
 import Page, {h3, output} from './Page.mjs';
 import {avatarHtml, escapeHtml, statHtml, statsHtml} from '../../Format.mjs';
 import {toYmd, userNow} from '../../DateUtil.mjs';
-import {commentHtml, itemListHtml, itemListListeners, tableHtml} from '../../detail/cells.mjs';
+import {commentHtml, detailsHtml, itemListHtml, itemListListeners, tableHtml} from '../../detail/cells.mjs';
 
 const MODEL = {keyProperty: 'id', fields: [
     {name: 'id', type: 'Integer'}, {name: 'name', type: 'String'}, {name: 'state', type: 'String'}, {name: 'color', type: 'String'}
@@ -21,7 +21,7 @@ const card = (html, cls = []) => ({ntype: 'component', cls: ['go-card', 'go-pad'
  * @summary Dev demo of the core pieces of module CSS round 2 (docs/neo-module-css-audit.md, sf N2-N8, amd N1-N10):
  * stat tiles with unit and note, the stat row, the item list, line breaks, ellipsis, inline icons, card row spans,
  * DatePicker marked days, the icon button trigger, go-hide-phone, row tones and rowColor, Scheduler band tones and
- * colours, go-avatar-xsmall, go-details, go-spinner, go-pad, comment bubbles and CheckList iconBefore.
+ * colours, go-avatar-xsmall, go-details, detailsHtml(), go-spinner, go-pad, comment bubbles and CheckList iconBefore.
  * @class GO.dev.demo.ModuleComponents4
  * @extends GO.dev.demo.Page
  */
@@ -73,6 +73,12 @@ class ModuleComponents4 extends Page {
                 + '<p><i class="go-icon go-icon-inline go-muted">lock</i>Locked by AI · <i class="go-icon go-icon-inline go-warning">warning</i>IBAN unreadable</p>'
                 + '<p role="status"><span class="go-spinner"></span> Waiting for the TAN…</p>'
                 + '<details class="go-details"><summary>Step 2: recognised fields</summary><p>Supplier, amount and due date.</p></details>'),
+
+            h3('detailsHtml(): a folding section with a colour stripe (hue, hex), folded, open and empty'),
+            card(detailsHtml('Birthdays', itemListHtml([{title: 'Jana Nováková', trailing: '24 Dec'}]), {color: 'purple', open: true})
+                + detailsHtml('E-mails', itemListHtml([{title: 'Invoice 2026-114'}]), {color: 'blue'})
+                + detailsHtml('Empty', '', {color: '1E88E5', open: true})
+                + detailsHtml('No colour', '<p>Looks like a plain go-details.</p>'), ['go-demo-details']),
 
             h3('Card row spans: go-card-full / -half / -third, stacked below 720px'),
             {

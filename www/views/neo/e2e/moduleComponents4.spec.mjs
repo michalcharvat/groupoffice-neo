@@ -44,9 +44,53 @@ test('module components (round 2) work on their demo page', async ({neuralLink, 
 	expect(await css(demo.locator('.go-demo-ellipsis'), 'text-overflow')).toBe('ellipsis');
 	expect(await demo.locator('.go-demo-ellipsis').evaluate(e => e.scrollWidth > e.clientWidth)).toBe(true);
 	expect(await css(demo.locator('.go-spinner'), 'border-radius')).toBe('50%');
-	const summaryBefore = await css(demo.locator('.go-details > summary'), 'transform', '::before');
-	await demo.locator('.go-details > summary').click();
-	await until(async () => await css(demo.locator('.go-details > summary'), 'transform', '::before') !== summaryBefore, 'the expand glyph turns');
+	const plain = demo.locator('.go-details').first();
+	const summaryBefore = await css(plain.locator('> summary'), 'transform', '::before');
+	await plain.locator('> summary').click();
+	await until(async () => await css(plain.locator('> summary'), 'transform', '::before') !== summaryBefore, 'the expand glyph turns');
+
+	// detailsHtml(): the stripe spans the whole section folded, open and empty, in both themes; none without a colour
+	const sections = demo.locator('.go-demo-details > .go-details'),
+		  dp       = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize) / 10),
+		  hue      = name => demo.evaluate((e, n) => {
+			  const probe = e.appendChild(document.createElement('i'));
+			  probe.style.color = `var(--hue-${n})`;
+			  const color = getComputedStyle(probe).color;
+			  probe.remove();
+			  return color
+		  }, name),
+		  stripe   = async (nth, color) => {
+			  const section = sections.nth(nth);
+			  expect(await css(section, 'border-left-style')).toBe('solid');
+			  // dp(3) stripe, dp(8) inset, dp(4) / dp(8) margins; dp(1) = .1rem, a border snaps to whole pixels
+			  expect(Math.abs(parseFloat(await css(section, 'border-left-width')) - 3 * dp)).toBeLessThanOrEqual(1);
+			  expect(parseFloat(await css(section, 'padding-left'))).toBeCloseTo(8 * dp, 1);
+			  expect(parseFloat(await css(section, 'margin-top'))).toBeCloseTo(4 * dp, 1);
+			  expect(parseFloat(await css(section, 'margin-bottom'))).toBeCloseTo(8 * dp, 1);
+			  expect(await css(section, 'border-left-color')).toBe(color);
+			  expect((await section.boundingBox()).height).toBeGreaterThanOrEqual((await section.locator('> summary').boundingBox()).height)
+		  };
+
+	await expect(sections).toHaveCount(4);
+	const purples = [];
+
+	for (const dark of [false, true]) {
+		await page.evaluate(on => document.body.classList.toggle('dark', on), dark);
+		purples.push(await hue('purple'));
+		await stripe(0, await hue('purple'));        // open
+		await stripe(1, await hue('blue'));          // folded
+		await stripe(2, 'rgb(30, 136, 229)');        // empty, hex
+		expect(await css(sections.nth(3), 'border-left-width')).toBe('0px');
+		expect(await css(sections.nth(3), 'padding-left')).toBe('0px');
+		expect(await css(sections.nth(3), 'margin-top')).toBe('0px')
+	}
+	expect(purples[0]).not.toBe(purples[1]);
+	await page.evaluate(() => document.body.classList.remove('dark'));
+
+	const foldedHeight = (await sections.nth(1).boundingBox()).height;
+	await sections.nth(1).locator('> summary').click();
+	await until(async () => (await sections.nth(1).boundingBox()).height > foldedHeight, 'the folded section opens');
+	await stripe(1, await hue('blue'));
 
 	// card row spans: halves side by side and equal, thirds three in a row, the full card alone
 	const spans = demo.locator('.go-demo-spans > *'),

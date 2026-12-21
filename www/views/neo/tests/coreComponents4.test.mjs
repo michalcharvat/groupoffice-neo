@@ -8,7 +8,7 @@ import '../node_modules/neo.mjs/src/core/_export.mjs';
 setup({appConfig: {name: 'test'}});
 
 const {statHtml, statsHtml}                   = await import('../src/Format.mjs'),
-      {itemListHtml, itemListListeners, commentHtml, clickableCellListeners} = await import('../src/detail/cells.mjs'),
+      {detailsHtml, itemListHtml, itemListListeners, commentHtml, clickableCellListeners} = await import('../src/detail/cells.mjs'),
       {default: CheckList}                    = await import('../src/list/CheckList.mjs'),
       {default: DatePicker}                   = await import('../src/component/DatePicker.mjs'),
       {default: Grid}                         = await import('../src/grid/GridPanel.mjs'),
@@ -73,6 +73,21 @@ describe('core pieces of module CSS round 2', () => {
         assert.equal(style('red;background:url(x)'), null);
         assert.equal(style('notahue'), null);
         assert.ok(itemListHtml([{title: 'x', color: 'blue'}]).includes('go-item-list-colored'))
+    });
+
+    it('detailsHtml: a stripe for a hue or hex colour only; summary escaped, cls, data and open', () => {
+        const head = color => detailsHtml('x', '', {color}).split('>')[0];
+
+        assert.equal(head('purple'), '<details class="go-details go-details-colored" style="--go-item-color:var(--hue-purple)"');
+        assert.equal(head('#E53935'), '<details class="go-details go-details-colored" style="--go-item-color:#E53935"');
+
+        for (const color of [undefined, null, '', 'notahue', 'constructor', 'red;background:url(x)', '"><script>', {}]) {
+            assert.equal(head(color), '<details class="go-details"', `no stripe for ${color}`)
+        }
+
+        assert.equal(detailsHtml('<b>', '<p>y</p>', {open: true, cls: 'my-cls', data: {section: 'a"b'}}),
+            '<details class="go-details my-cls" data-section="a&quot;b" open><summary>&lt;b&gt;</summary><p>y</p></details>');
+        assert.equal(detailsHtml({html: '<strong>T</strong>'}, null), '<details class="go-details"><summary><strong>T</strong></summary></details>')
     });
 
     it('itemListHtml clickable rows and actions: role button without an action, data attributes; listeners report both', () => {

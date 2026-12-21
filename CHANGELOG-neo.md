@@ -1,3 +1,4 @@
+- Core: in the new web client a folding section can have a coloured stripe along its left edge, which stays visible when the section is folded or empty
 - Core: in the new web client the cards of the start page and of dashboards have a thin border around them, in the light, dark and compact theme
 - Core: in the new web client the small month calendar (e.g. in the calendar's sidebar) can be used with the keyboard: Tab reaches a day, the arrow keys move by a day or a week and change the month, Enter or Space picks the day; a day can carry a tooltip that screen readers also read
 - Core: System settings opens at once: only the card you see loads, every other card loads when you first open it, and Save saves only the cards you opened
