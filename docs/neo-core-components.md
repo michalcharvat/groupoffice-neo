@@ -3852,8 +3852,7 @@ with Odoo semantics (shown if any configuring group shows it). Presentation only
 
 ## Layout v2: field cards, `detailFields`, own cards (2026-12-20)
 
-Design `docs/plans/2026-12-20-neo-detail-layout-v2-design.md` (sections 5, 6). Engine card A; the editor (canvas, drag
-and drop, widths, own cards UI) is card B, the module sweeps C-E.
+Engine card A; the editor (canvas, drag and drop, widths, own cards UI) is card B, the module sweeps C-E.
 
 - **Declare fields once per entity**: ModuleRegistry `detailFields: {Contact: () => import('./view/contactFields.mjs')}`,
   default export an array of `{key, label(), value(record, panel), type, show(record, panel), cell, action}`; several
@@ -3890,9 +3889,15 @@ and drop, widths, own cards UI) is card B, the module sweeps C-E.
 - **Own cards** `own-<1-999>` (with `title`, plain text): the panel creates a PropertyList field card per own card of
   the layout (`syncOwnCards()`, on construction and every preview) and destroys those the layout drops; a module card
   `reference` matching the pattern is not taken over (warning).
+  A card may store `columns` alone: it keeps its default fields.
 - **Server** (`ViewLayout::validate()`): at most 100 cards, 20 own cards (each in `order` once, never in `hidden`,
-  every `own-` key in `order` has a card), `title` only on own cards (1-100 characters, no control characters), a field
+  every `own-<1-999>` key in `order` has a card), `title` only and always on own cards (trimmed, then 1-100 characters,
+  no control characters), card and field keys match `[A-Za-z0-9_.:-]{1,190}`, `columns` and `span` are integers, a field
   key once in all cards, at most `MAX_KEYS` field keys in all; anything else is rejected.
+- **Security**: a layout holds keys, spans and titles, never record values: every user gets it. A field shows only what
+  the user got from the API (ACL checked there), so a declaration must not fetch around it. Labels, plain values and own
+  card titles are escaped on output, in the detail and the editor; only `{html}` is the module's own responsibility. A
+  removed field is presentation only: the API, exports and AI tools still return it.
 - **v1 compatibility**: a layout without `cards` gives every field card its default fields minus `hiddenFields`; the
   v1 LayoutWindow keeps working (field cards register their fields, `registerLayoutField(key, label, cardKey)`). A detail
   without declarations behaves as v1. Custom fields are no declared fields: `DetailFieldsets` stays one card.
@@ -3920,7 +3925,7 @@ and drop, widths, own cards UI) is card B, the module sweeps C-E.
 
 ## Layout editor v2: canvas, catalogue, drag and drop (2026-12-20)
 
-Card B of the v2 design (sections 4.1-4.6). `GO.detail.LayoutWindow` (popout, maximize, close; desktop only):
+Card B of layout v2. `GO.detail.LayoutWindow` (popout, maximize, close; desktop only):
 
 - **Canvas**: field cards show their fields as tiles in a CSS 12-column grid (`go-layout-span-<n>`): label, the shown
   record's value (`Panel.fieldValue()`, the same declaration; inert, in the detail's CSS scope), width, ⋮, remove.
@@ -3945,9 +3950,10 @@ Card B of the v2 design (sections 4.1-4.6). `GO.detail.LayoutWindow` (popout, ma
   prevented; it acts on the tile or card focused last. Arrows go between tiles, Delete removes, Enter adds from the
   catalogue. An `aria-live` status says where a field went.
 - **Phone**: `GO.detail.Panel` follows `watchPhone()` into `phoneLayout`; `createLayoutMenuItems()` offers nothing on
-  a phone and the ⋮ menu is rebuilt when it changes. An open editor stays open.
+  a phone and the ⋮ menu is rebuilt when it changes. An open editor stays open. The saved layout applies on a phone
+  too: stacked cells follow the card's field order.
 - Not in this card: "start a new row" (kept when stored).
-- **Own cards UI** (card C of the design, section 4.7): `New card` under the canvas, only when the entity declares
+- **Own cards UI** (card C): `New card` under the canvas, only when the entity declares
   fields and fewer than 20 own cards exist, asks a title (`GO.view.TextPrompt`, checked by `titleError()` as the
   server does) and adds `own-<lowest free n>` with 2 columns at the end of `order`. An own card's header has Rename and
   Delete instead of show/hide; default cards can't be renamed or deleted. Delete asks when the card stores fields, then
