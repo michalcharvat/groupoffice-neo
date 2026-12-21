@@ -45,7 +45,7 @@ Neo.setupClass(ActionTableGrid);
  *             {text: t('Group'), field: 'name', flex: true},
  *             {text: t('Read'),  field: 'mayRead', type: 'check'},      // fires `check`
  *             {text: '', render: record => '…'},                        // text, never HTML
- *             {text: t('Label'), vdom: record => [{tag: 'span', text: '…'}]} // cell children
+ *             {text: t('Label'), vdom: record => [{tag: 'span', text: '…'}]} // cell children, or one node
  *         ],
  *         actions: [{action: 'delete', icon: 'delete', tooltip: t('Delete')}],  // fire `action`
  *         records: [{id: 1, name: 'Admins', mayRead: true}]
@@ -415,7 +415,8 @@ class ActionTable extends Container {
     }
 
     /**
-     * @summary A cell's content: vdom(record) children, or the text of render(record) or the field (never HTML).
+     * @summary A cell's content: vdom(record) children (one node or an array), or the text of render(record) or the
+     * field (never HTML).
      * @param {Object} column ActionTable column
      * @param {Object|null} record the caller's record
      * @returns {Object|Object[]|String}
@@ -426,7 +427,10 @@ class ActionTable extends Container {
         }
 
         if (column.vdom) {
-            return column.vdom(record)
+            const vdom = column.vdom(record);
+
+            // neo merges a single node with a text into the cell and drops its tag: an <i> icon would show its name
+            return Neo.typeOf(vdom) === 'Object' ? [vdom] : vdom
         }
 
         const value = column.render ? column.render(record) : record[column.field];

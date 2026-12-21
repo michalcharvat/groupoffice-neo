@@ -2328,6 +2328,10 @@ input). `MediaStream` and `<video>.srcObject` exist only in a browser window and
   the column fields; `records =` replaces them and renders again even when equal. A change of `columns` or
   `actions` replaces the grid (its store fields change). Built in `construct()`: a grid added in
   `onConstructed()` misses its parent while an outer container still creates its items.
+- ActionTable icon cell: `vdom: record => record.isDefault ? {tag: 'i', cls: ['go-icon'], text: 'check'} : ''`; an array
+  of nodes works too. neo's grid row merges a single node that has a `text` or `html` into the cell `div` (its tag is lost,
+  the cell's font wins, the icon shows as its name), so `ActionTable.cellContent()` hands it on as an array. A
+  GridPanel `renderer` has no such help: return an array there. Demo `#dev/modulecomponents`.
 - ActionTable sorting: a column with `sortable: true` (by its `field`) or `sortable: '<JMAP sort property>'`
   has a sortable header; `ActionTableGrid.onSortColumn()` does not sort the store but sets the table's `sort`
   (ascending, the same column again reverses, the arrow by `GridPanel.syncSortCss(sorters)`) and fires
