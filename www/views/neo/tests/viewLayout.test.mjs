@@ -697,4 +697,39 @@ describe('GO.detail.Panel field cards', () => {
         assert.match(panel.getReference('first').getReference('html').html, /9876543/);
         panel.destroy()
     });
+    it('fieldCardHtml() / fieldCardLines() render declared fields with the default layout without a panel', async () => {
+        const {fieldCardHtml, fieldCardLines} = await import('../src/detail/fieldCards.mjs'),
+              ctx    = {currency: 'EUR'},
+              fields = [...FIELDS, {key: 'price', label: 'Price', value: (r, panel) => `${r.price} ${panel.currency}`, show: (r, panel) => panel === ctx}],
+              record = {id: 1, name: 'Acme', iban: 'NL01', paid: true, price: 5, mails: ['a@example.com']};
+
+        assert.equal(await fieldCardHtml(fields, {fields: ['header', {key: 'iban', span: 12}, 'paid', 'note', 'price']}, record, ctx),
+            '<h3 class="hdr">Acme</h3><p class="s12 pad"><label>IBAN</label><span>NL01</span></p>'
+            + '<p class="s6 pad"><label>Paid</label><span>Yes</span></p><p class="s6 pad"><label>Price</label><span>5 EUR</span></p>',
+            'the context is the fields\' panel argument, an empty value leaves its cell out');
+        const seen = [];
+        assert.equal(await fieldCardHtml([...fields, {key: 'probe', value: (r, panel) => (seen.push(panel), null)}], {columns: 1, fields: ['iban', 'price', 'probe']}, record),
+            '<p class="s12 pad"><label>IBAN</label><span>NL01</span></p>', 'columns: 1 gives full-width cells');
+        assert.deepEqual(seen, [{}], 'without a context the fields get {}');
+        assert.deepEqual(await fieldCardLines(fields, {fields: ['iban', 'mails', 'note']}, record, ctx), [['IBAN', 'NL01'], ['E-mail', {email: 'a@example.com'}]]);
+    });
+
+    it('the panel\'s field cards still go through its own fieldValue() and registerLayoutField() (overrides)', async () => {
+        const panel      = Neo.create(FieldDetail, {appName: 'test'}),
+              registered = [];
+
+        panel.fieldValue = (field, record) => field.key === 'note' ? Promise.reject(new Error('bad')) : `${field.key}!`;
+        panel.registerLayoutField = key => registered.push(key);
+        const error = console.error;
+        console.error = () => {};
+        try {
+            assert.equal(await panel.fieldCardHtml('x', {}, new Map(FIELDS.map(f => [f.key, f])), {x: {columns: 1, fields: ['iban', 'note', 'paid']}}),
+                '<p class="s12 pad"><label>IBAN</label><span>iban!</span></p><p class="s12 pad"><label>Paid</label><span>paid!</span></p>',
+                'a failing value leaves out its own cell only');
+        } finally {
+            console.error = error;
+            panel.destroy()
+        }
+        assert.deepEqual(registered, ['iban', 'note', 'paid'])
+    });
 });

@@ -3895,6 +3895,11 @@ and drop, widths, own cards UI) is card B, the module sweeps C-E.
   them), and block HTML stays hand-built (calendar event, notes, comments). A record that is no entity (a virtual folder) gets no fields from `renderFields()`: the detail can
   override it and fill its card with `fieldCardHtml(cardKey, record, catalogue, defaults)` (files `FileDetail`).
   Entities that share a detail may share one declaration file (files: File and Folder).
+- **Outside a detail panel** (card 20261221-000622): `src/detail/fieldCards.mjs` renders declared fields with the
+  default layout and no panel: `fieldCardHtml(fields, {columns, fields}, record, context)` / `fieldCardLines(...)`;
+  `context` is the `panel` argument of the fields' `show()` / `value()`. Use it for an entity's card inside another
+  entity's detail (amd catalog product in a requisition item) and in tests, never `Panel.prototype` on a stub. The
+  panel's `fieldValue()`, `fieldCardValues()`, `fieldCardHtml()` and `fieldCardLines()` delegate to the same module.
 
 ## Layout editor v2: canvas, catalogue, drag and drop (2026-12-20)
 
