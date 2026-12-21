@@ -890,10 +890,13 @@ class Main extends ModulePanel {
             icon    : 'cloud_download',
             handler : () => me.exportVCard(records)
         }, {
+            // the detail's open ⋮ follows the rights of a newer object of its contact (GO.detail.Panel syncMoreMenu()),
+            // so the handler takes that one too
+            id      : 'delete',
             text    : records.length > 1 ? t('Delete %d items').replace('%d', records.length) : t('Delete'),
             icon    : 'delete',
             disabled: records.some(r => r.permissionLevel < LEVEL_DELETE),
-            handler : () => me.deleteContacts(records)
+            handler : () => me.deleteContacts(records.map(r => String(detail.record?.id) === String(r.id) ? detail.record : r))
         });
 
         return items

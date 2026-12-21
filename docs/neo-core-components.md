@@ -2024,8 +2024,11 @@ class NoteDetail extends Panel {
 - ⋮ rebuilt on open: a subclass that overrides `loadMoreMenu(record, items)` (`items` is a fresh
   `createMoreMenu()`; return the items, also as a Promise, null keeps the menu closed) gets the menu
   built again each time it opens: a disabled "Loading..." item shows meanwhile, Delete then follows
-  `canDelete()` again, and the answer is dropped when the record changed, the menu was closed or
-  opened again meanwhile; another record closes the open menu; a failing hook shows the error.
+  `canDelete()` again, and the answer is dropped when another record shows, the menu was closed or
+  opened again meanwhile; another record closes the open menu; a failing hook shows the error. The same record
+  (entity and id) set again keeps the menu; while the items load, `loadMoreMenu()` is then asked again with the newer
+  object. Once the menu is open only the items with the ids `delete` and `copyLink` follow a newer object: give a
+  host-built Delete the id `delete`.
   Known gap: an outside click in the few ms while the final list builds is lost (the menu opens). It rides on `GO.button.Button`'s
   `beforeShowMenu(button)` (runs before the menu opens; may set a new `menu`; false keeps it closed).
   Without the override the menu stays the one built once (portcall's query and output actions use it).

@@ -626,6 +626,97 @@ describe('GO.detail.Panel ⋮ menu rebuilt on open', () => {
         assert.equal(more.menuList.hidden, true);
     });
 
+    it('keeps the menu when the same record is set again while the items load, with the items and rights of the newer one', async () => {
+        const answers = [deferred(), deferred()],
+              asked   = [],
+              panel   = fakePanel({loadMoreMenu: record => {asked.push(record); return answers[asked.length - 1].promise}});
+
+        panel.refs.moreButton = fakeMore();
+        panel.setRecord({id: 1, permissionLevel: 50});
+
+        const open = panel.rebuildMoreMenu(),
+              more = panel.refs.moreButton;
+
+        await tick();
+        // the list's row: the id as a string, other rights
+        panel.setRecord({id: '1', permissionLevel: 10});
+        assert.equal(more.menuList.hidden, false);
+        answers[0].resolve([{id: 'first'}, {id: 'delete'}]);
+        await tick();
+        assert.deepEqual(more.menuList.items.map(i => i.id), ['loading']);
+        answers[1].resolve([{id: 'second'}, {id: 'delete'}]);
+
+        assert.equal(await open, true);
+        assert.deepEqual(asked.map(r => r.permissionLevel), [50, 10]);
+        assert.deepEqual(more.menuList.items.map(i => i.id), ['second', 'delete']);
+        assert.equal(more.deleteDisabled, true);
+
+        // set again once more after the menu was built
+        panel.setRecord({id: 1, permissionLevel: 50});
+        assert.equal(more.deleteDisabled, false);
+    });
+
+    it('asks again when the same record is set while the final list is built, not after a null answer', async () => {
+        const asked = [];
+        let answer = record => [{id: record.name}];
+        const panel = fakePanel({loadMoreMenu: record => {asked.push(record.name); return answer(record)}}),
+              more  = panel.refs.moreButton = fakeMore(),
+              sync  = panel.syncMoreMenu;
+
+        panel.setRecord({id: 1, name: 'a'});
+        // called right after the final list is set
+        panel.syncMoreMenu = record => {
+            panel.syncMoreMenu = sync;
+            sync.call(panel, record);
+            panel.setRecord({id: 1, name: 'b'})
+        };
+        assert.equal(await panel.rebuildMoreMenu(), true);
+        assert.deepEqual(asked, ['a', 'b']);
+        assert.deepEqual(more.menuList.items.map(i => i.id), ['b']);
+
+        // null: superseded by another menu of the host
+        answer = () => (panel.setRecord({id: 1, name: 'c'}), null);
+        assert.equal(await panel.rebuildMoreMenu(), false);
+        assert.deepEqual(asked, ['a', 'b', 'b'])
+    });
+
+    it('a menu closed while loading stays closed when the same record is set again, without asking for its items', async () => {
+        const answer = deferred();
+        let asked = 0;
+        const panel = fakePanel({loadMoreMenu: () => (asked++, answer.promise)});
+
+        panel.refs.moreButton = fakeMore();
+        panel.setRecord({id: 1});
+
+        const open = panel.rebuildMoreMenu();
+
+        await tick();
+        panel.refs.moreButton.menuList.hidden = true;
+        panel.setRecord({id: 1});
+        answer.resolve([{id: 'late'}]);
+        assert.equal(await open, false);
+        assert.equal(asked, 1);
+        assert.equal(panel.refs.moreButton.menuList.hidden, true);
+    });
+
+    it('drops the menu when the record comes back after another one', async () => {
+        const answer = deferred(),
+              panel  = fakePanel({loadMoreMenu: () => answer.promise}),
+              record = {id: 1};
+
+        panel.refs.moreButton = fakeMore();
+        panel.setRecord(record);
+
+        const open = panel.rebuildMoreMenu();
+
+        await tick();
+        panel.setRecord({id: 2});
+        panel.setRecord(record);
+        answer.resolve([{id: 'old'}]);
+        assert.equal(await open, false);
+        assert.equal(panel.refs.moreButton.menuList.hidden, true);
+    });
+
     it('keeps the menu closed when it was closed while loading or the hook failed', async () => {
         const answer = deferred(),
               panel  = fakePanel({loadMoreMenu: () => answer.promise});
