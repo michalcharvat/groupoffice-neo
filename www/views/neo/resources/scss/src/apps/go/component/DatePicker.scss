@@ -133,6 +133,13 @@
             font-weight     : 600;
         }
 
+        // the keyboard's day (roving tabindex)
+        &.go-datepicker-day:focus-visible {
+            // an outline, not a shadow: forced-colors mode keeps it
+            outline       : 2px solid var(--c-primary);
+            outline-offset: -2px;
+        }
+
         &.go-datepicker-day:not(.selected):hover {
             background-color: var(--bg-hover);
         }

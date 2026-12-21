@@ -14,7 +14,11 @@ import {lookup, t} from '../Translate.mjs';
  *         selectRange: ({start, end}) => …    // a drag over days, both inclusive
  *     }}
  *     picker.setValue(start, end)             // shows that day or range and its month
- *     picker.markedDays = ['2026-12-24']      // days with something on them (busy days), Y-m-d
+ *     picker.markedDays = ['2026-12-24', {date: '2026-12-25', label: '25-12-2026: 2 appointments'}]
+ *     picker.dayLabel   = date => …            // or a label per day; the label is the day's title and aria-label
+ *
+ * The keyboard: Tab reaches one day (the selected one, else today, else the 1st), the arrows move by a day and
+ * a week (paging the month), Enter and Space pick it (select) and the focus stays on the day.
  *
  * Unlike neo's DateSelector (GO.form.DateField's picker) it shows a range and does not animate.
  *
@@ -38,11 +42,17 @@ class DatePicker extends Component {
          */
         showWeekNbs: true,
         /**
-         * Days marked as having something on them (classic busy days of a month widget), as 'Y-m-d' strings
-         * @member {String[]} markedDays_=[]
+         * Days marked as having something on them (classic busy days of a month widget): 'Y-m-d' strings, or
+         * {date: 'Y-m-d', label} with the day's title and aria-label
+         * @member {Array<String|Object>} markedDays_=[]
          * @reactive
          */
         markedDays_: [],
+        /**
+         * A label per day (title and aria-label), for days without a markedDays label: `date => String|null`
+         * @member {Function|null} dayLabel=null
+         */
+        dayLabel: null,
         _vdom: {cn: []}
     }
 
@@ -56,6 +66,10 @@ class DatePicker extends Component {
     anchor = null
     /** @member {Date|null} hover day under the mouse while dragging */
     hover = null
+    /** @member {Date|null} focused day the keyboard is on: the one day that Tab reaches */
+    focused = null
+    /** @member {String|null} dayFocus id of the day cell that has the browser focus */
+    dayFocus = null
     /** @member {String|null} list the open month or year list instead of the days: 'months', 'years' */
     list = null
 
@@ -77,7 +91,10 @@ class DatePicker extends Component {
             {mousedown : me.onDayDown,   scope: me},
             {mouseenter: me.onDayEnter,  delegate: '.go-datepicker-day', scope: me},
             {mouseup   : me.onDayUp,     scope: me},
-            {mouseleave: me.onLeave,     scope: me}
+            {mouseleave: me.onLeave,     scope: me},
+            {keydown   : me.onDayKey,    delegate: '.go-datepicker-day', scope: me},
+            {focusin   : me.onDayFocus,  delegate: '.go-datepicker-day', scope: me},
+            {focusout  : me.onDayBlur,   delegate: '.go-datepicker-day', scope: me}
         ]);
 
         me.render()
@@ -93,6 +110,54 @@ class DatePicker extends Component {
     }
 
     /**
+     * @summary Once in the DOM, Space on a day picks it without scrolling the page (the arrows and Enter are
+     * cancelled by the table's data-neo-worker-keys, which cannot name Space).
+     * @param {Boolean} value
+     * @param {Boolean} oldValue
+     */
+    afterSetMounted(value, oldValue) {
+        super.afterSetMounted(value, oldValue);
+
+        // mounted in another window (popout): the keys move along
+        if (value && this.spaceWindowId !== this.windowId) {
+            this.unregisterSpace();
+            this.spaceWindowId = this.windowId;
+            this.dayIds().forEach(id => Neo.main.DomEvents.registerPreventDefaultKeys({id, keys: [' '], windowId: this.windowId}).catch(() => {}))
+        }
+    }
+
+    destroy(...args) {
+        this.unregisterSpace();
+        super.destroy(...args)
+    }
+
+    /**
+     * @summary Lets Space through again on the day cells of the window it was registered in.
+     */
+    unregisterSpace() {
+        const windowId = this.spaceWindowId;
+
+        windowId !== undefined && this.dayIds().forEach(id => Promise.resolve(Neo.main.DomEvents.unregisterPreventDefaultKeys({id, windowId})).catch(() => {}));
+        this.spaceWindowId = undefined
+    }
+
+    /**
+     * @summary The ids of the 42 day cells: by position, so a cell keeps its node (and the focus) across months.
+     * @returns {String[]}
+     */
+    dayIds() {
+        return Array.from({length: 42}, (_, i) => `${this.id}__day-${i}`)
+    }
+
+    /**
+     * @summary The first day of the grid: the user's first weekday on or before the 1st of the shown month.
+     * @returns {Date}
+     */
+    gridStart() {
+        return addDays(this.month, -((this.month.getDay() - (Number(userFormat.firstWeekday) || 0) + 7) % 7))
+    }
+
+    /**
      * @summary Shows a day or a range, and its month.
      * @param {Date} start
      * @param {Date|null} [end] inclusive
@@ -104,7 +169,34 @@ class DatePicker extends Component {
         me.end   = end ? parseYmd(end) : null;
         me.month = new Date(start.getFullYear(), start.getMonth(), 1);
         me.list  = null;
-        me.render()
+        // Tab reaches the new value, unless the keyboard is on a day (the listener of its pick sets a value)
+        me.pendingFocus || me.dayFocus || (me.focused = null);
+        me.render();
+
+        // the cells are by position: another month puts the focused cell on another date, the focus follows the date
+        if (me.dayFocus && !me.pendingFocus && me.focused) {
+            const id = me.dayIds()[Math.round((me.focused - me.gridStart()) / 864e5)];
+
+            id ? id !== me.dayFocus && me.focusDay(me.focused, false) : me.focused = null
+        }
+    }
+
+    /**
+     * @summary Remembers the day cell that has the browser focus.
+     * @param {Object} data neo focusin event
+     */
+    onDayFocus({target}) {
+        this.dayFocus = target?.id || null;
+        // Tab or a click: the keyboard is on that date from now on
+        this.focused  = parseYmd(target?.data?.date) || this.focused
+    }
+
+    /**
+     * @summary The browser focus left a day cell.
+     * @param {Object} data neo focusout event
+     */
+    onDayBlur({target}) {
+        target?.id === this.dayFocus && (this.dayFocus = null)
     }
 
     /**
@@ -173,6 +265,9 @@ class DatePicker extends Component {
         const day = DatePicker.dayOf(data);
 
         if (day && data.button === 0) {
+            // the mouse takes over from a pending arrow
+            this.focusGen     = (this.focusGen || 0) + 1;
+            this.pendingFocus = null;
             this.anchor = day;
             this.hover  = day;
             this.render()
@@ -206,12 +301,76 @@ class DatePicker extends Component {
 
         const [start, end] = me.range();
 
+        // the mouse down focused the cell it started on
+        me.focused = me.anchor;
         me.anchor = me.hover = null;
+        me.render();
 
         if (!me.enableRangeSelect || toYmd(start) === toYmd(end)) {
             me.fire('select', {date: me.enableRangeSelect ? start : day})
         } else {
             me.fire('selectRange', {start, end})
+        }
+    }
+
+    /**
+     * @summary The arrows move the focus a day or a week (paging the month), Enter and Space pick the day.
+     * @param {Object} data neo keydown event
+     */
+    onDayKey(data) {
+        // a key before the focus of the previous one arrived steps on from where that one went
+        const day  = this.pendingFocus || DatePicker.dayOf(data),
+              step = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7}[data.key];
+
+        if (!day || this.anchor || data.altKey || data.ctrlKey || data.metaKey || data.shiftKey) {
+            return Promise.resolve()
+        }
+
+        if (step) {
+            return this.focusDay(addDays(day, step), true)
+        }
+
+        if (data.key === 'Enter' || data.key === ' ') {
+            this.fire('select', {date: day});
+            // the listener may show another month (setValue of a week): the focus stays on this date
+            return this.focusDay(day, false)
+        }
+
+        return Promise.resolve()
+    }
+
+    /**
+     * @summary Moves the keyboard focus to a day.
+     * @param {Date} day
+     * @param {Boolean} page true: show the day's month, false: only when the day is not in the shown grid
+     */
+    async focusDay(day, page) {
+        let me    = this,
+            start = me.gridStart(),
+            index = Math.round((day - start) / 864e5),
+            gen   = me.focusGen = (me.focusGen || 0) + 1,
+            id;
+
+        me.focused      = day;
+        me.pendingFocus = day;
+
+        if (page ? day.getMonth() !== me.month.getMonth() || day.getFullYear() !== me.month.getFullYear() : index < 0 || index > 41) {
+            me.month = new Date(day.getFullYear(), day.getMonth(), 1)
+        }
+
+        me.list = null;
+        me.render();
+
+        try {
+            await me.promiseUpdate();
+            // dates are local midnights: rounding absorbs a DST hour; a value set meanwhile may show another grid
+            id = me.dayIds()[Math.round((day - me.gridStart()) / 864e5)];
+            // a later key or an open list took over meanwhile, or the focus left the days (Tab, a click elsewhere)
+            gen === me.focusGen && !me.list && me.dayFocus && id && await Neo.main.DomAccess.focus({id, windowId: me.windowId})
+        } catch (e) {
+            // the picker went away
+        } finally {
+            gen === me.focusGen && (me.pendingFocus = null)
         }
     }
 
@@ -250,24 +409,33 @@ class DatePicker extends Component {
             month      = me.month.getMonth(),
             firstDay   = Number(userFormat.firstWeekday) || 0,
             [from, to] = me.range().map(d => d && toYmd(d)),
-            day        = addDays(me.month, -((me.month.getDay() - firstDay + 7) % 7)),
+            day        = me.gridStart(),
+            ids        = me.dayIds(),
+            last       = toYmd(addDays(day, 41)),
+            inGrid     = d => d && toYmd(d) >= toYmd(day) && toYmd(d) <= last,
+            focus      = toYmd([me.focused, me.start, userNow()].find(inGrid) || me.month),
             dayNames   = lookup('short_days') || ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
             monthName  = lookup('full_months')?.[month + 1] || formatDate(me.month, 'F'),
             rows       = [],
             arrow      = {tag: 'i', cls: ['go-icon'], text: 'arrow_drop_down'},
             weekNbs    = me.showWeekNbs,
-            marked     = new Set(me.markedDays || []);
+            marked     = new Map((me.markedDays || []).map(d => typeof d === 'string' ? [d, null] : [d.date, d.label || null]));
 
         for (let week = 0; week < 6; week++) {
             // the 4th day lies in the ISO week of a Monday and of a Sunday first weekday
             const cells = weekNbs ? [{tag: 'td', cls: ['go-datepicker-weeknb'], text: String(weekOfYear(addDays(day, 3)))}] : [];
 
             for (let i = 0; i < 7; i++) {
-                const ymd = toYmd(day);
+                const ymd   = toYmd(day),
+                      label = marked.get(ymd) || me.dayLabel?.(day) || null;
 
                 cells.push({
-                    tag        : 'td',
-                    'data-date': ymd,
+                    tag         : 'td',
+                    id          : ids[week * 7 + i],
+                    'data-date' : ymd,
+                    tabIndex    : ymd === focus ? 0 : -1,
+                    title       : label,
+                    'aria-label': label || formatDate(day, userFormat.dateFormat),
                     cls        : ['go-datepicker-day',
                         day.getMonth() !== month ? 'other' : null,
                         ymd === today ? 'today' : null,
@@ -297,7 +465,9 @@ class DatePicker extends Component {
                 {tag: 'button', type: 'button', cls: ['go-datepicker-nav', 'go-icon'], 'data-step': '1', title: t('Next'), text: 'chevron_right'}
             ]
         }, me.list ? me.renderList() : {
-            tag: 'table',
+            tag                   : 'table',
+            // the day keys must not scroll the page (Space: afterSetMounted())
+            'data-neo-worker-keys': 'ArrowLeft ArrowRight ArrowUp ArrowDown Enter',
             cn : [{tag: 'tr', cn: [
                 ...weekNbs ? [{tag: 'th'}] : [],
                 ...Array.from({length: 7}, (_, i) => ({tag: 'th', text: String(dayNames[(i + firstDay) % 7]).substring(0, 2)}))

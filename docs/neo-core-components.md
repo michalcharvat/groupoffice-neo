@@ -585,7 +585,7 @@ hex only (`hexColor()`), so user data never reaches a style.
   by themselves. `go-ellipsis` (full text in `title`); `<i class="go-icon go-icon-inline go-muted">lock</i>` in a line.
 - **Card row spans**: children `go-card-full` / `go-card-half` / `go-card-third` of a `go-card-row`; a row with spans
   is a size container (`go-card-row`) and stacks halves and thirds below 720px; no `!important` needed.
-- **DatePicker** `markedDays: ['2026-12-24']` (reactive) marks busy days.
+- **DatePicker** `markedDays: ['2026-12-24']` (reactive) marks busy days; an item `{date, label}` (or a `dayLabel(date)` config function) gives the day a title and aria-label. The days are keyboard reachable: one day has tabindex 0 (roving: the value, else today, else the 1st), arrows move a day/week and page the month, Enter/Space fire `select` and the focus stays. Space is cancelled per day cell id (`registerPreventDefaultKeys`), the other keys by the table's `data-neo-worker-keys`.
 - **CheckList** `iconBefore: true` puts the `iconField` icon before the name (sf/dashboard board list).
 - **Icon trigger**: `{module: IconButtonTrigger, type: 'pick', icon: 'touch_app', tipText: t('Pick'), handler: field
   => …}` or a subclass with `onTriggerClick()`. (`GO.form.IconTrigger` of AffixTrigger.mjs is the decorative lead icon.)

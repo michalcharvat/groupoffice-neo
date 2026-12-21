@@ -1,3 +1,4 @@
+- Core: in the new web client the small month calendar (e.g. in the calendar's sidebar) can be used with the keyboard: Tab reaches a day, the arrow keys move by a day or a week and change the month, Enter or Space picks the day; a day can carry a tooltip that screen readers also read
 - Core: printing a detail waits until looked-up field values (e.g. a contact's address book) are shown, so they are on the paper; a detail field with several values (e.g. e-mail addresses) shows them under one label, each clickable as before
 - Tasks: detail fields can be arranged in Customize layout
 - Core: detail fields declared by a module can keep an empty cell, show a label of their own in the cell (or none) and add cell classes, so converted details show what the classic ones did; a detail card that only uses `fields` for its own list (e.g. invoice rows) no longer breaks the detail

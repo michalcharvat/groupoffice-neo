@@ -58,6 +58,30 @@ test('DatePicker: the month and year lists jump to a month, week numbers show un
 	await expect(title('years')).toBeInViewport();
 	await title('years').click();
 
+	// the keyboard: Tab from › reaches the one day with tabindex 0, the arrows move it (paging the month), Enter and
+	// Space pick and the focus stays; the browser default of the keys (scrolling) is cancelled
+	await expect(picker.locator('td.go-datepicker-day[tabindex="0"]')).toHaveCount(1);
+	await expect(picker.locator('td.go-datepicker-day[tabindex="-1"]')).toHaveCount(41);
+	await page.evaluate(() => window.addEventListener('keydown', e => (window.e2eDefaultPrevented ??= []).push(e.defaultPrevented)));
+	await picker.locator('.go-datepicker-nav[data-step="1"]').focus();
+	await page.keyboard.press('Tab');
+	await expect(picker.locator('td.go-datepicker-day[tabindex="0"]')).toBeFocused();
+	await picker.locator('td[data-date="1990-03-31"]').focus();
+	await page.keyboard.press('ArrowRight');
+	await expect(picker.locator('td[data-date="1990-04-01"]')).toBeFocused();
+	await expect(title('months').locator('span')).not.toHaveText(/^Mar/i);
+	await page.keyboard.press('ArrowUp');
+	await expect(picker.locator('td[data-date="1990-03-25"]')).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(picker.locator('td[data-date="1990-03-25"].selected')).toBeVisible();
+	await expect(picker.locator('td[data-date="1990-03-25"]')).toBeFocused();
+	await page.keyboard.press('ArrowLeft');
+	await page.keyboard.press(' ');
+	await expect(picker.locator('td[data-date="1990-03-24"].selected')).toBeVisible();
+	await expect(picker.locator('td[data-date="1990-03-24"]')).toBeFocused();
+	expect(await page.evaluate(() => window.e2eDefaultPrevented)).toEqual([false, true, true, true, true, true], 'Tab moves on, the day keys scroll nothing');
+	await expect(picker.locator('td[data-date="1990-03-24"]')).toHaveAttribute('aria-label', /1990/);
+
 	// the calendar turns the week numbers off (GOUI Main.ts); a picker with the default shows them
 	await expect(picker.locator('.go-datepicker-weeknb')).toHaveCount(0);
 
