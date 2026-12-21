@@ -1,19 +1,28 @@
 // The portlet card (classic x-portlet): GO.legacy.summary.Portlet, every start page portlet, and any module's card
-// that takes the classes (sf/dashboard widgets): a grey card with the z1 shadow, the header on the card's grey, the
-// body white. Theme-wide (Global.scss), so it loads without the summary module's class
+// that takes the classes (sf/dashboard widgets): a grey card with a border and the z1 shadow, the header on
+// the card's grey, the body white. Theme-wide (Global.scss), so it loads without the summary module's class
 .neo-theme-go .go-portlet {
     background-color: var(--bg-mid);
+    border          : 1px solid var(--fg-divider);
     border-radius   : 1.2rem;
     box-shadow      : 0 .2rem .1rem -.1rem rgba(0, 0, 0, .2), 0 .1rem .1rem 0 rgba(0, 0, 0, .14), 0 .1rem .3rem 0 rgba(0, 0, 0, .12); /* dark-ok: shadow */
     overflow        : hidden;
 
-    &.go-portlet-collapsed .go-portlet-body {
-        display: none;
+    // neo's panel header has a border on every side: only the line above the body, the card has its own
+    .go-portlet-header {
+        border-width: 0 0 1px;
+        gap         : .4rem;
+        padding     : .4rem .4rem .4rem 1.4rem;
     }
 
-    .go-portlet-header {
-        gap    : .4rem;
-        padding: .4rem .4rem .4rem 1.4rem;
+    &.go-portlet-collapsed {
+        .go-portlet-body {
+            display: none;
+        }
+
+        .go-portlet-header {
+            border-width: 0;
+        }
     }
 
     // classic x-panel-header-text: subheading, regular
@@ -56,8 +65,7 @@
     }
 }
 
-// classic Compact theme (_compact.scss): an outline instead of the shadow
+// classic Compact theme (_compact.scss): the border alone, no shadow
 html.compact .neo-theme-go .go-portlet {
     box-shadow: none;
-    outline   : 1px solid var(--fg-divider);
 }

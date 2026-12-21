@@ -3457,9 +3457,10 @@ Measured with `getComputedStyle` on classic 26 (:8026) and neo side by side, 144
   today outlined, the selected range filled in `--fg-main`, rounded at its ends (`head` / `tail` cells). The add
   button is a plain icon button and the period title 20sp, as in GOUI. Left as is: the picker header (classic has
   month and year dropdowns, neo previous / title / next) and the year in the period title in the secondary colour.
-- **Start page portlets** (`modules/summary/views/neo/style.css`): classic `x-portlet` is a `--bg-mid` card with the
-  z1 shadow and a 1.2rem radius on a `--bg-low` page, the title 18sp regular without an icon, no divider, the body
-  white. `.go-portlet` needs `.go-start-page` in front: neo's `.neo-container` background loads later and has
+- **Start page portlets** (`resources/scss/go/shared/_portlet.scss`): classic `x-portlet` is a `--bg-mid` card with the
+  z1 shadow, a 1px `--fg-divider` border (owner request, not in classic; Compact: the border without the shadow) and a
+  1.2rem radius on a `--bg-low` page, the title 18sp regular without an icon, no divider (neo keeps
+  its panel header's line above the body, none when collapsed), the body white. `.go-portlet` needs `.go-start-page` in front: neo's `.neo-container` background loads later and has
   the same specificity (the card background never showed). Left as is: the header tools (classic: collapse,
   settings, close; neo: settings, refresh and a menu to move or close, as neo has no drag and drop of portlets).
 - Not changed, seen on the way: checkbox labels are `--fg-secondary-text` in neo (`--neo-checkboxfield-color`),
