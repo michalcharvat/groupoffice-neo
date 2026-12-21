@@ -26,6 +26,12 @@ class SettingsCards extends NeoTabContainer {
     }
 
     /**
+     * The running materialiseCard() of each card
+     * @member {WeakMap<Neo.component.Base, Promise>} #attempts=new WeakMap()
+     */
+    #attempts = new WeakMap()
+
+    /**
      * @summary Adds the phone back button to the tab bar.
      * @param {Object} config
      */
@@ -46,6 +52,48 @@ class SettingsCards extends NeoTabContainer {
     }
 
     /**
+     * @summary The shown card materialises when it is a GO.tab.DeferredCard.
+     * @param {Number} value
+     * @param {Number} oldValue
+     * @protected
+     */
+    afterSetActiveIndex(value, oldValue) {
+        const promise = super.afterSetActiveIndex(value, oldValue);
+        this.materialiseCard(value);
+        return promise
+    }
+
+    /**
+     * @summary Materialises the card at `index` when it is a GO.tab.DeferredCard (once; other cards as they are).
+     *
+     * A failure is logged and fired as `cardError` {index, card, error}.
+     * @param {Number} index
+     * @returns {Promise<Neo.component.Base|null>} the card's panel, null when it failed or is no deferred card
+     */
+    materialiseCard(index) {
+        const card = Neo.isNumber(index) && this.getCardContainer?.()?.items[index];
+
+        if (!card?.materialise) {
+            return Promise.resolve(null)
+        }
+
+        // callers of one attempt share it: a failure is reported once
+        let attempt = this.#attempts.get(card);
+
+        if (!attempt) {
+            attempt = card.materialise().catch(error => {
+                console.error(error);
+                this.isDestroyed || this.fire('cardError', {index, card, error});
+                return null
+            }).finally(() => this.#attempts.delete(card));
+
+            this.#attempts.set(card, attempt)
+        }
+
+        return attempt
+    }
+
+    /**
      * @summary Toggles the card page class.
      * @param {Boolean} value
      * @param {Boolean} oldValue
@@ -57,12 +105,15 @@ class SettingsCards extends NeoTabContainer {
 
     /**
      * @summary A tap on a card in the list opens it (on a phone the card page).
+     *
+     * A tap on the shown card changes no index: it retries a deferred card whose import failed.
      * @param {Object} data
      * @protected
      */
     onTabButtonClick(data) {
         super.onTabButtonClick(data);
-        this.cardShown = true
+        this.cardShown = true;
+        this.materialiseCard(this.activeIndex)
     }
 
     /**

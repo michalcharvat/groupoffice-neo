@@ -137,7 +137,7 @@ describe('Load masks (ExtJS look)', () => {
     for (const [title, save] of [['success', async () => true], ['error', async () => {throw new Error('x')}]]) {
         it(`GO.systemsettings.Dialog masks "Saving..." after validation (${title})`, async () => {
             const panel = {validate: async () => true, save},
-                  win   = owner({fire: () => {}, close: () => {}, cards: {markInvalid: () => {}, showCardAt: () => {}}});
+                  win   = owner({fire: () => {}, close: () => {}, cards: {markInvalid: () => {}, showCardAt: () => {}}, indexOfPanel: () => 0});
             Object.defineProperty(win, 'panels', {get: () => [panel]});
 
             await withClient(() => ({}), () => SettingsDialog.prototype.submit.call(win));
@@ -147,7 +147,7 @@ describe('Load masks (ExtJS look)', () => {
 
     it('GO.systemsettings.Dialog does not mask an invalid form', async () => {
         let validated = 0;
-        const win = owner({cards: {markInvalid: () => {}, showCardAt: () => {}}});
+        const win = owner({cards: {markInvalid: () => {}, showCardAt: () => {}}, indexOfPanel: () => 0});
         Object.defineProperty(win, 'panels', {get: () => [{validate: async () => (validated++, false)}]});
 
         assert.equal(await SettingsDialog.prototype.submit.call(win), false);

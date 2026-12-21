@@ -1208,6 +1208,23 @@ warning) is the user's zone:
   Scheduler's bars and bands are exact: its axis runs on instants (see "GO.scheduler.Scheduler"). Tests: `tests/timeZone.test.mjs` sets
   `process.env.TZ` at runtime (Node applies it to Date).
 
+## Deferred cards: GO.tab.DeferredCard (2026-12-21)
+
+A card that imports, creates and prepares its panel only when it first shows (`src/tab/DeferredCard.mjs`):
+`{module: DeferredCard, header, load: () => import(...), prepare: async panel => ...}`. The card is an empty
+vbox container until `materialise()` (once; a failed import may be retried, the card masks itself "Loading...").
+`GO.tab.SettingsCards` materialises the card it activates (`materialiseCard(index)`, a failure fires `cardError`).
+
+- Why not neo's own lazy card (`module: () => import(...)`): it replaces the card by the loaded class, so there is
+  no wrapper (`.go-settings-card` CSS), no config known only after the import (lookups) and no step after creation
+  (the dialog's `load()`).
+- Users: System settings (all cards; `ModuleRegistry.getSettingsPanels()` names the modules' cards without importing
+  them). My account does not use it: its cards are parts of one User form, which loads its values into the fields
+  that exist when it loads; a card created later would miss them.
+- E2E: a card's panel exists before its load ends; `openCard()` (settingsHelpers) waits for the loaded panel, and
+  `domQuiet(page, id)` waits for a settled DOM before typing right after a load (else the load's value overwrites it).
+- Open time on go-cards :8030 as admin (open call to Save enabled, 5 warm runs): 14.2-17.7 s before, 0.66-0.94 s after.
+
 ## neo user settings (2026-11-27)
 
 Per-user settings of the neo client go in an own `neo_<module>_user_settings` table, never in an upstream table

@@ -1,5 +1,5 @@
 import {cleanUp, component, confirm, credentials, expect, jmap, login, openSystemSettings, searchToolbar, test, until} from './neuralLink.mjs';
-import {coreModule, dialogButton, exists, setCoreSettings, settingsReady} from './settingsHelpers.mjs';
+import {coreModule, dialogButton, domQuiet, exists, setCoreSettings, settingsReady} from './settingsHelpers.mjs';
 
 // The list cards of System settings as an administrator (docs/neo-test-coverage.md, card C05): Oauth 2.0
 // (GO.oauth.SystemSettingsPanel, an EntityListPanel), Manage system tasks (GO.cron.SystemSettingsCronGrid on the
@@ -334,6 +334,8 @@ test('Default permissions: a group added to an entity\'s defaults is saved; disc
 		// cell in this window for hidden (no size of its own) and would wait for it to the test timeout
 		const box = row(page, panel, prefix + 'defaults').locator('button.go-check-column');
 
+		// the window's list may still be rendering: a click before it settles is lost
+		await domQuiet(page, shareId);
 		await row(page, panel, prefix + 'defaults').locator('[role=gridcell]:has(.go-check-column)').dispatchEvent('click');
 		await expect(box).toHaveAttribute('aria-checked', 'true');
 		await dialogButton(page, shareId, 'Cancel').click();
