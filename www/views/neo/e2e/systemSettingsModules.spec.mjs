@@ -119,3 +119,22 @@ test('System Permissions: a group is added to core\'s permissions and removed ag
 		expect(updated && String(before.id) in updated, 'core permissions put back').toBe(true)
 	}
 });
+
+test('amd/invoices and sf/invoices each have their own card and address', async ({neuralLink, page}) => {
+	test.setTimeout(90000);
+	const installed = await Promise.all(['amd', 'sf'].map(pkg => modules(page, {package: pkg, name: 'invoices'}, ['id'])));
+	test.skip(installed.some(list => !list.length), 'amd/invoices and sf/invoices are not both installed');
+
+	const {app, dialogId} = await openModules(neuralLink, page);
+
+	expect((await app.getComponent(dialogId, ['itemIds'])).itemIds).toEqual(expect.arrayContaining(['amd-invoices', 'sf-sfinvoices']));
+
+	// both cards have the title "Invoices"; the address tells them apart
+	for (const [card, pkg] of [['invoices', 'amd'], ['sfinvoices', 'sf']]) {
+		await app.callMethod(dialogId, 'showCard', [card]);
+		await component(app, {className: `GO.${pkg}.invoices.view.SystemSettingsPanel`}, {rootId: dialogId});
+		await expect(page).toHaveURL(new RegExp(`#systemsettings/${pkg}-${card}$`))
+	}
+
+	await app.callMethod(dialogId, 'close')
+});

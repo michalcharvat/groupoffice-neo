@@ -1,4 +1,4 @@
-import {component, credentials, expect, login, openSystemSettings, test, until} from './neuralLink.mjs';
+import {component, credentials, expect, jmap, login, openSystemSettings, test, until} from './neuralLink.mjs';
 
 // Dialogs and settings forms on a phone (max-width 576px, util/device.mjs PHONE_WIDTH): a full-screen dialog has only
 // its close tool, field rows (fieldRow()) stack one per line, buttons with text are at least the touch size; Escape
@@ -155,10 +155,12 @@ test('Phone: the Issuer dialog has one field per row (sf/invoices, admin)', asyn
 	await page.setViewportSize({width: 390, height: 844});
 	await login(page, credentials('admin_'));
 
-	const app = await neuralLink.connectToApp('go'),
-		  dialogId = await openSystemSettings(app, 'invoices');
+	const [[, {ids}]] = await jmap(page, [['Module/query', {filter: {package: 'sf', name: 'invoices'}}, 'q']]);
+	test.skip(!ids.length, 'sf/invoices is not installed');
 
-	test.skip(!await hasCard(page, dialogId, 'Invoices'), 'sf/invoices is not installed');
+	const app = await neuralLink.connectToApp('go'),
+		  // sf/invoices registers as 'sfinvoices'; 'invoices' is the card of amd/invoices, with the same title
+		  dialogId = await openSystemSettings(app, 'sfinvoices');
 
 	const gridId = await component(app, {className: 'GO.sf.invoices.view.IssuerGrid'}, {rootId: dialogId});
 
