@@ -19,10 +19,8 @@ import {goUrl}         from '../pdf/PdfViewer.mjs';
 import {print}         from '../print.mjs';
 import relations       from '../Relations.mjs';
 import {t}             from '../Translate.mjs';
-import {parseYmd}      from '../DateUtil.mjs';
-import {escapeHtml, formatDate, formatNumber, formatUserDateTime, userFormat} from '../Format.mjs';
-import {getLayout, mayEditLayout, orderKeys, OWN_CARD, resolveFields} from '../ViewLayout.mjs';
-import {cellHtml}      from './cells.mjs';
+import {getLayout, mayEditLayout, orderKeys, OWN_CARD} from '../ViewLayout.mjs';
+import {fieldCardValues, fieldValue, valuesHtml, valuesLines} from './fieldCards.mjs';
 import CommentsPanel from './CommentsPanel.mjs';
 import CreateModifyPanel from './CreateModifyPanel.mjs';
 import FilesPanel    from './FilesPanel.mjs';
@@ -47,33 +45,6 @@ export function moduleOfClass(className) {
 
     return second && ModuleRegistry.getByFolder(first, second)?.name || first
 }
-
-/**
- * Formats of a declared field's raw value by its `type` (ModuleRegistry `detailFields`)
- * @type {Object<String, Function>}
- */
-const FIELD_FORMATS = {
-    date    : v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? formatDate(parseYmd(v), userFormat.dateFormat) : formatUserDateTime(v, null, 'date'),
-    datetime: v => formatUserDateTime(v),
-    number  : v => formatNumber(v, Number.isInteger(v) ? 0 : 2),
-    boolean : v => v ? t('Yes') : t('No')
-};
-
-/**
- * @summary The HTML of one of a declared field's values: text escaped, {html} as it is, {email} its address.
- * @param {String|Number|Object} value
- * @returns {String}
- */
-const valueHtml = value => typeof value === 'object' ? ('html' in value ? String(value.html ?? '') : escapeHtml(String(value.email ?? '')))
-    : escapeHtml(String(value));
-
-/**
- * @summary Whether a declared field's value shows no cell: nothing, '', false or {html: ''}.
- * @param {*} value
- * @returns {Boolean}
- */
-const isEmptyValue = value => value == null || value === '' || value === false
-    || (typeof value === 'object' && 'html' in value && !value.html);
 
 const CARDS = {
     customFields: {module: DetailFieldsets},
@@ -612,26 +583,11 @@ class Panel extends Container {
      * @returns {Promise<Object[]>} {key, field, label, span, rowStart, hidden, value}
      * @protected
      */
-    async fieldCardValues(cardKey, record, catalogue, defaults) {
-        const me     = this,
-              fields = resolveFields(cardKey, me.viewLayout, {defaults, known: key => catalogue.has(key), editing: me.editingLayout});
+    fieldCardValues(cardKey, record, catalogue, defaults) {
+        const me = this;
 
-        const values = await Promise.all(fields.map(async entry => {
-            const field = catalogue.get(entry.key),
-                  label = typeof field.label === 'function' ? field.label() : field.label || entry.key;
-
-            me.registerLayoutField(entry.key, label, cardKey);
-
-            try {
-                const value = await me.fieldValue(field, record);
-                return value === null ? null : {...entry, field, label, value}
-            } catch (e) {
-                console.error('detailFields', entry.key, e);
-                return null
-            }
-        }));
-
-        return values.filter(Boolean)
+        return fieldCardValues(cardKey, record, catalogue, {layout: me.viewLayout, defaults, editing: me.editingLayout,
+            register: (key, label, card) => me.registerLayoutField(key, label, card), value: (field, rec) => me.fieldValue(field, rec)})
     }
 
     /**
@@ -646,26 +602,7 @@ class Panel extends Container {
      * @protected
      */
     async fieldCardHtml(cardKey, record, catalogue, defaults) {
-        return (await this.fieldCardValues(cardKey, record, catalogue, defaults)).map(({key, field, label, value, span, rowStart, hidden}) => {
-            try {
-                if (field.cell === false) {
-                    const html = typeof value === 'object' ? String(value.html ?? '') : escapeHtml(value);
-                    return hidden ? `<div class="go-layout-hidden">${html}</div>` : html
-                }
-
-                const cls = `s${span} pad${rowStart ? ' go-row-start' : ''}${field.cls ? ' ' + field.cls : ''}${hidden ? ' go-layout-hidden' : ''}`;
-
-                // cellLabel: the cell's own label (false: none, {html: '&nbsp;'}: a blank one); `label` still names the field
-                const cellLabel = typeof field.cellLabel === 'function' ? field.cellLabel() : field.cellLabel;
-
-                // several values (a field of the lines look moved here): a line each, an {email} as its text
-                return cellHtml(cls, cellLabel === false ? null : cellLabel ?? label, Array.isArray(value) ? {html: value.map(valueHtml).join('<br>')} : value)
-            } catch (e) {
-                // a bad value leaves out its own cell, not the card
-                console.error('detailFields', key, e);
-                return ''
-            }
-        }).join('')
+        return valuesHtml(await this.fieldCardValues(cardKey, record, catalogue, defaults))
     }
 
     /**
@@ -679,7 +616,7 @@ class Panel extends Container {
      * @protected
      */
     async fieldCardLines(cardKey, record, catalogue, defaults) {
-        return (await this.fieldCardValues(cardKey, record, catalogue, defaults)).filter(v => !v.hidden).map(v => [v.label, ...[].concat(v.value)])
+        return valuesLines(await this.fieldCardValues(cardKey, record, catalogue, defaults))
     }
 
     /**
@@ -691,24 +628,8 @@ class Panel extends Container {
      * @param {Object} record
      * @returns {Promise<String|Object|Array|null>}
      */
-    async fieldValue(field, record) {
-        if (field.show && !field.show(record, this)) {
-            return null
-        }
-
-        const format = FIELD_FORMATS[field.type],
-              value  = await field.value?.(record, this),
-              // several values (one line, a value each in the lines look); empty ones are left out
-              values = Array.isArray(value) ? value.filter(v => field.type === 'boolean' ? v != null : !isEmptyValue(v)) : null;
-
-        if (values ? !values.length : field.type === 'boolean' ? value == null : isEmptyValue(value)) {
-            // keepEmpty: the classic template showed the cell with an empty value
-            return field.keepEmpty ? '' : null
-        }
-
-        const formatted = v => format && !(typeof v === 'object' && 'html' in v) ? format(v) : v;
-
-        return values ? values.map(formatted) : formatted(value)
+    fieldValue(field, record) {
+        return fieldValue(field, record, this)
     }
 
     /**
