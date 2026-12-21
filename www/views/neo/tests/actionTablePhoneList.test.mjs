@@ -24,6 +24,17 @@ function fakeTable(config) {
     return table
 }
 
+describe('GO.list.ActionTable cells', () => {
+    it('a single vdom node stays a child of the cell: neo would merge a node with a text into the cell and drop its tag', () => {
+        const icon = {tag: 'i', cls: ['go-icon'], text: 'check'};
+
+        assert.deepEqual(ActionTable.cellContent({vdom: () => icon}, {}), [icon]);
+        assert.deepEqual(ActionTable.cellContent({vdom: () => [icon, icon]}, {}), [icon, icon]);
+        assert.equal(ActionTable.cellContent({vdom: () => ''}, {}), '');
+        assert.deepEqual(ActionTable.cellContent({field: 'name'}, {name: '<b>'}), {text: '<b>'});
+    });
+});
+
 describe('GO.list.ActionTable phoneList', () => {
     const columns = [
         {text: 'Active', field: 'active', type: 'check'},

@@ -9,6 +9,7 @@ import Column          from '../grid/Column.mjs';
 import TreeColumn      from '../grid/TreeColumn.mjs';
 import TimeAxis        from '../scheduler/TimeAxis.mjs';
 import GanttColumn     from './Column.mjs';
+import DependencyLayer from './DependencyLayer.mjs';
 import DragZone        from './DragZone.mjs';
 
 /**
@@ -75,6 +76,13 @@ class Gantt extends NeoGantt {
     static columnTypes = {...NeoGantt.columnTypes, column: Column, tree: TreeColumn}
 
     /**
+     * neo's relays of chart configs to its parts, plus lagLabel to the link layer
+     * @member {Object} timelineRelays
+     * @static
+     */
+    static timelineRelays = {...NeoGantt.timelineRelays, lagLabel: {layer: 'lagLabel'}}
+
+    /**
      * Zoom levels of a project plan: days, weeks and months as the smallest tick
      * @member {Object} zoomPresets
      * @static
@@ -115,6 +123,7 @@ class Gantt extends NeoGantt {
         baseCls  : ['neo-gantt', 'neo-grid-container', 'go-gantt'],
         store    : {module: TaskStore},
         dependencyStore: {module: DependencyStore},
+        dependencyLayerConfig: {module: DependencyLayer},
         // the wrapper never writes the tasks: no store-writing menu, cell editor, header menu or add-column button
         taskContextMenu : false,
         cellEditing     : false,
@@ -147,6 +156,13 @@ class Gantt extends NeoGantt {
          */
         dependencies: null,
         /**
+         * function(lag) => the label of a link with a lag (signed minutes, never 0), e.g. "+2 d"; null: minutes ("+960m").
+         * Set a new function when what it counts with changes (the minutes of a working day): the labels are drawn again
+         * @member {Function|null} lagLabel_=null
+         * @reactive
+         */
+        lagLabel_: null,
+        /**
          * The caller's scheduling: {preview(records, change) => {id: {start, finish}}, analyse(records) =>
          * {critical: Set, deadlineMissed: Set}}. preview() runs while a bar is dragged and on the drop with change
          * {id, start, finish}; it returns the tasks that move (the changed one included or not). null: no preview
@@ -154,7 +170,9 @@ class Gantt extends NeoGantt {
          */
         scheduler: null,
         /**
-         * Shading of the non-working time: {days: [0, 6] (Sunday 0), dates: ['2027-01-01']}
+         * Shading of the non-working time: {days: [0, 6] (Sunday 0), dates: ['2027-01-01'], workingDates:
+         * ['2027-01-09']}; workingDates are worked although their weekday (or `dates`) says not: no shading (a caller's own
+         * axis instance: a GO.scheduler.TimeAxis, neo's knows no workingDates)
          * @member {Object|null} nonWorking_=null
          * @reactive
          */
@@ -473,16 +491,17 @@ class Gantt extends NeoGantt {
 
     /**
      * @summary The axis configs of nonWorking.
-     * @returns {Object} {nonWorkingDays, nonWorkingDates}, empty without nonWorking
+     * @returns {Object} {nonWorkingDays, nonWorkingDates, workingDates}, empty without nonWorking
      */
     nonWorkingAxisConfig() {
         const value = this.nonWorking;
 
-        return value ? {nonWorkingDays: [...(value.days || [])], nonWorkingDates: [...(value.dates || [])]} : {}
+        return value ? {nonWorkingDays: [...(value.days || [])], nonWorkingDates: [...(value.dates || [])],
+            workingDates: [...(value.workingDates || [])]} : {}
     }
 
     /**
-     * @summary Shades the new non-working days and dates.
+     * @summary Shades the new non-working days and dates, in the rows and the header.
      * @param {Object|null} value
      * @param {Object|null} oldValue
      */
@@ -491,9 +510,23 @@ class Gantt extends NeoGantt {
 
         // while constructing, the axis may still be a config: beforeSetTimeAxis() applies nonWorking itself
         if (typeof axis?.set === 'function' && (value || oldValue)) {
-            axis.set(value ? this.nonWorkingAxisConfig() : {nonWorkingDays: [0, 6], nonWorkingDates: []});
-            this.#built && this.timelineColumn?.refreshMountedRows()
+            axis.set(value ? this.nonWorkingAxisConfig() : {nonWorkingDays: [0, 6], nonWorkingDates: [], workingDates: []});
+
+            // neo's column and header don't observe workingDates
+            if (this.#built) {
+                this.timelineColumn?.refreshMountedRows();
+                this.timelineColumn?.headerComponent?.project()
+            }
         }
+    }
+
+    /**
+     * @summary Hands the lag texts to the link layer.
+     * @param {Function|null} value
+     * @param {Function|null} oldValue
+     */
+    afterSetLagLabel(value, oldValue) {
+        this.relayTimelineConfig('lagLabel', value, oldValue)
     }
 
     /**

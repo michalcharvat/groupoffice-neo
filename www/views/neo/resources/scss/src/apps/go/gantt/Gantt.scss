@@ -1,5 +1,11 @@
 // GO.gantt.Gantt: critical and late bars (barRenderer), the kinds of deadline marker
 .neo-theme-go {
+    // neo's ground of the lag and milestone labels; unset it is Canvas, which stays white in the dark theme
+    .neo-gantt-dependency-lag,
+    .neo-gantt-milestone-label {
+        --neo-grid-cell-background-color: var(--bg-lowest);
+    }
+
     .go-gantt-critical {
         --neo-timeline-bar-border-color: var(--hue-red);
         --neo-timeline-bar-background  : color-mix(in srgb, var(--hue-red) 22%, var(--bg-lowest));

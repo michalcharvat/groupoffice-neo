@@ -1,3 +1,4 @@
+import ActionTable   from '../../list/ActionTable.mjs';
 import Button        from '../../button/Button.mjs';
 import CheckboxGroup from '../../form/CheckboxGroup.mjs';
 import ColumnRenderers from '../../grid/ColumnRenderers.mjs';
@@ -30,7 +31,7 @@ const MODEL = {keyProperty: 'id', fields: [
 /**
  * @summary Dev demo of the core components from the module style audits, batch 2: detail heading, name
  * header, equal columns, clickable cells, tags, principals, Notice, toolbar items and toggles, link, round and
- * plain buttons, card row, QR code, GridPanel tints / disabled rows / action column / renderers, FormGroup
+ * plain buttons, card row, QR code, GridPanel tints / disabled rows / action column / renderers, ActionTable icon cells, FormGroup
  * pad, Add button and ready row (startWithItem), Radio/CheckboxGroup columns, divided fieldsets.
  * @class GO.dev.demo.ModuleComponents
  * @extends GO.dev.demo.Page
@@ -137,6 +138,23 @@ class ModuleComponents extends Page {
                     GridPanel.actionColumn({icon: 'link', title: 'Pair', hidden: r => r.id === 6, handler: record => me.log('pair ' + record.name)})
                 ],
                 listeners         : {navigate: ({record}) => me.log('navigate ' + record.name)}
+            },
+
+            h3('ActionTable: an icon and a swatch as vdom, one node or an array'),
+            {
+                module   : ActionTable,
+                reference: 'actionTable',
+                flex     : 'none',
+                style    : {maxWidth: '640px'},
+                records  : [
+                    {id: 1, name: 'Active', isDefault: true, color: '4CAF50'},
+                    {id: 2, name: 'Closed', isDefault: false, color: '9E9E9E'}
+                ],
+                columns  : [
+                    {text: 'Name', field: 'name', flex: true},
+                    {text: 'Default', field: 'isDefault', width: 120, vdom: r => r.isDefault ? {tag: 'i', cls: ['go-icon'], text: 'check'} : ''},
+                    {text: 'Color', field: 'color', width: 120, vdom: r => [{tag: 'span', cls: ['go-swatch'], style: {backgroundColor: '#' + r.color}}]}
+                ]
             },
 
             h3('FormGroup pad + Add button, CheckboxGroup / RadioGroup columns, divided fieldsets'),

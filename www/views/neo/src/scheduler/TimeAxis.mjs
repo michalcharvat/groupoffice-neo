@@ -13,7 +13,12 @@ import NeoTimeAxis from '../../node_modules/neo.mjs/src/timeline/TimeAxis.mjs';
  */
 class TimeAxis extends NeoTimeAxis {
     static config = {
-        className: 'GO.scheduler.TimeAxis'
+        className: 'GO.scheduler.TimeAxis',
+        /**
+         * Worked days ('YYYY-MM-DD' in the axis zone) although nonWorkingDays or nonWorkingDates has them
+         * @member {String[]} workingDates=[]
+         */
+        workingDates: []
     }
 
     /** True while setInstants() runs: start, end and now are instants already */
@@ -72,6 +77,15 @@ class TimeAxis extends NeoTimeAxis {
      */
     beforeSetNow(value) {
         return super.beforeSetNow(value == null ? null : this.#toInstant(value))
+    }
+
+    /**
+     * @summary A date of workingDates is worked, whatever its weekday.
+     * @param {Date|Number|String} date
+     * @returns {Boolean}
+     */
+    isNonWorkingDate(date) {
+        return super.isNonWorkingDate(date) && !this.workingDates.includes(this.dayKey(this.toDate(date)))
     }
 
     /**
