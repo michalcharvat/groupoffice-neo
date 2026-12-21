@@ -355,6 +355,55 @@ describe('GO.gantt.Gantt', () => {
             assert.deepEqual([...gantt.timeAxis.nonWorkingDays], [0, 6]);
         });
 
+        it('workingDates are not shaded although their weekday or date is non-working', () => {
+            const days = () => gantt.timeAxis.getNonWorkingRanges().map(r => [r.key, (r.end - r.start) / 3600000]);
+
+            gantt.destroy();
+            // Friday 5 to Monday 15 March 2027
+            gantt = make({timeZone: 'UTC', timeAxis: {start: '2027-03-05', end: '2027-03-16'}, nonWorking: {days: [0, 6], dates: ['2027-03-10', '2027-03-11']}});
+            assert.deepEqual(days().map(d => d[0]), ['2027-03-06', '2027-03-10', '2027-03-13']);
+
+            // only workingDates change: neo's own observers see no change
+            let header = 0;
+            const {headerComponent} = gantt.timelineColumn;
+            if (headerComponent) {
+                const {project} = headerComponent;
+                headerComponent.project = (...args) => {header++; return project.apply(headerComponent, args)}
+            }
+            gantt.nonWorking = {days: [0, 6], dates: ['2027-03-10', '2027-03-11'], workingDates: ['2027-03-06', '2027-03-11']};
+            assert.deepEqual(days(), [['2027-03-07', 24], ['2027-03-10', 24], ['2027-03-13', 48]]);
+            assert.equal(!headerComponent || header > 0, true, 'the header is drawn again');
+
+            gantt.nonWorking = {days: [0, 6]};
+            assert.deepEqual(days().map(d => d[0]), ['2027-03-06', '2027-03-13'], 'left out: none');
+            gantt.nonWorking = {days: [0, 6], workingDates: ['2027-03-06']};
+            gantt.nonWorking = null;
+            assert.deepEqual(days().map(d => d[0]), ['2027-03-06', '2027-03-13'], 'null: neo\'s weekend');
+        });
+
+        it('lagLabel gives the text of a lag, a new function draws the links again; without it minutes', () => {
+            const layer = gantt.ensureDependencyLayer();
+
+            assert.equal(layer.formatLag(-960, 'minute'), '-960m');
+
+            let drawn = 0;
+            const {project} = layer;
+            layer.project = (...args) => {drawn++; return project.apply(layer, args)};
+
+            gantt.lagLabel = lag => `${lag / 480} d`;
+            assert.equal(layer.formatLag(-960, 'minute'), '-2 d');
+            assert.equal(layer.formatLag(0, 'minute'), '', 'no label without a lag');
+            gantt.lagLabel = lag => `${lag / 240} d`;
+            assert.equal(layer.formatLag(-960, 'minute'), '-4 d');
+            gantt.lagLabel = null;
+            assert.equal(layer.formatLag(-960, 'minute'), '-960m');
+            assert.equal(drawn, 3);
+
+            gantt.destroy();
+            gantt = make({lagLabel: () => 'given'});
+            assert.equal(gantt.ensureDependencyLayer().formatLag(60), 'given', 'set at construction');
+        });
+
         it('a custom id field: links, events and the preview use the mapped ids', () => {
             const records = [
                 {id: 'db-a', uuid: 'a', from: at(1), to: at(2), preds: []},

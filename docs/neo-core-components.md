@@ -1093,7 +1093,7 @@ Not built yet: drag and resize writing a JMAP patch (with the first user that ed
 ## GO.gantt.Gantt (2026-12-18)
 
 `src/gantt/Gantt.mjs`, a layer over neo 14.2 `Neo.gantt.Container` (`node_modules/neo.mjs/src/gantt/`; examples
-`examples/gantt/*`), with `src/gantt/DragZone.mjs` and `src/gantt/Column.mjs`. Generic like `GO.scheduler.Scheduler`:
+`examples/gantt/*`), with `src/gantt/DragZone.mjs`, `src/gantt/Column.mjs` and `src/gantt/DependencyLayer.mjs`. Generic like `GO.scheduler.Scheduler`:
 the caller maps its records to tasks and links. **No neo.mjs patch**: every gap is closed in these subclasses. Demo
 `#dev/core/Gantt` (SfProjectTask-shaped records, a finish-to-start stand-in scheduler, a "server" that saves after
 600 ms or refuses). First user: sf/projects plan view.
@@ -1105,7 +1105,8 @@ the caller maps its records to tasks and links. **No neo.mjs patch**: every gap 
 | `dependencies` | `record => [{fromId, toId, type, lag}]` (`type` FS/SS/FF/SF, else FS; `lag` in minutes); links whose ends are not rows are dropped, one per pair |
 | `taskColumns` | neo task columns; the first `type: 'tree'`. `column` and `tree` escape (GO.grid.Column, GO.grid.TreeColumn) |
 | `scheduler` | `{preview(records, change) => {id: {start, finish}}, analyse(records) => {critical, deadlineMissed}}` (Sets or arrays of ids). `preview()` runs on each new snapped position **while dragging** and on the drop (`change` = `{id, start, finish}`); the returned tasks are drawn there. `analyse()` runs on each projection. Either may be absent |
-| `nonWorking` | `{days: [0, 6], dates: ['2027-01-01']}` (Sunday 0, dates in the axis zone): the shading; null: neo's weekend |
+| `lagLabel` | `lag => '-2 d'`: the text at a link with a lag (signed minutes, never called for 0; escaped); null: neo's minutes ("-960m"). Set a new function when what it counts with changes (the working minutes of a day): the labels are drawn again |
+| `nonWorking` | `{days: [0, 6], dates: ['2027-01-01'], workingDates: ['2027-01-09']}` (Sunday 0, dates in the axis zone): the shading. `workingDates` are not shaded although their weekday or `dates` says non-working (a worked Saturday); a caller's own axis instance must be a `GO.scheduler.TimeAxis` for them. null: neo's weekend |
 | `canEditTask(record)` | false: no drag cursor, resize handles or link terminal on the bar, no pointer drag, keyboard or code move, no link from or to it |
 | `readOnly` | all of that for every task; `taskOpen` and `taskSelect` still fire. Off again restores the caller's `barDraggable` / `resizableBars` |
 | `showCritical`, `deadlines(record)`, `projectDeadline` | red critical bars; a task's deadline tick in its row; a dashed project deadline line in every row. A missed deadline (`analyse().deadlineMissed`) underlines the bar |
@@ -1171,13 +1172,22 @@ How it sits on neo (the spike, 2026-12-18; line numbers neo 14.2.0, `N` = `node_
 - Markers live in the row track (`GO.gantt.Column.cellRenderer()`, `getRowMarkers()`): neo's bars clip their content
   (`overflow: hidden`). Critical and missed-deadline classes come from the wrapper's `barRenderer`.
 
+- Shading is by whole day: `GO.scheduler.TimeAxis.workingDates` takes days out of neo's `isNonWorkingDate()`, which
+  `getNonWorkingRanges()` (rows and header) asks per day. neo observes `nonWorkingDays` / `nonWorkingDates` only, so the
+  gantt repaints rows and header itself when `nonWorking` changes.
+- Not built: shading of the hours outside working time. neo's `hour` zoom preset is inherited, but the
+  axis only knows whole days. It needs the calendar's intervals per weekday and exception date in `nonWorking`, and
+  a `getNonWorkingRanges()` of `GO.scheduler.TimeAxis` that cuts each day into them in the axis zone (DST nights) with a
+  key per range (neo builds the DOM ids of the bands from the key, today the day), used at that zoom only.
+
 Theme: `resources/scss/go/gantt/Container.scss` maps `--neo-gantt-*` to GO tokens (links `--fg-secondary-text`, summaries
 `--fg-text` mix, milestones `--hue-orange`); `--neo-timeline-*` come from `go/timeline/Column.scss`. Critical, late and
 deadline styles: `src/apps/go/gantt/Gantt.scss`; the marker box: `src/apps/go/gantt/Column.scss`. Dark mode checked.
 
 Tests: `tests/gantt.test.mjs` (projection, links, in-place updates, insert/move/remove, lock, readOnly, events, drag
 preview and cancel, analysis, markers, refused structural writers, proposal ids, gestures across a source load, read-only
-and a late start, reserved and ambiguous ids). Browser (demo, 2026-12-18): drag preview moves the successors before the drop,
+and a late start, reserved and ambiguous ids, lag label, worked dates); `e2e/ganttLabelsShading.spec.mjs` (lag label and
+shading on the demo, light and dark). Browser (demo, 2026-12-18): drag preview moves the successors before the drop,
 the "server" save replaces it, a refusal puts the bars back, Escape fires nothing, a locked bar does not move, a push
 keeps a collapsed row and the horizontal scroll, dark mode, month zoom fills the width. Synthetic `left_click_drag` does
 not start neo's drag (it needs a pause after `pointerdown`); a stepped PointerEvent sequence does.

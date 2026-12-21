@@ -3,6 +3,7 @@ import Container from '../../../node_modules/neo.mjs/src/container/Base.mjs';
 import Store     from '../../../node_modules/neo.mjs/src/data/Store.mjs';
 import Button    from '../../button/Button.mjs';
 import Gantt     from '../../gantt/Gantt.mjs';
+import TimeAxis  from '../../scheduler/TimeAxis.mjs';
 
 const dayMs = 86400000;
 
@@ -30,8 +31,19 @@ const plan = [
     [10, null, 4, 'Training <b>not bold</b>', 16, 19, 0, false, []]
 ].map(([id, parentId, sortOrder, name, from, to, percentDone, isMilestone, preds]) => ({
     id, parentId, sortOrder, name, percentDone, isMilestone, start: day(from), finish: day(to),
-    dependencies: preds.map(predecessorId => ({predecessorId, type: 'FS', lag: 0}))
+    // the links to Integration carry a lead of 960 minutes to show lagLabel; the demo's cascade() ignores the lag
+    dependencies: preds.map(predecessorId => ({predecessorId, type: 'FS', lag: id === 8 ? -960 : 0}))
 }));
+
+/**
+ * @summary A lag in working days of eight hours, as a task grid shows it: "-2 d".
+ * @param {Number} lag signed minutes
+ * @returns {String}
+ */
+const lagInDays = lag => `${lag > 0 ? '+' : '-'}${Math.abs(lag) / 480} d`;
+
+// the day keys of the axis zone (the user's), not of UTC
+const dayKey = n => TimeAxis.dayKey(new Date(base + n * dayMs));
 
 /**
  * @summary A finish-to-start cascade over the demo records: the successors of a changed task start no earlier than
@@ -94,7 +106,7 @@ const analyse = records => {
 /**
  * @summary Dev demo of GO.gantt.Gantt: SfProjectTask-like records in a store, a finish-to-start scheduler that
  * moves the successors while a bar is dragged, a "server" that answers a move after a delay (or refuses it), a
- * locked task, task and project deadlines, the critical chain, links drawn by dragging, zoom and read-only.
+ * locked task, a lag label in days, a worked Saturday, task and project deadlines, the critical chain, links drawn by dragging, zoom and read-only.
  * @class GO.dev.demo.Gantt
  * @extends Neo.container.Base
  */
@@ -131,6 +143,11 @@ class GanttDemo extends Container {
                 ui     : 'secondary',
                 text   : 'Push: rename Backend',
                 handler: 'up.onRename'
+            }, {
+                module : Button,
+                ui     : 'secondary',
+                text   : 'Toggle lag label',
+                handler: 'up.onToggleLagLabel'
             }, ...['day', 'week', 'month'].map(zoom => ({
                 module : Button,
                 ui     : 'secondary',
@@ -155,7 +172,9 @@ class GanttDemo extends Container {
             canEditTask    : record => record.id !== 4,
             deadlines      : record => record.deadline || null,
             projectDeadline: day(25),
-            nonWorking     : {days: [0, 6], dates: [new Date(base + 10 * dayMs).toISOString().slice(0, 10)]},
+            // a holiday on the second Thursday, the second Saturday is worked
+            nonWorking     : {days: [0, 6], dates: [dayKey(10)], workingDates: [dayKey(12)]},
+            lagLabel       : lagInDays,
             listeners      : {taskMove: 'up.onTaskMove', taskResize: 'up.onTaskMove', linkCreate: 'up.onLinkCreate', linkRemove: 'up.onLinkRemove', taskOpen: 'up.onTaskOpen', taskSelect: 'up.onTaskSelect'}
         }]
     }
@@ -287,6 +306,16 @@ class GanttDemo extends Container {
 
         gantt.showCritical = !gantt.showCritical;
         this.log('showCritical: ' + gantt.showCritical)
+    }
+
+    /**
+     * @summary Shows the lags in days, or in minutes as neo does.
+     */
+    onToggleLagLabel() {
+        const gantt = this.getReference('gantt');
+
+        gantt.lagLabel = gantt.lagLabel ? null : lagInDays;
+        this.log('lagLabel: ' + (gantt.lagLabel ? 'days' : 'default'))
     }
 
     /**
