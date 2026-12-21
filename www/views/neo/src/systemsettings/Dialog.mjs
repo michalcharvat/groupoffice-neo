@@ -1,7 +1,7 @@
 import Button         from '../button/Button.mjs';
-import Container      from '../../node_modules/neo.mjs/src/container/Base.mjs';
 import Toolbar        from '../../node_modules/neo.mjs/src/toolbar/Base.mjs';
 import ModuleRegistry from '../ModuleRegistry.mjs';
+import DeferredCard   from '../tab/DeferredCard.mjs';
 import HeaderButton   from '../tab/HeaderButton.mjs';
 import SettingsCards  from '../tab/SettingsCards.mjs';
 import ConfirmDialog  from '../view/ConfirmDialog.mjs';
@@ -25,8 +25,11 @@ import {CORE_CARDS, mayManage} from './cards.mjs';
  *
  * A module's settings card extends GO.systemsettings.Panel (Module settings form);
  * any card may implement its interface (load, isModified, validate, save, needsReload).
- * Save validates all cards, saves the ones that implement save() and closes; when a card
- * reports needsReload (saved page title, colours, logo; changed modules) all windows reload.
+ * Only the shown card loads (GO.tab.DeferredCard): its panel is imported, created and load()ed when the card
+ * first shows, so opening the dialog costs one card. The list names every card from the registry.
+ * Save validates the cards that were opened, saves the ones that implement save() and closes; cards never
+ * opened are left alone. When a card reports needsReload (saved page title, colours, logo; changed modules)
+ * all windows reload.
  *
  * Fires `cardChange` {itemId} with the shown card, once its first card shows and on every
  * switch: the main view puts it in the address ("#systemsettings/<itemId>"), so a card can be linked.
@@ -61,6 +64,12 @@ class Dialog extends Window {
     itemIds = []
 
     /**
+     * The import error shown in the footer, cleared when a retry succeeds
+     * @member {String|null} importError=null
+     */
+    importError = null
+
+    /**
      * The cards are added and the first one shows: card changes are reported from now on
      * @member {Boolean} cardsShown=false
      */
@@ -76,7 +85,11 @@ class Dialog extends Window {
             reference: 'cards',
             flex     : 1,
             items    : [],
-            listeners: {activeIndexChange: () => me.fireCardChange()}
+            listeners: {
+                activeIndexChange: () => me.fireCardChange(),
+                // the panel's import failed: the card stays empty, a click on it tries again
+                cardError        : ({error}) => me.showError(me.importError = error.message || String(error))
+            }
         }, {
             module: Toolbar,
             cls   : ['go-dialog-buttons'],
@@ -109,10 +122,18 @@ class Dialog extends Window {
     }
 
     /**
-     * @returns {Neo.component.Base[]} the cards' panels
+     * @returns {Neo.component.Base[]} the panels of the cards that were opened and loaded, in card order
      */
     get panels() {
-        return this.cards.getCardContainer().items.map(card => card.items[0])
+        return this.cards.getCardContainer().items.map(card => card.panel).filter(Boolean)
+    }
+
+    /**
+     * @param {Neo.component.Base} panel
+     * @returns {Number} the index of the panel's card
+     */
+    indexOfPanel(panel) {
+        return this.cards.getCardContainer().items.findIndex(card => card.panel === panel)
     }
 
     async onConstructed() {
@@ -123,27 +144,31 @@ class Dialog extends Window {
         me.isLoading = t('Loading...');
 
         try {
-            await me.addCards()
-        } catch (e) {
-            notifyError(me, e)
-        }
+            // the opener listens to cardChange only once Neo.create() returned
+            await Promise.resolve();
 
-        if (me.isDestroyed) {
-            return
-        }
+            if (me.isDestroyed) {
+                return
+            }
 
-        try {
-            const index = me.cards.activeIndex;
+            me.addCards();
+
+            const index  = me.cards.activeIndex,
+                  target = me.activeItem ? me.indexOfCard(me.activeItem) : -1,
+                  shown  = target > -1 ? target : index;
 
             me.cardsShown = true;
-            me.activeItem && me.showCard(me.activeItem);
+            // also when it is the active one: on a phone the card's page instead of the list
+            target > -1 && me.cards.showCardAt(target);
             // another card: its activeIndexChange reports it
-            me.cards.activeIndex === index && me.fireCardChange();
+            shown === index && me.fireCardChange();
 
-            // settled and async: a card whose load fails (even synchronously) must not stop the others or keep the mask up
-            const results = await Promise.allSettled(me.panels.map(async panel => panel.load?.()));
-
-            results.forEach(({status, reason}) => status === 'rejected' && console.error(reason))
+            // the card masks itself from now on; Save waits for the shown card (by its index: the tab container may
+            // apply a new activeIndex later)
+            me.isLoading = false;
+            await me.cards.materialiseCard(shown)
+        } catch (e) {
+            notifyError(me, e)
         } finally {
             if (!me.isDestroyed) {
                 me.isLoading = false;
@@ -154,39 +179,55 @@ class Dialog extends Window {
     }
 
     /**
-     * @summary Adds the core cards the user may see, then the modules' cards.
+     * @summary Adds the core cards the user may see, then the modules' cards: empty, each loads when it shows.
      * @protected
      */
-    async addCards() {
+    addCards() {
         let me = this;
 
-        const core = await Promise.all(CORE_CARDS().filter(card => card[4]()).map(async ([itemId, title, icon, load]) =>
-                  ({itemId, title, icon, panel: (await load()).default})
-              )),
-              modules = await ModuleRegistry.loadSettingsPanels('systemSettings', mayManage);
+        const core    = CORE_CARDS().filter(card => card[4]()).map(([itemId, title, icon, load]) => ({itemId, title, icon, load})),
+              modules = ModuleRegistry.getSettingsPanels('systemSettings', mayManage);
 
-        if (me.isDestroyed) {
-            return
-        }
-
-        // the modules' cards (A-Z, loadSettingsPanels()) under a separator line
-        [...core, ...modules].forEach(({itemId, title, icon, iconCls, panel, config}, index) => {
+        // the modules' cards (A-Z, getSettingsPanels()) under a separator line
+        [...core, ...modules].forEach(({itemId, title, icon, iconCls, load}, index) => {
             me.itemIds.push(itemId);
-            const card = me.cards.add({
-                      module: Container,
-                      cls   : ['go-settings-card'],
-                      header: {module: HeaderButton, text: title, icon, iconCls, cls: index && index === core.length ? ['go-settings-group-start'] : []},
-                      layout: {ntype: 'vbox', align: 'stretch'},
-                      items : [{module: panel, flex: 1, ...config}]
-                  }),
-                  cardPanel = card.items[0];
-
-            cardPanel.on({
-                loaderror: ({error}) => me.showError(error.message || String(error)),
-                // field errors show on the fields, the rest here
-                saveerror: ({error}) => me.showError([error.message || String(error), ...cardPanel.unmappedErrors || []].join(' '))
+            me.cards.add({
+                module : DeferredCard,
+                cls    : ['go-settings-card'],
+                header : {module: HeaderButton, text: title, icon, iconCls, cls: index && index === core.length ? ['go-settings-group-start'] : []},
+                load,
+                prepare: panel => me.prepareCard(panel)
             })
         })
+    }
+
+    /**
+     * @summary Shows the panel's errors in the dialog and loads it, when its card first shows.
+     * @param {Neo.component.Base} panel
+     * @returns {Promise}
+     * @protected
+     */
+    async prepareCard(panel) {
+        let me = this;
+
+        // a retried import succeeded: its error goes
+        if (me.importError && me.getReference('error')?.text === me.importError) {
+            me.showError('')
+        }
+        me.importError = null;
+
+        panel.on({
+            loaderror: ({error}) => me.showError(error.message || String(error)),
+            // field errors show on the fields, the rest here
+            saveerror: ({error}) => me.showError([error.message || String(error), ...panel.unmappedErrors || []].join(' '))
+        });
+
+        try {
+            await panel.load?.()
+        } catch (e) {
+            // a card whose load fails still opens (and saves nothing: SettingsPanel.save() refuses it)
+            console.error(e)
+        }
     }
 
     /**
@@ -210,6 +251,16 @@ class Dialog extends Window {
             return
         }
 
+        const index = this.indexOfCard(itemId);
+
+        index > -1 && this.cards.showCardAt(index)
+    }
+
+    /**
+     * @param {String} itemId
+     * @returns {Number} the card's index, -1 when there is none
+     */
+    indexOfCard(itemId) {
         let index = this.itemIds.indexOf(itemId);
 
         if (index < 0 && itemId) {
@@ -218,7 +269,7 @@ class Dialog extends Window {
             matches.length === 1 && (index = this.itemIds.indexOf(matches[0]))
         }
 
-        index > -1 && this.cards.showCardAt(index)
+        return index
     }
 
     /**
@@ -238,13 +289,14 @@ class Dialog extends Window {
         me.showError('');
 
         try {
-            // all cards: each invalid one is marked in the card list
-            const valid   = await Promise.all(panels.map(async panel => !panel.validate || await panel.validate())),
-                  invalid = valid.flatMap((ok, index) => ok ? [] : [index]);
+            // the opened cards: each invalid one is marked in the card list
+            const valid = await Promise.all(panels.map(async panel => !panel.validate || await panel.validate()));
 
             if (me.isDestroyed) {
                 return false
             }
+
+            const invalid = valid.flatMap((ok, index) => ok ? [] : [me.indexOfPanel(panels[index])]);
 
             me.cards.markInvalid(invalid);
 
@@ -271,7 +323,7 @@ class Dialog extends Window {
             const failed = results.indexOf(false);
 
             if (failed > -1) {
-                const index = panels.indexOf(saving[failed]);
+                const index = me.indexOfPanel(saving[failed]);
 
                 // a server-side error: the card is marked in the list too
                 me.cards.markInvalid([index]);

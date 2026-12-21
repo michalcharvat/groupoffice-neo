@@ -1,4 +1,5 @@
 import {attachPageSharedAppWorker, cleanUp, component, credentials, expect, jmap, login, openModule, openSystemSettings, test, until} from 'go-neo-e2e';
+import {domQuiet} from 'go-neo-e2e/settings';
 import {abHelpers, sharedBooks} from './helpers.mjs';
 
 // What the other address book specs leave out: the contact menu's Send (vCard) and Print, the detail's phone and
@@ -267,6 +268,8 @@ test('addressbook custom fields: a contact field set is enabled for organization
 			  saveId   = await component(app, {reference: 'saveButton'}, {rootId: dialogId});
 		// the dialog's load sets the helper fields: edits before it are lost
 		await until(async () => (await app.getComponent(saveId, ['disabled'])).disabled === false, 'the dialog loaded');
+		// its values may still be on the way to the inputs: typing before they land is overwritten
+		await domQuiet(page, dialogId);
 		await dialog.locator('input[name="name"]').fill(setName);
 		await page.locator(`#${forId}-trigger-picker`).click();
 		await page.locator(`#${forId}__picker`).getByRole('option', {name: 'Organizations', exact: true}).click();

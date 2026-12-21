@@ -474,18 +474,17 @@ class ModuleRegistry {
     }
 
     /**
-     * @summary Loads the settings cards the modules register under `key`.
+     * @summary The settings cards the modules register under `key`, without loading their panels.
      *
      * The settings cards modules register under `key` ('userSettings' or 'systemSettings'),
      * one config or an array of them: {title, icon or iconCls, itemId, panel: () => import(...)}.
-     * The panels' code is loaded; a module whose panel fails to load is left out.
      * Sorted A-Z by title in the user's language (Czech "Č", "Ch" in their place), whatever order the modules
-     * registered or their panels loaded in.
+     * registered in. `load()` imports the panel: {default: neo class, config?}.
      * @param {String} key
      * @param {Function} [filter] (module) => Boolean, e.g. the user's rights
-     * @returns {Promise<Object[]>} {module, title, icon, iconCls, itemId, panel: neo class}
+     * @returns {Object[]} {module, title, icon, iconCls, itemId, load}
      */
-    async loadSettingsPanels(key, filter = () => true) {
+    getSettingsPanels(key, filter = () => true) {
         const entries = this.#accessible().filter(m => m[key] && filter(m)).flatMap(m =>
             [].concat(m[key]).map((settings, i) => ({
                 module : m,
@@ -501,17 +500,30 @@ class ModuleRegistry {
             }))
         );
 
+        // GO's "pt_br" is no BCP 47 tag (RangeError); equal titles by itemId, so the order never depends on registration
+        const collator = new Intl.Collator(language().replace(/_/g, '-')),
+              title    = entry => String(entry.title ?? '');
+
+        return entries.sort((a, b) => collator.compare(title(a), title(b)) || collator.compare(a.itemId, b.itemId))
+    }
+
+    /**
+     * @summary Loads the settings cards the modules register under `key` (getSettingsPanels()).
+     *
+     * The panels' code is loaded; a module whose panel fails to load is left out.
+     * @param {String} key
+     * @param {Function} [filter] (module) => Boolean, e.g. the user's rights
+     * @returns {Promise<Object[]>} {module, title, icon, iconCls, itemId, panel: neo class, config}
+     */
+    async loadSettingsPanels(key, filter = () => true) {
+        const entries = this.getSettingsPanels(key, filter);
+
         const loaded = await Promise.all(entries.map(entry => entry.load().then(({default: panel, config}) => ({panel, config})).catch(e => {
             console.error(`${key} of ${entry.module.name}`, e);
             return null
         })));
 
-        // GO's "pt_br" is no BCP 47 tag (RangeError); equal titles by itemId, so the order never depends on registration
-        const collator = new Intl.Collator(language().replace(/_/g, '-')),
-              title    = entry => String(entry.title ?? '');
-
         return entries.map(({load, ...entry}, i) => ({...entry, ...loaded[i]})).filter(entry => entry.panel)
-            .sort((a, b) => collator.compare(title(a), title(b)) || collator.compare(a.itemId, b.itemId))
     }
 
     /**

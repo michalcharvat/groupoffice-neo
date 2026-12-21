@@ -25,12 +25,13 @@ test('login and System settings mask while they load; no divider before the row 
 
 	const app = await neuralLink.connectToApp('go');
 
-	await watchMask(page, '.neo-dialog > .neo-load-mask');
+	// the shown card masks itself while it loads (GO.tab.DeferredCard)
+	await watchMask(page, '.neo-dialog .go-settings-card > .neo-load-mask');
 	const dialogId = await openSystemSettings(app, 'cron');
 
 	await until(() => component(app, {className: 'GO.list.ActionTableGrid'}, {rootId: dialogId}), 'a grid');
 	expect(await page.evaluate(() => window.maskSeen), 'settings dialog masked while loading').toBe(true);
-	await expect(page.locator(`#${dialogId} > .neo-load-mask`)).toHaveCount(0, {timeout: 30000});
+	await expect(page.locator(`#${dialogId} .neo-load-mask`)).toHaveCount(0, {timeout: 30000});
 
 	await app.callMethod(dialogId, 'showCard', ['users']);
 

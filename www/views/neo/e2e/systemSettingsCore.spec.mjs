@@ -1,5 +1,5 @@
 import {component, confirm, credentials, expect, jmap, login, openSystemSettings, test, until} from './neuralLink.mjs';
-import {coreModule, dialogButton, exists, openCard, setCoreSettings, settingsReady} from './settingsHelpers.mjs';
+import {coreModule, dialogButton, domQuiet, exists, openCard, setCoreSettings, settingsReady} from './settingsHelpers.mjs';
 
 // System settings as an administrator (docs/neo-test-coverage.md, card C05): the dialog (GO.systemsettings.Dialog:
 // card list, the card in the address, invalid cards, discard question), the core settings cards Search,
@@ -199,6 +199,7 @@ test('Save with an invalid field shows and marks its card and saves nothing', as
 		  cardsId  = await component(app, {className: 'GO.tab.SettingsCards'}, {rootId: dialogId}),
 		  index    = (await app.getComponent(cardsId, ['activeIndex'])).activeIndex;
 
+	await domQuiet(page, dialogId);
 	await page.locator(`#${emailId} input`).fill('');
 	await openCard(page, app, dialogId, 'Search', 'GO.systemsettings.SearchPanel');
 	await page.locator('#' + saveId).click();

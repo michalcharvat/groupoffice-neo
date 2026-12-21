@@ -28,10 +28,10 @@ export async function setCoreSettings(page, settings) {
 }
 
 /**
- * Waits until System settings loaded its cards (the Save button is enabled then)
+ * Waits until System settings loaded its shown card (the Save button is enabled then)
  * @param {Object} app
  * @param {String} dialogId
- * @param {Number} [timeout=30000] longer on an instance with many modules (each loads its card)
+ * @param {Number} [timeout=30000]
  */
 export async function settingsReady(app, dialogId, timeout = 30000) {
 	const saveId = await component(app, {reference: 'saveButton'}, {rootId: dialogId});
@@ -41,7 +41,24 @@ export async function settingsReady(app, dialogId, timeout = 30000) {
 }
 
 /**
- * Clicks a card in the card list of System settings like a user and returns the id of its panel
+ * Waits until the DOM under `id` had no change for 200 ms: a card that just loaded may still have its values on the way
+ * to the inputs, and typing before they land is overwritten (users never type that fast)
+ * @param {Object} page
+ * @param {String} id
+ */
+export async function domQuiet(page, id) {
+	await page.evaluate(id => new Promise(resolve => {
+		let timer = setTimeout(done, 200);
+		const observer = new MutationObserver(() => {clearTimeout(timer); timer = setTimeout(done, 200)});
+
+		function done() {observer.disconnect(); resolve()}
+
+		observer.observe(document.getElementById(id) || document.body, {childList: true, subtree: true, attributes: true, characterData: true})
+	}), id)
+}
+
+/**
+ * Clicks a card in the card list of System settings like a user and returns the id of its panel, once it loaded
  * @param {Object} page
  * @param {Object} app
  * @param {String} dialogId
@@ -53,7 +70,14 @@ export async function openCard(page, app, dialogId, title, className) {
 	const cardsId = await component(app, {className: 'GO.tab.SettingsCards'}, {rootId: dialogId});
 
 	await page.locator(`#${cardsId} > .neo-tab-header-toolbar`).getByText(title, {exact: true}).click();
-	return until(() => component(app, {className}, {rootId: dialogId}), 'the card ' + title)
+
+	const panelId = await until(() => component(app, {className}, {rootId: dialogId}), 'the card ' + title),
+		  cardId  = (await app.callMethod(panelId, 'up', [{className: 'GO.tab.DeferredCard'}]))?.id;
+
+	// a card loads when it first shows (GO.tab.DeferredCard): its panel is published once loaded
+	cardId && await until(async () => (await app.getComponent(cardId, ['panel'])).panel, 'the card ' + title + ' loaded');
+	await domQuiet(page, dialogId);
+	return panelId
 }
 
 /**
