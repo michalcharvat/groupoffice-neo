@@ -595,6 +595,9 @@ hex only (`hexColor()`), so user data never reaches a style.
   custom field row colour wins).
 - **Scheduler** `backgrounds: [{resourceId, startDate, endDate, tone: 'warning'}]` or `color: 'E53935'`.
 - **Avatars**: `principalAvatarHtml(p, ['go-avatar-xsmall'])` in a timeline bar.
+- **Folding section**: `detailsHtml(t('Birthdays'), itemListHtml(rows), {color: 'purple', open: true, cls, data})`
+  (`src/detail/cells.mjs`) writes `<details class="go-details">`; `color` (hex or a theme hue, as `itemListHtml()`)
+  draws a stripe along the whole section, folded, open or empty. Anything else, or no colour, draws none.
 - **Markup helpers**: `<details class="go-details"><summary>…</summary>…</details>`; `<span class="go-spinner"></span>`
   in a `role="status"` host; `go-pad` insets any container (a card and a dialog body's child keep their own); a flex
   gap is `go-gap-sm`.

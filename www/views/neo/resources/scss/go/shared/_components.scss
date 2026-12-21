@@ -476,6 +476,13 @@ $go-filetypes: (
     .go-details[open] > summary::before {
         transform: rotate(90deg);
     }
+
+    // detailsHtml() color: a stripe along the whole section, folded too (inline --go-item-color, as item list rows)
+    .go-details-colored {
+        border-left : go.dp(3) solid var(--go-item-color);
+        margin      : go.dp(4) 0 go.dp(8);
+        padding-left: go.dp(8);
+    }
 }
 
 // Comment bubbles (GOUI CommentList; GO.detail.CommentsPanel and modules' message lists through commentHtml()), shared

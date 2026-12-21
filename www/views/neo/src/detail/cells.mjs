@@ -236,8 +236,40 @@ export function tableHtml(heads, rows, {cls = '', lines = true, totals = null, s
     return scroll ? `<div class="go-detail-table-scroll">${table}</div>` : table
 }
 
-// itemListHtml() colour accents by name: the theme's hue tokens (light and dark)
+// colour accents by name (itemListHtml(), detailsHtml()): the theme's hue tokens (light and dark)
 const hues = ['red', 'pink', 'purple', 'blue', 'cyan', 'green', 'yellow', 'orange', 'brown', 'bluegrey'];
+
+/**
+ * @summary The inline style of a colour accent, which the theme draws as a stripe: a hex colour of the data (as
+ * hexColor()) or a theme hue by name; anything else none, so other data never reaches the style attribute.
+ * @param {String|null} color
+ * @returns {String} HTML attribute with a leading space, '' without a colour
+ */
+const accentStyle = color => {
+    const hex    = hexColor(color),
+          accent = hex ? '#' + hex : hues.includes(color) ? `var(--hue-${color})` : null;
+
+    return accent ? ` style="--go-item-color:${accent}"` : ''
+};
+
+/**
+ * @summary A folding section (`<details class="go-details">`) with an optional colour stripe along its whole left
+ * edge, summary and content, folded or open (the sections of a dashboard's My day).
+ *
+ *     el.html = detailsHtml(t('Birthdays'), itemListHtml(rows), {color: 'purple', open: true})
+ * @param {String|{html: String}} summary text (escaped) or {html}
+ * @param {String} content trusted markup, '' for an empty section
+ * @param {Object} [options] {color, open, cls, data}: color as in itemListHtml() (hex or a theme hue, anything else no
+ *     stripe); cls and data (data-name attributes) go on the `<details>`
+ * @returns {String} HTML
+ */
+export function detailsHtml(summary, content, {color = null, open = false, cls = '', data = null} = {}) {
+    const style   = accentStyle(color),
+          classes = ['go-details', style ? 'go-details-colored' : '', cls].filter(Boolean).join(' ');
+
+    return `<details class="${escapeHtml(classes)}"${style}${dataAttributes(data)}${open ? ' open' : ''}>`
+        + `<summary>${toHtml(summary)}</summary>${content ?? ''}</details>`
+}
 
 /**
  * @summary A list of items (agenda entries, tasks, mails of a dashboard widget or a report): a lead column (a time),
@@ -267,15 +299,14 @@ export function itemListHtml(rows, {cls = ''} = {}) {
         }
 
         const {id = null, lead = null, title = '', sub = null, trailing = null, color = null, action = null, data = null, cls: own = '', tooltip = null} = row,
-              hex      = hexColor(color),
-              accent   = hex ? '#' + hex : hues.includes(color) ? `var(--hue-${color})` : null,
+              style    = accentStyle(color),
               has      = value => value !== null && value !== undefined && value !== '',
-              classes  = ['go-item-list-row', id != null ? 'go-item-list-link' : '', accent ? 'go-item-list-colored' : '', own].filter(Boolean).join(' '),
+              classes  = ['go-item-list-row', id != null ? 'go-item-list-link' : '', style ? 'go-item-list-colored' : '', own].filter(Boolean).join(' '),
               button   = action ? `<button type="button" class="go-item-list-action" data-action="${escapeHtml(action.name ?? '')}"`
                   + ` title="${escapeHtml(action.title ?? '')}" aria-label="${escapeHtml(action.title ?? '')}"><i class="go-icon" aria-hidden="true">${escapeHtml(action.icon)}</i></button>` : '';
 
         // a row with its own action button is no button itself (no nested controls), as cellHtml()
-        return `<li class="${escapeHtml(classes)}"${accent ? ` style="--go-item-color:${accent}"` : ''}`
+        return `<li class="${escapeHtml(classes)}"${style}`
             + (id != null ? ` data-id="${escapeHtml(id)}" tabindex="0"${action ? '' : ' role="button"'}` : '')
             + (has(tooltip) ? ` title="${escapeHtml(tooltip)}"` : '') + dataAttributes(data) + '>'
             + (has(lead) ? `<span class="go-item-list-lead">${toHtml(lead)}</span>` : '')
