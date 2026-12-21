@@ -734,20 +734,23 @@ class Panel extends Container {
     }
 
     /**
-     * @summary Shows "Loading...", then the items of loadMoreMenu(); the answer is dropped when the record
-     * changed, the menu was closed or opened again meanwhile.
+     * @summary Shows "Loading...", then the items of loadMoreMenu(); the answer is dropped when another
+     * record shows, the menu was closed or opened again meanwhile. The same record set again (the list's row after the
+     * route's load) keeps the menu and its items are asked for again: they fit the newer object.
      * @returns {Promise<Boolean>} false: keep the menu closed
      * @protected
      */
     async rebuildMoreMenu() {
         let me         = this,
             more       = me.getReference('moreButton'),
-            record     = me.record,
             generation = me.moreMenuGeneration = (me.moreMenuGeneration || 0) + 1,
-            stale      = () => me.isDestroyed || generation !== me.moreMenuGeneration || me.record !== record,
-            loading, items;
+            // showRecord() raises the generation for another record
+            stale      = () => me.isDestroyed || generation !== me.moreMenuGeneration,
+            // closed by a click or outside: the loading list is still the button's, now hidden
+            closed     = () => stale() || more.menuListReady !== loading || more.menuList.hidden,
+            loading, record, items;
 
-        if (!record) {
+        if (!me.record) {
             return false
         }
 
@@ -761,7 +764,10 @@ class Panel extends Container {
         more.menuList.hidden = false;
 
         try {
-            items = await me.loadMoreMenu(record, me.createMoreMenu());
+            do {
+                record = me.record;
+                items  = await me.loadMoreMenu(record, me.createMoreMenu())
+            } while (items && !closed() && me.record !== record);
 
             // a menu of the host's own items (ContactDetail menuItems) gets Customize layout too
             const layoutItems = items && !items.some(item => item.id === 'customizeLayout') ? me.createLayoutMenuItems() : [];
@@ -771,18 +777,17 @@ class Panel extends Container {
             items = null
         }
 
-        // closed by a click or outside: the loading list is still the button's, now hidden
-        if (stale() || !items || more.menuListReady !== loading || more.menuList.hidden) {
+        if (!items || closed()) {
             // the loading list must not stay open
             !me.isDestroyed && more.menuListReady === loading && (more.menuList.hidden = true);
             return false
         }
 
         more.menu = items;
-        more.setMenuItemDisabled('delete', !me.canDelete(record));
-        me.copyLink && more.setMenuItemDisabled('copyLink', !me.getRoute(record));
+        me.syncMoreMenu(me.record);
         await more.menuListReady;
-        return !stale()
+        // set again while the list was built: its items are the older object's
+        return !stale() && (me.record === record || me.rebuildMoreMenu())
     }
 
     /**

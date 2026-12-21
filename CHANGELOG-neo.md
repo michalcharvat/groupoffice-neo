@@ -1,3 +1,4 @@
+- Core: in the new web client the ⋮ menu of a detail (e.g. a contact) no longer closes by itself when it is opened right after the record, while the list is still loading
 - Core: in the new web client a Gantt chart can show the lag of a link in the module's own units (e.g. "-2 d" instead of "-960m") and leaves a worked day on a weekend unshaded; the lag and milestone labels are readable in the dark theme
 - Core: in the new web client an icon in a list of the settings (e.g. the tick in the Default column) shows as the icon instead of its name
 - Core: in the new web client a folding section can have a coloured stripe along its left edge, which stays visible when the section is folded or empty
