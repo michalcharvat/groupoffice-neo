@@ -2,6 +2,7 @@
 - Calendar: in the new web client a reminder set before the start that you see only after the event started (e.g. you were logged out) says "Started: ..." instead of looking like one for an upcoming event
 - Calendar: in the new web client the split view sorts the calendars by name, gives every calendar a row of the same height with 5 events per day and "+ x more", and scrolls with the days staying in sight
 - Calendar: in the new web client the calendars of a view (Create view, Edit view) are sorted by name and have a "Select all" box
+- Core: the groupoffice-neo Debian package installs php-zip itself (creating demo data failed without it) and no longer contains the modules' test scripts
 - Core: in the new web client a logo, a vessel or another picture that is not a person's photo is shown whole in a form (e.g. an organization's picture) instead of being cut to a circle; a person's photo stays round
 - Core: in the new web client radio buttons look like radio buttons: a circle with a dot in the checked one, with more room between the options, instead of a tick like a checkbox
 - Core: in the new web client the ⋮ menu of a detail (e.g. a contact) no longer closes by itself when it is opened right after the record, while the list is still loading
