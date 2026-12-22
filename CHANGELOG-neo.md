@@ -1,3 +1,4 @@
+- Address book: Security: SQL injection fixed in the filter that looks for duplicate contacts. Any logged-in user could use it to read data from the whole database, also without access to the address book
 - Core: in the new web client reminders that have expired, e.g. of an event that is over, are no longer shown after login, and a shown one goes away when it expires
 - Calendar: in the new web client a reminder set before the start that you see only after the event started (e.g. you were logged out) says "Started: ..." instead of looking like one for an upcoming event
 - Calendar: in the new web client the split view sorts the calendars by name, gives every calendar a row of the same height with 5 events per day and "+ x more", and scrolls with the days staying in sight
