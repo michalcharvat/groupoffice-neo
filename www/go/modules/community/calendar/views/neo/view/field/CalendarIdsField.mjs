@@ -7,8 +7,8 @@ import {escapeHtml, isLightColor} from '../../../../../../../../views/neo/src/Fo
 const t = translator('community', 'calendar');
 
 /**
- * Calendars of a view (GOUI ViewWindow check list): every calendar the user can see with
- * a coloured check box, a right click on a row offers select all, select none and deselect others.
+ * @summary Calendars of a view (GOUI ViewWindow check list): every calendar the user can see, by name, with a coloured check
+ * box; the first row checks all or none, a right click on a row offers select all, select none and deselect others.
  * Value: array of calendar ids.
  */
 class CalendarIdsField extends Field {
@@ -30,9 +30,12 @@ class CalendarIdsField extends Field {
         this.load()
     }
 
+    /**
+     * @summary Loads every calendar the user can see, by name.
+     */
     async load() {
         try {
-            const {list} = await client.queryGet('Calendar', {sort: [{property: 'sortOrder'}, {property: 'name'}], properties: ['id', 'name', 'color']});
+            const {list} = await client.queryGet('Calendar', {sort: [{property: 'name'}], properties: ['id', 'name', 'color']});
             this.calendars = list;
             this.isDestroyed || this.renderControl()
         } catch (e) {
@@ -45,21 +48,46 @@ class CalendarIdsField extends Field {
     }
 
     /**
-     * @summary One row per calendar: its coloured check box (black tick on a light colour) and name.
+     * @summary Every calendar is checked.
+     * @returns {Boolean}
+     */
+    get allChecked() {
+        const ids = this.value || [];
+
+        return this.calendars.length > 0 && this.calendars.every(c => ids.includes(String(c.id)))
+    }
+
+    /**
+     * @summary The "Select all" row, then one row per calendar: its coloured check box (black tick on a light colour) and name.
      * @returns {Object[]}
      */
     createControl() {
         const ids = this.value || [];
 
-        return [{tag: 'ul', cls: ['go-cal-ids-list'], cn: this.calendars.map(c => ({
+        return [{tag: 'ul', cls: ['go-cal-ids-list'], cn: [{
+            tag: 'li', cls: ['go-cal-ids-row', 'go-cal-ids-all'], cn: [
+                {tag: 'span', cls: ['go-check', this.allChecked ? 'go-checked' : null].filter(Boolean)},
+                {tag: 'span', cls: ['go-cal-check-text'], text: t('Select all')}
+            ]
+        }, ...this.calendars.map(c => ({
             tag: 'li', cls: ['go-cal-ids-row'], 'data-cid': String(c.id), cn: [
                 {tag: 'span', cls: ['go-check', 'go-cal-check', ids.includes(String(c.id)) ? 'go-checked' : null, isLightColor(c.color || '356772') ? 'go-dark-tick' : null].filter(Boolean), style: {color: '#' + (c.color || '356772')}},
                 {tag: 'span', cls: ['go-cal-check-text'], html: escapeHtml(c.name)}
             ]
-        }))}]
+        }))]}]
     }
 
+    /**
+     * @summary Toggles the row's calendar, or all of them on the "Select all" row.
+     * @param {Object} data
+     */
     onRowClick(data) {
+        if (data.path.some(n => n.cls?.includes('go-cal-ids-all'))) {
+            // not loaded (yet): no list to choose from, the stored choice stays
+            this.calendars.length && this.userChange(this.allChecked ? [] : this.calendars.map(c => String(c.id)));
+            return
+        }
+
         const id  = data.path.find(n => n.data?.cid)?.data.cid,
               ids = this.value || [];
 
@@ -81,8 +109,8 @@ class CalendarIdsField extends Field {
             items   : [
                 {text: t('Select all'), handler: () => me.userChange(me.calendars.map(c => String(c.id)))},
                 {text: t('Select none'), handler: () => me.userChange([])},
-                {text: t('Deselect others'), handler: () => id && me.userChange([id])}
-            ]
+                id && {text: t('Deselect others'), handler: () => me.userChange([id])}
+            ].filter(Boolean)
         })
     }
 }

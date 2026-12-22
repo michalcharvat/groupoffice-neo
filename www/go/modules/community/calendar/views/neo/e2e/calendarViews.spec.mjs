@@ -1,4 +1,4 @@
-import {cleanUp, component, credentials, expect, jmap, login, openModule, records, test, until} from 'go-neo-e2e';
+import {cleanUp, component, credentials, drawn, expect, jmap, login, openModule, records, test, until} from 'go-neo-e2e';
 import {createEvent, gone, hash, menu, prefix as basePrefix, ready, reloadApp, setPrefs, storedEvent, writableCalendar} from './calendarHelpers.mjs';
 
 // What the week, month, split and timeline views draw and do with the mouse, like a user sees and uses them.
@@ -247,5 +247,66 @@ test('calendar: the split view fetches a calendar of a saved view that is not su
 		page.context().pages().filter(p => p !== page).forEach(p => p.close().catch(() => {}))
 	} finally {
 		await jmap(page, [['CalendarView/set', {destroy: [v.id]}, 'v'], ['Calendar/set', {destroy: [c.id]}, 'c']])
+	}
+});
+
+test('calendar: the split view sorts its calendars by name, shows five events of a day and "+ n more", and scrolls', async ({neuralLink, page}) => {
+	await login(page, credentials('admin_'));
+
+	// made in another order than their names; the last one has the events
+	const names = ['e', 'c', 'a', 'd', 'b', 'f'],
+		  [[, {created}]] = await jmap(page, [['Calendar/set', {create: Object.fromEntries(names.map(n => [n, {name: `${prefix} split ${n}`, color: '6a1b9a', isVisible: true}]))}, 'c']]),
+		  ids  = Object.fromEntries(names.map(n => [n, String(created[n].id)]));
+
+	try {
+		// Tuesday seven events, Wednesday six
+		for (const [day, count] of [['02', 7], ['03', 6]]) {
+			for (let i = 0; i < count; i++) {
+				await createEvent(page, {calendarId: ids.a, title: `${prefix} split ${day} ${i}`, start: `2027-02-${day}T${pad(8 + i)}:00:00`})
+			}
+		}
+
+		await page.setViewportSize({width: 1280, height: 720});
+		await reloadApp(page);
+		const app    = await neuralLink.connectToApp('go'),
+			  viewId = await openModule(app, 'calendar/split-5/2027-02-01'),
+			  split  = page.locator('.go-cal.split:not(.timeline)'),
+			  row    = split.locator(`ol[data-calid="${ids.a}"]`);
+
+		await app.callMethod(viewId, 'initialLoad.then');
+		await expect(row.locator('[data-uid]')).toHaveCount(13, {timeout: 20000});
+		await drawn(page, split, 'the split view');
+
+		// between them may be the user's own shown calendars
+		const order = await split.locator('ol').evaluateAll(rows => rows.map(r => r.dataset.calid));
+		expect(order.filter(id => Object.values(ids).includes(id))).toEqual(['a', 'b', 'c', 'd', 'e', 'f'].map(n => ids[n]));
+
+		// the busy row is as high as the others
+		const heights = await split.locator('ol').evaluateAll(rows => rows.map(r => Math.round(r.getBoundingClientRect().height)));
+		expect(new Set(heights).size, heights.join()).toBe(1);
+
+		// seven events: five and "+ 2 more"; six fit in the row
+		const tuesday = row.locator('li[data-date="2027-02-02"]');
+		await expect(tuesday.locator('.more')).toBeVisible();
+		await expect(tuesday.locator('.more')).toHaveText('+ 2 more');
+		await expect(row.locator('li[data-date="2027-02-03"] .more')).toBeHidden();
+
+		const box   = await row.boundingBox(),
+			  sixth = await row.locator('[data-uid]', {hasText: `${prefix} split 03 5`}).boundingBox();
+		expect(sixth.y + sixth.height, 'the sixth event is inside the row').toBeLessThanOrEqual(box.y + box.height + 1);
+
+		// the rows are higher than the window: the view scrolls, the days stay in sight
+		const head = split.locator('> ul'),
+			  top  = (await head.boundingBox()).y;
+		await split.locator(`ol[data-calid="${ids.f}"]`).scrollIntoViewIfNeeded();
+		await expect(split.locator(`ol[data-calid="${ids.f}"]`)).toBeInViewport();
+		expect(await split.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
+		expect(Math.abs((await head.boundingBox()).y - top)).toBeLessThanOrEqual(1);
+		await split.evaluate(node => node.scrollTop = 0);
+
+		await tuesday.locator('.more').click();
+		await until(async () => hash(page) === 'calendar/day/2027-02-02', 'the day')
+	} finally {
+		await jmap(page, [['Calendar/set', {destroy: Object.values(ids)}, 'c']])
 	}
 });

@@ -193,7 +193,7 @@ Paths: `G` = `views/goui/script/`, `N` = `views/neo/` (both under `www/go/module
 
 | # | Behaviour | 26 GOUI | neo | test | e2e |
 |---|---|---|---|---|---|
-| 105 | Split view: a row per shown calendar (name, colour) over the days of the week, "Wk" head, "+ n more" → day | G`SplitView.ts:78` | N`view/SplitView.mjs:86` | calendar.spec:410 uses a row cell; names, colours, "+ n more" not asserted | ◐ |
+| 105 | Split view: a row per shown calendar (name, colour), sorted by name, over the days of the week, "Wk" head; rows of a fixed height with 5 events per day and "+ n more" (→ day) from 7 on, the view scrolls under its head | G`SplitView.ts:78` | N`view/SplitView.mjs:86` | calendarViews.spec (order, "+ 2 more" → day, six events fit, scroll), calendarSplitView.test; colours not asserted | ✓ |
 | 106 | Split view: calendars not in the subscribed list are fetched for their row | G`SplitView.ts:98` | N`view/SplitView.mjs:75` | calendarViews.spec:206 (a saved split view shows a calendar the user did not subscribe to) | ✓ |
 | 107 | Split view: mouse down in a row makes its calendar the target of new events | G`SplitView.ts:21` | N`view/SplitView.mjs:40` | calendar.spec:410 (mouse drag in a row: the editor has that row's calendar) | ✓ |
 | 108 | Timeline: a row per shown calendar or resource over the hours of a day (`timeline-1`) or week (`timeline-7`), scrolled sideways, opens at the morning | — | N`view/TimelineView.mjs:46`, `:66`, `:218` | calendar.spec:445 (resource row, its event over 10:00 - 12:00) | ✓ |
@@ -323,7 +323,7 @@ Paths: `G` = `views/goui/script/`, `N` = `views/neo/` (both under `www/go/module
 |---|---|---|---|---|---|
 | 193 | "Create view" / "Edit view": Name, "Display as" (Current, Day, Workweek, Week, 2/3 Weeks, Month, Split), calendars check list with colours; owner = user | G`ViewWindow.ts:30`, `:51` | N`view/ViewDialog.mjs:19`, `:23`, `:46` | calendarSidebar.spec:205 (name typed, calendars by `setValues`, saved) | ◐ |
 | 194 | "2 Weeks"/"3 Weeks" store `weeks-14`/`weeks-21` (GOUI `weeks-2`/`weeks-3`, which show one week) | G`ViewWindow.ts:59` | N`view/ViewDialog.mjs:41` *(fixed)* | calendarManage.spec:61 ("2 Weeks" stored as weeks-14, the view opens in it); "3 Weeks" not tested | ◐ |
-| 195 | Right click in the calendar list: Select all / none / Deselect others | G`ViewWindow.ts:84` | N`view/field/CalendarIdsField.mjs:72` | calendarManage.spec:61 (Select none, Select all, Deselect others) | ✓ |
+| 195 | Calendar list sorted by name, a row click toggles, the "Select all" row checks all or none; right click: Select all / none / Deselect others | G`ViewWindow.ts:84` | N`view/field/CalendarIdsField.mjs:72` | calendarManage.spec:61 (order, Select all row, Select none, Select all, Deselect others), calendarSplitView.test | ✓ |
 | 196 | New view starts with the visible calendars checked | — | N`view/Main.mjs:1558` | calendarManage.spec:61 (the shown calendars checked) | ✓ |
 | 197 | Permissions card with view levels | G`ViewWindow.ts:107` | N`view/ViewDialog.mjs:62` | — | ✗ |
 
