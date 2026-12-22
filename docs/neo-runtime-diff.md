@@ -31,7 +31,7 @@ Without `style.css` the classic page is an error page ("filemtime(): stat failed
 
 ```sh
 # run all scenarios of a module against card port 8030 (max 3 e2e runs at a time)
-cd www/views/neo && ~/.claude/scripts/e2e-slot.sh env NEO_CREDENTIALS=/Users/mcharvat/Projects/groupoffice26-neo/www/views/neo/test/credentials.local \
+cd www/views/neo && ~/.claude/scripts/e2e-slot.sh env NEO_CREDENTIALS=$HOME/Projects/groupoffice26-neo/www/views/neo/test/credentials.local \
   node e2e/diff/runtimeDiff.mjs --scenarios ../../go/modules/community/notes/views/neo/e2e/runtimeDiff.scenarios.mjs --url http://localhost:8030/
 ```
 

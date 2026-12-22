@@ -18,14 +18,14 @@ or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for vis
 
   ```sh
   # run the neo browser specs against the card's go-cards instance (port printed by go-card.sh up), at most 3 runs at a time
-  ~/.claude/scripts/e2e-slot.sh env GO_URL=http://localhost:8030/ NEO_CREDENTIALS=/Users/mcharvat/Projects/groupoffice26-neo/www/views/neo/test/credentials.local npm run e2e
+  ~/.claude/scripts/e2e-slot.sh env GO_URL=http://localhost:8030/ NEO_CREDENTIALS=$HOME/Projects/groupoffice26-neo/www/views/neo/test/credentials.local npm run e2e
   ```
 
   Use the card's own port: on another port the specs run against another card's instance, and without `GO_URL`
   against the dev instance :8027. Always `http://localhost:<port>`, never `127.0.0.1` (the license refuses it). One
   spec: append `-- <file name>` or `-- -g "<test title>"` to that whole command. amd/sf specs: add
   `NEO_E2E_MODULES=<folder>` after `env` (colon separated list of module folders); for an amd/sf card that is the
-  card's worktree (`/Users/mcharvat/Projects/groupoffice26-neo-amd/.claude/worktrees/task-<id>`), since test discovery
+  card's worktree (`$HOME/Projects/groupoffice26-neo-amd/.claude/worktrees/task-<id>`), since test discovery
   skips `.claude` worktrees under the main module checkout.
 - `Cannot find package '@playwright/test' imported from …/e2e/playwright.config.mjs` on every spec means the
   `node_modules` the config resolves has no `@playwright/test`; it is never caused by a spec or a module folder.
@@ -37,7 +37,7 @@ or DOM structure. Ad-hoc DOM Playwright scripts and screenshots are only for vis
     checkout's `www/views/neo` after `board claim neo-node_modules`.
   - After `go-card.sh up`, `node_modules` in the worktree can be an empty directory (a mount point), and `ln -s`
     then puts the link *inside* it. Link it with
-    `rmdir node_modules && ln -s /Users/mcharvat/Projects/groupoffice26-neo/www/views/neo/node_modules node_modules`;
+    `rmdir node_modules && ln -s ~/Projects/groupoffice26-neo/www/views/neo/node_modules node_modules`;
     if the link already landed inside, `test -L node_modules/node_modules && rm node_modules/node_modules` first.
     `ls -la node_modules` must show a link (`node_modules -> …`), not a directory.
 - A spec deletes what it creates, also when it fails (`test.afterEach` with `cleanUp()`, which deletes only items whose name starts with the test's unique prefix): the card's

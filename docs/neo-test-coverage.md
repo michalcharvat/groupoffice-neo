@@ -12,8 +12,8 @@ cd www/views/neo && npm run coverage
 
 # unit + every e2e spec against a go-cards instance (core, community, legacy, amd and sf specs; hours: ~30 s a test)
 ~/.claude/scripts/e2e-slot.sh env GO_URL=http://localhost:8030/ \
-  NEO_CREDENTIALS=/Users/mcharvat/Projects/groupoffice26-neo/www/views/neo/test/credentials.local \
-  NEO_E2E_MODULES=/Users/mcharvat/Projects/groupoffice26-neo-amd:/Users/mcharvat/Projects/groupoffice26-neo-sf \
+  NEO_CREDENTIALS=$HOME/Projects/groupoffice26-neo/www/views/neo/test/credentials.local \
+  NEO_E2E_MODULES=$HOME/Projects/groupoffice26-neo-amd:$HOME/Projects/groupoffice26-neo-sf \
   npm run coverage
 
 # only some specs: arguments after `--` go to `playwright test`; --no-unit keeps the last unit run

@@ -56,7 +56,7 @@ helpers must import `@playwright/test` from `www/views/neo/node_modules` (ES mod
 
   ```sh
   # run the neo browser tests against a card's go-cards instance (its port from go-card.sh up), max 3 runs at a time
-  ~/.claude/scripts/e2e-slot.sh env GO_URL=http://localhost:8030/ NEO_CREDENTIALS=/Users/mcharvat/Projects/groupoffice26-neo/www/views/neo/test/credentials.local npm run e2e
+  ~/.claude/scripts/e2e-slot.sh env GO_URL=http://localhost:8030/ NEO_CREDENTIALS=$HOME/Projects/groupoffice26-neo/www/views/neo/test/credentials.local npm run e2e
   ```
 
   `GO_URL` defaults to `http://localhost:8027/`; the config refuses any host but `localhost` (the tests send
@@ -116,7 +116,7 @@ helpers must import `@playwright/test` from `www/views/neo/node_modules` (ES mod
 - **Specs of modules:** the runner also takes every `views/neo/e2e/*.spec.mjs` under `www/go/modules` (project
   `modules`) and under each folder in `NEO_E2E_MODULES` (colon separated). An amd/sf module keeps its specs in
   its own repository at `<module>/views/neo/e2e/<name>.spec.mjs`, importing `go-neo-e2e`, and runs them with
-  `NEO_E2E_MODULES=/Users/mcharvat/Projects/groupoffice26-neo-amd` (or `-neo-sf`).
+  `NEO_E2E_MODULES=$HOME/Projects/groupoffice26-neo-amd` (or `-neo-sf`).
 - **Gotchas:** a module's view can exist twice (the Workspace keeps its own, mounted): take it from
   `openModule()`, not from a global `queryComponent()`. `callMethod()` waits for the method's promise: a method
   that awaits a confirm dialog (`deleteContacts()`) never returns before the answer, so start it, `confirm(app)`,

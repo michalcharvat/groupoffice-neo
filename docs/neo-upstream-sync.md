@@ -243,7 +243,7 @@ only, never to `26.0.x`.
 - Keep `neo` current by merging `26.0.x` into it in the worktree (`git fetch origin && git merge origin/26.0.x`),
   never the other way. A fix that is not neo-only (PHP backend, ExtJS) is made on `26.0.x` and reaches `neo` with
   the next merge.
-- Pushing `neo` to git.smartflows.io needs the owner's go each time a branch is pushed for the first time (sf:
+- Pushing `neo` to the `origin` of the module repositories needs the owner's go each time a branch is pushed for the first time (sf:
   pushed as `origin/neo`; amd: not pushed yet).
 - The 13 workspaces commits up to `58a4ea577` are on sf `26.0.x` already (owner: leave them, the module is off by
   default).

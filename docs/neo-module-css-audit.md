@@ -76,7 +76,7 @@ Open owner decisions: "Open points" at the end.
 
 ## sf neo module CSS audit, round 2: dashboard, presenter, tours
 
-Sheets of the sf checkout `/Users/mcharvat/Projects/groupoffice26-neo-sf` (branch `neo`). Rules counted per selector block, rules inside `@media`/`@container` separately, `@keyframes` as one rule (parser: comments stripped, whitespace collapsed). Core references are in the core worktree `www/views/neo` (theme `resources/scss/go/shared/*`, classes `src/*`) and `docs/neo-core-components.md`.
+Sheets of the sf checkout `~/Projects/groupoffice26-neo-sf` (branch `neo`). Rules counted per selector block, rules inside `@media`/`@container` separately, `@keyframes` as one rule (parser: comments stripped, whitespace collapsed). Core references are in the core worktree `www/views/neo` (theme `resources/scss/go/shared/*`, classes `src/*`) and `docs/neo-core-components.md`.
 
 ### sf/dashboard/views/neo/style.css
 
@@ -349,7 +349,7 @@ Not proposed as core (KEEP): presenter month event grid (`pr-cal*`, single user;
 
 ## amd neo module CSS sweep plan (round 2)
 
-Audit 2026-12-19, read-only. amd checkout `/Users/mcharvat/Projects/groupoffice26-neo-amd` (branch neo), core worktree task-20261219-232429. Rule count: selector blocks after removing comments; rules inside `@media` counted separately, the `@media` block itself not; `@keyframes` counts as one rule (its `to` frame not). Usage of every class was grepped in all amd `*/views/neo/**/*.mjs` (classes built by string concatenation checked by hand: `go-invoices-dup-${tone}`, `go-crew-record-type-${id}`, `go-iot-gauge-size-*`, `go-invoices-matrix-*`, `go-invoices-ov-row-*`, `go-invoices-trust-row-${state}`, `invoices-pay-*`, `invoices-match-*` are all live). Verdict NEW-CORE names the piece id from "New core pieces needed".
+Audit 2026-12-19, read-only. amd checkout `~/Projects/groupoffice26-neo-amd` (branch neo), core worktree task-20261219-232429. Rule count: selector blocks after removing comments; rules inside `@media` counted separately, the `@media` block itself not; `@keyframes` counts as one rule (its `to` frame not). Usage of every class was grepped in all amd `*/views/neo/**/*.mjs` (classes built by string concatenation checked by hand: `go-invoices-dup-${tone}`, `go-crew-record-type-${id}`, `go-iot-gauge-size-*`, `go-invoices-matrix-*`, `go-invoices-ov-row-*`, `go-invoices-trust-row-${state}`, `invoices-pay-*`, `invoices-match-*` are all live). Verdict NEW-CORE names the piece id from "New core pieces needed".
 
 ### invoices/views/neo/style.css
 

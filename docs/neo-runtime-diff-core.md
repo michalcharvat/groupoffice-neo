@@ -26,7 +26,7 @@ API (Bearer token) changing the same records while the browser shows them.
 
 ```sh
 # run the core scenarios on card port 8035 and print the protocol view (from www/views/neo)
-~/.claude/scripts/e2e-slot.sh env NEO_CREDENTIALS=/Users/mcharvat/Projects/groupoffice26-neo/www/views/neo/test/credentials.local \
+~/.claude/scripts/e2e-slot.sh env NEO_CREDENTIALS=$HOME/Projects/groupoffice26-neo/www/views/neo/test/credentials.local \
   node e2e/diff/runtimeDiff.mjs --scenarios e2e/diff/core.scenarios.mjs --url http://localhost:8035/
 node e2e/diff/protocol.mjs test-results/runtime-diff/core --entities Contact
 ```
@@ -244,7 +244,7 @@ Contact 03 → note Alpha, a comment of neotest on Contact 03 and a second task 
 
 ```sh
 # all component scenarios on card port 8033 (from www/views/neo)
-~/.claude/scripts/e2e-slot.sh env NEO_CREDENTIALS=/Users/mcharvat/Projects/groupoffice26-neo/www/views/neo/test/credentials.local \
+~/.claude/scripts/e2e-slot.sh env NEO_CREDENTIALS=$HOME/Projects/groupoffice26-neo/www/views/neo/test/credentials.local \
   node e2e/diff/runtimeDiff.mjs --scenarios e2e/diff/components.scenarios.mjs --url http://localhost:8033/
 ```
 
