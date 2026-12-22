@@ -1006,7 +1006,7 @@ Not used: neo's `CardEditor` (cards are records of another entity; `GO.board.Car
 
 `src/scheduler/Scheduler.mjs`, a thin layer over neo 14 `Neo.scheduler.Container` (`node_modules/neo.mjs/src/scheduler/`,
 `src/timeline/`; examples `examples/scheduler/*`). Generic like `GO.board.Board`: it knows no entity, the caller passes
-the resources and field mappings. First user: amd/crew Crew Planning (`docs/neo-crew-port.md` section 3).
+the resources and field mappings. First user: amd/crew Crew Planning.
 
 | Config | What |
 |---|---|
@@ -2199,7 +2199,7 @@ Gotcha: `afterSetMounted(true)` runs before the element is in the DOM; `register
 
 ## Browser media: GO.WebRtc, GO.component.Video (2026-11-30)
 
-Card A1 of `docs/neo-webrtc-port.md` (sf/webrtc huddles; also for microphone capture such as sf/aiassistant voice
+Made for audio and video calls (also for microphone capture such as sf/aiassistant voice
 input). `MediaStream` and `<video>.srcObject` exist only in a browser window and can't be posted to a worker, so:
 
 - **`GO.main.addon.WebRtc`** (`src/main/addon/WebRtc.mjs`, `WS/WebRtc`): owns every capture of the window
@@ -2670,7 +2670,7 @@ map.isLoading = t('Loading...');   // neo's mask, above Leaflet's panes
 ```
 
 - **No default tile layer.** A map without `layers` shows no tiles: a default such as openstreetmap.org would send the
-  user's IP to a third party, which needs the owner's decision (`docs/neo-fleet-port.md` section 5). Modules pass
+  user's IP to a third party, which needs the owner's decision. Modules pass
   their own layers (fleet: amd/leaflet's tile proxy). A layer needs a `name` and an http(s), `//` or relative URL
   (one without scheme or leading slash: below `client.baseUrl`); others are left out. One base layer shows (the first with `visible`, else the
   first), overlays with `visible`; an overlay or a second base layer adds Leaflet's layer control. Layer names are
@@ -2878,7 +2878,7 @@ amd tanks section subtotals).
 
 ## Collapsible groups in GO.grid.GridPanel (2026-11-30)
 
-ExtJS `GroupingView` collapsing and `startCollapsed` (amd/suppliers detail invoices, `docs/neo-suppliers-port.md`).
+ExtJS `GroupingView` collapsing and `startCollapsed` (amd/suppliers detail invoices).
 
 - `collapsibleGroups: true`: a click on a group header, or Enter on it (`role="button"`, `tabindex`,
   `aria-expanded`, the classic `keyboard_arrow_down` / `keyboard_arrow_right` arrow), collapses or expands the group.
