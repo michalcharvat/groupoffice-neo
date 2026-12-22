@@ -18,6 +18,7 @@ Depends:
 	php-xml (>= 8.1.0),
 	php-mbstring (>= 8.1.0),
 	php-intl (>= 8.1.0),
+	php-zip (>= 8.1.0),
 	unzip,
 	tar,
 	zip,
