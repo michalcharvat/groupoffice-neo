@@ -104,6 +104,17 @@ test('calendar: a new view starts with the shown calendars, its list menu picks 
 		await row(ids[1]).click({button: 'right'});
 		await menu(page, 'Deselect others');
 		await until(async () => JSON.stringify((await app.getComponent(idsId, ['value'])).value.map(String)) === JSON.stringify([ids[1]]), 'only vb');
+
+		// the "Select all" row checks every calendar, then none; the calendars are in the order of their names
+		const names = await page.locator(`#${idsId} [data-cid]`).allInnerTexts(),
+			  all   = page.locator(`#${idsId} .go-cal-ids-all`);
+		expect(names.findIndex(n => n.includes(prefix + ' va'))).toBeLessThan(names.findIndex(n => n.includes(prefix + ' vb')));
+		await all.click();
+		await until(async () => (await app.getComponent(idsId, ['value'])).value.length === names.length, 'all by the box');
+		await expect(all.locator('.go-check')).toHaveClass(/go-checked/);
+		await all.click();
+		await until(async () => (await app.getComponent(idsId, ['value'])).value.length === 0, 'none by the box');
+		await row(ids[1]).click();
 		await row(ids[0]).click();
 
 		// row 194: "2 Weeks" is weeks-14

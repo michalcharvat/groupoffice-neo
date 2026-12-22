@@ -51,13 +51,13 @@ async function dueTasks(titles) {
 	return Object.fromEntries(titles.map((title, i) => [title, made[i].id]))
 }
 
-/** The user's core alerts of a task */
-async function alertsOf(taskId) {
+/** The user's core alerts of a task or another entity */
+async function alertsOf(id, entity = 'Task') {
 	// a get with properties needs userId (SingleOwnerEntity reads it)
 	const [, [, {list}]] = await api.call([['Alert/query', {filter: {}}, 'q'],
 		['Alert/get', {'#ids': {resultOf: 'q', name: 'Alert/query', path: '/ids'}, properties: ['id', 'userId', 'entity', 'entityId', 'triggerAt']}, 'g']]);
 
-	return list.filter(a => a.entity === 'Task' && String(a.entityId) === String(taskId))
+	return list.filter(a => a.entity === entity && String(a.entityId) === String(id))
 }
 
 async function openArea(page, app) {
@@ -184,4 +184,39 @@ test('notifications: Snooze → 10 Minutes moves the task alert 10 minutes on', 
 		const [alert] = await alertsOf(ids.snooze);
 		return alert ? Math.round((Date.parse(alert.triggerAt) - before) / 60000) : null
 	}, {message: 'triggers again in 10 minutes', timeout: 20000}).toBe(10)
+});
+
+test('notifications: the reminder of an event that started says so, the one of an ended event is not shown', async ({neuralLink, page}) => {
+	const [[, {ids: [calendarId]}]] = await api.call([['Calendar/query', {filter: {permissionLevel: 30, isSubscribed: true}, limit: 1}, 'q']]),
+		  at     = hours => new Date(Date.now() + hours * 3600000).toISOString().slice(0, 19),
+		  // the server makes no alerts in the past: due in an hour, moved back below
+		  event  = title => ({title: `${prefix} ${title}`, calendarId, start: at(-1), duration: 'PT3H', timeZone: 'Etc/UTC', alerts: {1: {trigger: {when: at(1) + 'Z'}}}}),
+		  [[, {created: events, notCreated}]] = await api.call([['CalendarEvent/set', {create: {started: event('running'), ended: event('over')}}, 's']]);
+
+	expect(notCreated, 'events refused').toBeFalsy();
+
+	try {
+		const alertOf = async id => (await alertsOf(id, 'CalendarEvent'))[0].id,
+			  // both were due before the start; one expired since
+			  update  = {
+				  [await alertOf(events.started.id)]: {triggerAt: at(-1.25) + 'Z'},
+				  [await alertOf(events.ended.id)]  : {triggerAt: at(-1.25) + 'Z', staleAt: at(-.5) + 'Z'}
+			  },
+			  [[, {notUpdated}]] = await api.call([['Alert/set', {update}, 'a']]);
+
+		expect(notUpdated, 'alerts refused').toBeFalsy();
+
+		await login(page);
+		const app = await neuralLink.connectToApp('go'),
+			  {buttonId, panel} = await openArea(page, app),
+			  mine = panel.locator('.go-notification', {hasText: prefix});
+
+		await until(async () => !(await app.getComponent(buttonId, ['hidden'])).hidden, 'the bell');
+		await page.locator('#' + buttonId).click();
+		await expect(mine).toHaveCount(1);
+		await expect(mine).toContainText(`${prefix} running`);
+		await expect(mine).toContainText('Started: ')
+	} finally {
+		await api.call([['CalendarEvent/set', {destroy: Object.values(events).map(e => e.id)}, 'd']])
+	}
 });

@@ -9,8 +9,14 @@
 
     > ul {
         @include weekhead;
+        background-color: $surfaceLowest;
         flex            : none;
+        // stays in sight while the rows scroll; the view has the scrollbar
+        overflow-y      : visible;
+        position        : sticky;
         scrollbar-gutter: auto;
+        top             : 0;
+        z-index         : 3;
 
         > li {
             flex: 5 0 0;
@@ -31,8 +37,8 @@
 
     > ol {
         border-bottom: 1px solid $colorLine;
-        flex         : 1 0 auto;
-        min-height   : go.dp(64);
+        box-sizing   : border-box;
+        flex         : none; // the height is set by the view
 
         > li.events.events {
             margin-top: go.dp(4);

@@ -224,6 +224,21 @@ class MonthView extends CalendarView {
         return lines
     }
 
+    /**
+     * @summary The number of "+ n more" of a day, 0 or less: every line fits.
+     * @param {Object} slots the day's taken lines: line number → true
+     * @returns {Number}
+     */
+    hiddenLines(slots) {
+        return Object.keys(slots).length - this.fit
+    }
+
+    /**
+     * @summary One week row: its lines over the days, each day with its number and "+ n more".
+     * @param {Date} start first day of the row
+     * @param {Number} today day number of today
+     * @returns {Object} vdom
+     */
     renderWeek(start, today) {
         let me    = this,
             lines = me.compact ? [] : me.weekLines(start),
@@ -235,7 +250,7 @@ class MonthView extends CalendarView {
             const day    = addDays(start, i),
                   dn     = dayNumber(day),
                   dots   = me.compact ? me.byDay.get(dn) || [] : null,
-                  more   = me.compact ? 0 : Object.keys(me.slots[i]).length - me.fit;
+                  more   = me.compact ? 0 : me.hiddenLines(me.slots[i]);
 
             days.push({
                 tag        : 'li',

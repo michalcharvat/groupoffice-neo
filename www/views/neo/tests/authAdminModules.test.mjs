@@ -410,6 +410,23 @@ describe('multi_instance Main (MainPanel.js)', () => {
 		assert.match(toasts[0].msg, /The hostname was malformed/)
 	});
 
+	it('Login as administrator shows why the server refused it, e.g. a disabled user 1, and opens nothing', async () => {
+		const me       = main([{id: 1, hostname: 'one.example'}]),
+			  message  = 'The primary administrator (user ID 1) of this instance is disabled.',
+			  original = Object.getOwnPropertyDescriptor(globalThis, 'self');
+
+		client.call = async () => { throw new Error(message) };
+		globalThis.self = {location: {href: 'https://go.example/'}};
+		try {
+			await Main.prototype.loginAsAdmin.call(me)
+		} finally {
+			original ? Object.defineProperty(globalThis, 'self', original) : delete globalThis.self
+		}
+		assert.deepEqual(toasts.map(toast => toast.msg), [message]);
+		assert.equal(me.loginPending, false);
+		assert.equal(me.refs.loginButton.disabled, false)
+	});
+
 	it('(de)activate flips the selected instance and reloads', async () => {
 		const me = main([{id: 7, enabled: true}]), sets = [];
 

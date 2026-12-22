@@ -281,4 +281,5 @@ return array (
   'Public URL' => 'Openbare URL',
   'Excluded' => 'Verwijderd',
   'Enable birthday calendar' => 'Verjaardagsagenda inschakelen',
+  'Started: {date}' => 'Begonnen: {date}',
 );

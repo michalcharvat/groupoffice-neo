@@ -9,8 +9,8 @@ import {userNow} from '../../../../../../../views/neo/src/DateUtil.mjs';
 const t = translator('community', 'calendar');
 
 /**
- * One row per shown calendar over the days of a week (GOUI SplitView). A mouse down in a
- * row makes that calendar the one new events go into.
+ * @summary One row per shown calendar, sorted by name, over the days of a week (GOUI SplitView). The rows have a fixed height
+ * and the view scrolls. A mouse down in a row makes that calendar the one new events go into.
  */
 class SplitView extends MonthView {
     static config = {
@@ -20,6 +20,8 @@ class SplitView extends MonthView {
 
     /** @member {Object} calendars id → Calendar, also of calendars that are not subscribed */
     calendars = {}
+    /** @member {Number} fit events shown per calendar and day; with more the last line is "+ n more" */
+    fit = 5
 
     get weekNumbers() {
         return false
@@ -55,9 +57,21 @@ class SplitView extends MonthView {
         me.adapter.goto(me.day, addDays(me.day, me.wdays))
     }
 
-    async onResize() {
-        // every row is one calendar; the rows don't share the height
-        this.fit = 99
+    /**
+     * @summary Nothing to fit: the rows have a fixed height and don't share the view's (MonthView's do).
+     */
+    async onResize() {}
+
+    /**
+     * @summary A row has room for fit + 1 lines: one line too many shows itself instead of "+ 1 more".
+     * By line number, not by count: an event of more days keeps the line of its first day.
+     * @param {Object} slots the day's taken lines: line number → true
+     * @returns {Number}
+     */
+    hiddenLines(slots) {
+        const lines = Object.keys(slots).map(Number);
+
+        return lines.some(line => line > this.fit) ? lines.filter(line => line >= this.fit).length : 0
     }
 
     get calendarIds() {
@@ -83,6 +97,9 @@ class SplitView extends MonthView {
         super.populate()
     }
 
+    /**
+     * @summary Draws the heads of the days, then the name and the row of every shown calendar, by name.
+     */
     render() {
         let me    = this,
             today = dayNumber(userNow()),
@@ -98,12 +115,11 @@ class SplitView extends MonthView {
 
         const all = [...me.viewModel].sort((a, b) => a.start - b.start);
 
-        me.calendarIds.forEach(id => {
-            const calendar = calendarData.getCalendar(id) || me.calendars[id];
+        const calendars = me.calendarIds.map(id => calendarData.getCalendar(id) || me.calendars[id]).filter(Boolean)
+            .sort((a, b) => String(a.name ?? '').localeCompare(String(b.name ?? '')));
 
-            if (!calendar) {
-                return
-            }
+        calendars.forEach(calendar => {
+            const id = calendar.id;
 
             me.viewModel = all.filter(item => String(item.data.calendarId) === String(id));
             me.continues = [];
@@ -111,6 +127,8 @@ class SplitView extends MonthView {
 
             const row = me.renderWeek(me.day, today);
             row['data-calid'] = String(id);
+            // the lines, their .4rem margin and the borders
+            row.style = {height: `calc(${((me.fit + 1) * me.rowHeight + .4).toFixed(1)}rem + 2px)`};
 
             cn.push({tag: 'div', cn: [{tag: 'i', cls: ['go-icon'], style: {color: '#' + calendar.color}, text: 'event'}, {vtype: 'text', text: ' ' + calendar.name}]}, row)
         });

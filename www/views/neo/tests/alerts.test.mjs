@@ -301,6 +301,23 @@ describe('GO core alerts (go.Alerts)', () => {
         assert.equal(mod.persistent, true)
     });
 
+    it('does not show an expired alert, takes a shown one away when it expires, and deletes neither', async () => {
+        const inAnHour = new Date(Date.now() + 3600000).toISOString();
+
+        alertList = [
+            {id: '1', entity: 'Task', entityId: '5', triggerAt: past, staleAt: past, data: {}},
+            {id: '2', entity: 'Task', entityId: '5', triggerAt: past, staleAt: inAnHour, data: {}},
+            {id: '3', entity: 'Task', entityId: '5', triggerAt: past, staleAt: null, data: {}}
+        ];
+        await started();
+        assert.deepEqual(notificationCenter.messages.map(m => m.id).sort(), ['core-alert-2', 'core-alert-3']);
+
+        alertList[1].staleAt = past;
+        await alerts.reload();
+        assert.deepEqual(notificationCenter.messages.map(m => m.id), ['core-alert-3']);
+        assert.deepEqual(sets, [], 'the server deletes expired alerts')
+    });
+
     it('leaves out the alert of a deleted item', async () => {
         alertList = [{id: '4', entity: 'Task', entityId: '404', triggerAt: past}];
         await started();
