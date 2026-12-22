@@ -5,12 +5,12 @@
     --neo-checkboxfield-color-selected: var(--fg-main);
 }
 
-// GOUI checkbox (views/goui/goui/style/_form.scss %boxgroup, `.check.box`): an outlined
-// dp(24) box with a tick instead of neo's FontAwesome square / check icons, and the
+// GOUI checkbox and radio (views/goui/goui/style/_form.scss %boxgroup, `.check.box`, `.radiogroup.box`): an
+// outlined dp(24) box with a tick, a circle with a dot for neo-radiofield, instead of neo's FontAwesome square / check icons, and the
 // label padded like a form field row. The checked state comes from `input:checked`, so
-// the icon classes neo swaps do not matter. :where() keeps the specificity at (0,3,0),
-// so components that restyle their checkboxes (CheckboxGroup buttons) still win.
-.neo-theme-go .neo-checkboxfield:where(:not(.neo-radiofield)) {
+// the icon classes neo swaps do not matter. The specificity stays at (0,3,0), so components
+// that restyle their fields (CheckboxGroup buttons, RadioGroup segments) still win.
+.neo-theme-go .neo-checkboxfield {
     // the outer <label>; neo gives the labelText span the same class
     > .neo-checkbox-label {
         padding: go.dp(14) 0;
@@ -46,6 +46,22 @@
 
     .neo-checkbox-input:checked + .neo-checkbox-icon::after {
         transform: scale(1);
+    }
+
+    // radio: a circle with a dot
+    &.neo-radiofield {
+        .neo-checkbox-icon,
+        .neo-checkbox-icon::after {
+            border-radius: 50%;
+        }
+
+        .neo-checkbox-icon::after {
+            clip-path: none;
+        }
+
+        .neo-checkbox-input:checked + .neo-checkbox-icon::after {
+            transform: scale(.4);
+        }
     }
 
     .neo-checkbox-input:focus-visible + .neo-checkbox-icon {

@@ -5,9 +5,12 @@ import {notifyError} from '../Notify.mjs';
 import {t}           from '../Translate.mjs';
 
 /**
- * go.form.ImageField: an image as a blob id, e.g. a contact's photoBlobId. Click the
+ * @summary go.form.ImageField: an image as a blob id, e.g. a contact's photoBlobId. Click the
  * picture to upload one (JMAP blob), "delete" removes it. A failed upload makes the field
  * invalid with the error until another upload or delete.
+ *
+ * A person (placeholderIcon 'person', the default) is a round, cropped photo. With any other icon the
+ * field shows the whole picture (a logo, a vessel, a signature) in a rectangle.
  *
  *     {module: ImageField, name: 'photoBlobId', placeholderIcon: 'business'}
  */
@@ -24,8 +27,9 @@ class ImageField extends Field {
         ntype    : 'go-imagefield',
         baseCls  : ['go-field', 'go-imagefield'],
         /**
-         * Material icon without an image
+         * Material icon without an image; 'person' also makes the field round
          * @member {String} placeholderIcon_='person'
+         * @reactive
          */
         placeholderIcon_: 'person'
     }
@@ -41,12 +45,31 @@ class ImageField extends Field {
         ])
     }
 
+    /**
+     * @summary Round for a person, a rectangle otherwise.
+     * @param {String} value
+     * @param {String} oldValue
+     * @protected
+     */
     afterSetPlaceholderIcon(value, oldValue) {
+        this.toggleCls('go-round', value === 'person');
         oldValue !== undefined && this.renderControl()
     }
 
     getSubmitValue() {
         return this.value || null
+    }
+
+    /**
+     * @summary The thumbnail of a blob: a square crop for a person, otherwise the whole image. lw limits the
+     * width of a landscape image, ph the height of any other; w and h together would stretch it.
+     * @param {String} blobId
+     * @returns {String}
+     * @protected
+     */
+    getThumbUrl(blobId) {
+        return client.baseUrl + 'api/thumb.php?blob=' + encodeURIComponent(blobId) +
+            (this.placeholderIcon === 'person' ? '&w=240&h=240&zc=1' : '&lw=480&ph=240')
     }
 
     /**
@@ -63,7 +86,7 @@ class ImageField extends Field {
             title: t('Upload'),
             cn   : [
                 me.value
-                    ? {tag: 'img', alt: '', src: client.baseUrl + 'api/thumb.php?blob=' + encodeURIComponent(me.value) + '&w=240&h=240&zc=1'}
+                    ? {tag: 'img', alt: '', src: me.getThumbUrl(me.value)}
                     : {tag: 'i', cls: ['go-icon'], text: me.placeholderIcon},
                 {tag: 'input', type: 'file', accept: 'image/*', cls: ['go-imagefield-input'], removeDom: locked}
             ]

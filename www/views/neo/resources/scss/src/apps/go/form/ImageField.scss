@@ -1,10 +1,15 @@
-// GO.form.ImageField (go.form.ImageField): a round image, click to upload
+@use "../../../../go/go";
+
+// GO.form.ImageField (go.form.ImageField): click the image to upload. The whole picture in a rectangle, the
+// delete button next to it; .go-round (a person): a cropped circle with the button on its edge
 .neo-theme-go .go-imagefield {
     // no input box around the image: the field box padding is asymmetric (room for the label)
     .go-field-box {
         background-color: transparent;
         border          : 0;
+        gap             : .4rem;
         justify-content : center;
+        min-height      : 12rem; // the form does not jump when the image arrives
         padding         : 0;
         position        : relative;
     }
@@ -12,19 +17,25 @@
     .go-imagefield-image {
         align-items     : center;
         background-color: var(--bg-mid);
-        border-radius   : 50%;
+        border-radius   : .8rem;
         color           : var(--fg-secondary-text);
         cursor          : pointer;
         display         : flex;
-        height          : 12rem;
         justify-content : center;
+        min-height      : 4.8rem;
+        min-width       : 4.8rem;
         overflow        : hidden;
-        width           : 12rem;
 
         img {
-            height    : 100%;
-            object-fit: cover;
-            width     : 100%;
+            max-height: 12rem;
+            max-width : 24rem;
+            min-width : 0; // a narrow field scales the picture down instead of cutting it off
+            object-fit: contain;
+        }
+
+        &:has(.go-icon) {
+            height: 12rem;
+            width : 12rem;
         }
 
         // .go-icon is a fixed 24px box: the big glyph would overflow it to the bottom right
@@ -43,11 +54,40 @@
     .go-imagefield-clear {
         background-color: var(--bg-lowest);
         border-radius   : 50%;
-        bottom          : 0;
         box-shadow      : 0 1px 3px rgba(0, 0, 0, .3);
         cursor          : pointer;
+        flex            : none;
         padding         : .4rem;
-        position        : absolute;
-        right           : 0;
+    }
+
+    // a phone has no room for a wide picture beside other fields: the width of the circle, the button below
+    @include go.phone {
+        .go-field-box {
+            flex-direction: column;
+        }
+
+        .go-imagefield-image img {
+            max-width: 12rem;
+        }
+    }
+
+    &.go-round {
+        .go-imagefield-image {
+            border-radius: 50%;
+            height       : 12rem;
+            width        : 12rem;
+
+            img {
+                height    : 100%;
+                object-fit: cover;
+                width     : 100%;
+            }
+        }
+
+        .go-imagefield-clear {
+            bottom  : 0;
+            position: absolute;
+            right   : 0;
+        }
     }
 }
