@@ -8,6 +8,7 @@ use go\core\db\Criteria;
 use go\core\db\Database;
 use go\core\db\Utils;
 use go\core\ErrorHandler;
+use go\core\exception\UserMessage;
 use go\core\fs\File;
 use go\core\fs\Folder;
 use go\core\http\Client;
@@ -160,10 +161,10 @@ class Instance extends Entity {
 				$this->setValidationError('hostname', ErrorCode::REQUIRED, 'The hostname field is required');
 			}
 
-			if(Utils::userExists($this->getDbUser())) {
-				$this->setValidationError('hostname', ErrorCode::UNIQUE, 'This hostname is not available (User exists).');
-			} elseif(!preg_match('/^[a-z0-9-_.]*$/', $this->hostname)) {
+			if(!self::isValidHostname($this->hostname)) {
 				$this->setValidationError('hostname', ErrorCode::MALFORMED, 'The hostname was malformed');
+			} elseif(Utils::userExists($this->getDbUser())) {
+				$this->setValidationError('hostname', ErrorCode::UNIQUE, 'This hostname is not available (User exists).');
 			}elseif($this->getDbName() == go()->getDatabase()->getName()) {
 				$this->setValidationError('hostname', ErrorCode::UNIQUE, 'This hostname is not available (Database exists).');
 			} elseif(Utils::databaseExists($this->getDbName())) {
@@ -190,6 +191,22 @@ class Instance extends Entity {
 
 		
 		parent::internalValidate();
+	}
+
+	/**
+	 * Check if a hostname can be used for an instance
+	 *
+	 * The hostname is used for the name of the config and data folder, the database and its user. Every part between
+	 * the dots must start and end with a letter or digit, so names like "-.example.com", "." or "_trash_" are refused.
+	 *
+	 * @param string $hostname In lower case
+	 * @return bool
+	 */
+	public static function isValidHostname(string $hostname): bool
+	{
+		$label = '[a-z0-9]([a-z0-9_-]*[a-z0-9])?';
+
+		return strlen($hostname) <= 253 && preg_match('/^' . $label . '(\\.' . $label . ')*$/D', $hostname) === 1;
 	}
 
 	/**
@@ -635,9 +652,30 @@ class Instance extends Entity {
 
 
 	/**
+	 * Create an access token in the instance database to log in as its primary administrator (user ID 1)
+	 *
+	 * @throws UserMessage When the primary administrator doesn't exist or is disabled. The instance would refuse the token
+	 *  and silently show its login screen.
 	 * @throws Exception
 	 */
 	public function createAccessToken() {
+		$admin = (new \go\core\db\Query())
+			->setDbConnection($this->getInstanceDbConnection())
+			->select('enabled')
+			->from('core_user')
+			->where('id', '=', 1)
+			->single();
+
+		if(!$admin) {
+			$this->getInstanceDbConnection()->disconnect();
+			throw new UserMessage(go()->t("The primary administrator (user ID 1) of this instance doesn't exist. Log in with another administrator account.", "community", "multi_instance"));
+		}
+
+		if(!$admin['enabled']) {
+			$this->getInstanceDbConnection()->disconnect();
+			throw new UserMessage(go()->t("The primary administrator (user ID 1) of this instance is disabled. Enable this user in the instance or log in with another administrator account.", "community", "multi_instance"));
+		}
+
 		// UTC like the instance stores it. The instance only accepts the token shortly after it was created and when it
 		// expires within an hour. See Token::findHandoff().
 		$now = new DateTime("now", new \DateTimeZone("UTC"));

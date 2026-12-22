@@ -47,4 +47,5 @@ return [
 	'Public URL' => 'Public URL',
 	'Enable birthday calendar' => 'Enable birthday calendar',
 	'No events' => 'No events',
+	'Started: {date}' => 'Started: {date}',
 ];
