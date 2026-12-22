@@ -55,6 +55,13 @@ It needs git, curl, node, npm and composer; the Debian package is built with `de
 installed, otherwise in a `debian:12` container (works on a Mac with Docker). The build refuses a
 ref whose `version.php` doesn't contain the tag `v<version>` (when the tag is fetched locally).
 
+The modules' tests (`<module>/tests` and `<module>/views/neo/tests`) are removed from the package, and the
+build fails when one is left, like for the Playwright specs (`views/neo/e2e`). The module `community/test`
+and the core unit tests in `views/neo/tests` stay in it. The deb depends on `php-zip` (`ZipArchive`: demo
+data, e-mail templates, text extraction, marketplace). Checked 2026-12-22 (test build, not published) in a clean
+`debian:13` container without installing `php-zip` by hand: `core/System/install`, `core/System/demo` and
+`core/Neo/build` pass.
+
 The installation needs no SourceGuardian loader. An existing installation that has business or pro
 modules installed loses their files when it switches to this package; uninstall them first (not
 tested).

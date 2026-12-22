@@ -1,3 +1,4 @@
+- Core: the groupoffice-neo Debian package installs php-zip itself (creating demo data failed without it) and no longer contains the modules' test scripts
 - Core: in the new web client a logo, a vessel or another picture that is not a person's photo is shown whole in a form (e.g. an organization's picture) instead of being cut to a circle; a person's photo stays round
 - Core: in the new web client radio buttons look like radio buttons: a circle with a dot in the checked one, with more room between the options, instead of a tick like a checkbox
 - Core: in the new web client the ⋮ menu of a detail (e.g. a contact) no longer closes by itself when it is opened right after the record, while the list is still loading
