@@ -99,8 +99,8 @@ echo "From upstream: go/modules/business/license"
 rm -rf "$PACKAGE_DIR/views/neo/resources/css" "$PACKAGE_DIR/views/neo/resources/scss/theme-go"
 # unit and integration tests of the modules: <module>/tests and <module>/views/neo/tests
 find "$PACKAGE_DIR/go/modules" "$PACKAGE_DIR/modules" -type d -name tests -prune -exec rm -rf {} +
-leftover="$(find "$PACKAGE_DIR" \( -path '*/views/neo/e2e' -o -path '*/node_modules/@playwright' \
-	-o -path "$PACKAGE_DIR/go/modules/*/tests" -o -path "$PACKAGE_DIR/modules/*/tests" \) -print -prune)"
+leftover="$(cd "$PACKAGE_DIR" && find . \( -path '*/views/neo/e2e' -o -path '*/node_modules/@playwright' \
+	-o -path './go/modules/*/tests' -o -path './modules/*/tests' \) -print -prune)"
 [[ -z "$leftover" ]] || die "Test code in the package: $leftover"
 
 "$SRC/scripts/install-composer.sh" --no-dev "$PACKAGE_DIR"
