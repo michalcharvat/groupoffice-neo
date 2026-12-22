@@ -59,6 +59,17 @@ The installation needs no SourceGuardian loader. An existing installation that h
 modules installed loses their files when it switches to this package; uninstall them first (not
 tested).
 
+## Installing a demo server (Debian 13)
+
+After `apt install ./groupoffice-neo_<version>_all.deb`, as root in `/usr/share/groupoffice`,
+each command as `runuser -u www-data -- php cli.php …`: `core/System/install --adminEmail=… --url=…`,
+`core/System/setPassword --username=admin`, `core/System/demo`, `core/Neo/build`.
+
+- **PHP-FPM:** Debian's `pm.max_children = 5` is too low. Every signed-in browser holds one process for its push
+  connection (`api/sse.php`, up to 120 s; its tabs share it), so a few users take them all and requests end after
+  30 s with "The request timed out". The FPM log says `server reached pm.max_children`. Set it to the number of
+  signed-in browsers plus a reserve for ordinary requests (40 for a demo).
+
 ## Smoke test (2026-12-17, 26.0.68+neo.1, without business and pro)
 
 `apt install ./groupoffice-neo_26.0.68+neo.1-1_all.deb` in a plain `debian:13` container (PHP 8.4,
@@ -86,13 +97,3 @@ are only removed on purge). Do that on a test VM before the first live upgrade.
 The `postinst` runs `cli.php core/System/upgrade` only on an upgrade of the same package name, so after
 replacing `groupoffice` with `groupoffice-neo` run it by hand (as www-data). The deb still declares
 PHP >= 8.1 like Intermesh's, although GroupOffice 26 needs 8.2.
-
-## Deploying (lessons from the intranet.smartflows.io test, 2026-12-09)
-
-- Run `php cli.php core/Neo/build` again after every file upload: a new build id has no tree
-  until it runs.
-- A data folder shared with an older install serves its old classic scripts: delete
-  `<file_storage_path>/cache/clientscripts`.
-- With Apache `AllowOverride None` the `.htaccess` is skipped: enable
-  `conf-available/groupoffice.conf` (the Debian package does), which serves `.mjs` as
-  `text/javascript` and sets `Cache-Control: no-cache` on the neo files, and enable `mod_headers`.
