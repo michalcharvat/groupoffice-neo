@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * What a classic change means for the neo port (docs/neo-converter-study.md, "A later classic change").
+ * What a classic change means for the neo port (scripts/neo-converter/README.md, "A later classic change").
  *
  *     node scripts/neo-converter/delta.mjs <module dir> <classic file> [<rev before, default HEAD> [<rev after>]]
  *

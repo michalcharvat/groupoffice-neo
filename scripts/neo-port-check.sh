@@ -13,7 +13,7 @@
 # Output: per commit and module the hash, subject, classic files and the module's views/neo/PORTING.md (the
 # map to the neo files); a module without views/neo is reported as "no neo views yet". Under each views/extjs3
 # file of a module with neo views a `delta:` line gives the neo-converter/delta.mjs command that lists the change
-# config by config (docs/neo-converter-study.md); --delta also runs it and prints its output below. Last line is
+# config by config (scripts/neo-converter/README.md); --delta also runs it and prints its output below. Last line is
 # a summary.
 # Exit: 0 nothing to port, 1 commits to port (in modules with neo views, or marked Port-to: neo), 2 error.
 set -euo pipefail

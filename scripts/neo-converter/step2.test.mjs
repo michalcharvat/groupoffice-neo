@@ -1,4 +1,4 @@
-// node --test scripts/neo-converter/  (hardening step 2 rules, docs/neo-converter-study.md)
+// node --test scripts/neo-converter/  (hardening step 2 rules, scripts/neo-converter/README.md)
 import assert from 'node:assert/strict';
 import {mkdirSync, mkdtempSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';

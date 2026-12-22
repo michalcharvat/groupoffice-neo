@@ -1,5 +1,5 @@
 // Run from www/views/neo: ../../node_modules/.bin/mocha tests/
-// Core pieces of module CSS round 2 (docs/neo-module-css-audit.md, sf N2-N8, amd N1-N10)
+// Core pieces of module CSS round 2 (docs/neo-core-components.md "Round 2 pieces", sf N2-N8, amd N1-N10)
 import assert from 'node:assert/strict';
 import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';
 import '../node_modules/neo.mjs/src/Neo.mjs';

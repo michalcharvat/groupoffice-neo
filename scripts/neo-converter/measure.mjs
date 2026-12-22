@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Measures the converter against hand ports (docs/neo-converter-study.md).
+ * Measures the converter against hand ports (scripts/neo-converter/README.md).
  *
  *     node scripts/neo-converter/measure.mjs <amd checkout> [--set a|b|all] [--json [--summary]]
  *

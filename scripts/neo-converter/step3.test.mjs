@@ -1,4 +1,4 @@
-// node --test scripts/neo-converter/  (step 3, skeletons of the next tier, docs/neo-converter-study.md)
+// node --test scripts/neo-converter/  (step 3, skeletons of the next tier, scripts/neo-converter/README.md)
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {acorn, convertSource, scanModule} from './convert.mjs';

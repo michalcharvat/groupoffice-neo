@@ -18,7 +18,7 @@ const MODEL = {keyProperty: 'id', fields: [
 const card = (html, cls = []) => ({ntype: 'component', cls: ['go-card', 'go-pad', ...cls], flex: 'none', html});
 
 /**
- * @summary Dev demo of the core pieces of module CSS round 2 (docs/neo-module-css-audit.md, sf N2-N8, amd N1-N10):
+ * @summary Dev demo of the core pieces of module CSS round 2 (docs/neo-core-components.md "Round 2 pieces", sf N2-N8, amd N1-N10):
  * stat tiles with unit and note, the stat row, the item list, line breaks, ellipsis, inline icons, card row spans,
  * DatePicker marked days, the icon button trigger, go-hide-phone, row tones and rowColor, Scheduler band tones and
  * colours, go-avatar-xsmall, go-details, detailsHtml(), go-spinner, go-pad, comment bubbles and CheckList iconBefore.

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Protocol view of a runtime-diff run (docs/neo-runtime-diff-core.md): per scenario and client, every request that
+ * Protocol view of a runtime-diff run (docs/neo-runtime-diff.md): per scenario and client, every request that
  * carries a call on the given entities, with the arguments that make the data layer's protocol (query paging and
  * total, get by ids or result reference, set with ifInState, changes / queryChanges), the answer in short, and the
  * push stream and legacy calls. The runner's diff compares what a client asks; this shows how it asks.

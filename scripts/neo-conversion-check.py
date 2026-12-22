@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks that a module's views/neo/PORTING.md maps every classic component of 6.8 and 26.
 
-For each module (alphabetical, see docs/neo-conversion-audit.md) it lists the view files of
+For each module it lists the view files of
 6.8 (views/extjs3, or the legacy www/modules/<name> client of 6.8) and of 26 (views/extjs3,
 views/goui/script) and prints:
 

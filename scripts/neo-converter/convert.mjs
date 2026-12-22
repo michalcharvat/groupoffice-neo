@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * ExtJS (views/extjs3) → neo (views/neo) converter, prototype (docs/neo-converter-study.md).
+ * ExtJS (views/extjs3) → neo (views/neo) converter, prototype (scripts/neo-converter/README.md).
  *
  *     node scripts/neo-converter/convert.mjs <module dir> [--out <dir>] [--package amd]  (default: the package in Module.php)
  *

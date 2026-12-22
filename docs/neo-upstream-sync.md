@@ -125,7 +125,7 @@ them. The neo commit that ports one records it with `Ported-from: <full hash>` (
 Under each `views/extjs3` file of a module with neo views (not core, not GOUI, not the vendored `lib/`) a
 `delta:` line gives the `scripts/neo-converter/delta.mjs` command for that commit. It converts the file before
 and after the commit and lists the change config by config, the to-do of the follow-up
-(`docs/neo-converter-study.md`, "A later classic change"). `--delta` runs them; on the whole amd neo history
+(`scripts/neo-converter/README.md`, "A later classic change"). `--delta` runs them; on the whole amd neo history
 (429 files) that takes about 5 minutes, a merge that brought 82 commits about 2.
 
 ### Member port list (core, GOUI and modules)

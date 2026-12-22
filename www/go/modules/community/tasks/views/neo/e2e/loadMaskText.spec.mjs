@@ -1,6 +1,6 @@
 import {attachPageSharedAppWorker, cleanUp, component, expect, jmap, login, openDetail, test, until} from 'go-neo-e2e';
 
-// Module masks carry the classic text (docs/neo-load-masks-inventory.md "Module follow-ups"): "Assign me" in the
+// Module masks carry the classic text (docs/neo-core-components.md "Load masks"): "Assign me" in the
 // task detail masks it "Saving..." (ExtJS TaskDetail.js) while a slowed Task/set runs, and the mask goes when it ends.
 const title = `e2e mask text ${Date.now()}`;
 

@@ -1,5 +1,5 @@
 /**
- * Core data layer scenarios for the differential runner `runtimeDiff.mjs` (docs/neo-runtime-diff-core.md): the same
+ * Core data layer scenarios for the differential runner `runtimeDiff.mjs` (docs/neo-runtime-diff.md): the same
  * user actions in GO 26's client (`?webclient=classic`) and in neo, on carrier screens whose 26 client uses the ExtJS
  * data layer (`go.data.Store` / `go.data.EntityStore` / `go.Jmap`: address book, tasks, System settings users and
  * groups) and one on 26's GOUI data source (notes), to compare how each client speaks JMAP: query paging and total,

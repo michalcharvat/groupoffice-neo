@@ -1,5 +1,5 @@
 // Run from www/views/neo: ../../node_modules/.bin/mocha tests/moduleLoadMasks.test.mjs
-// Load masks of the core-repo modules as in the classic client (docs/neo-load-masks-inventory.md "Module follow-ups"):
+// Load masks of the core-repo modules as in the classic client (docs/neo-core-components.md "Load masks"):
 // every operation masks with its classic text while the request runs and takes the mask away on success and on error.
 import assert from 'node:assert/strict';
 import {setup} from '../node_modules/neo.mjs/test/playwright/setup.mjs';

@@ -185,7 +185,7 @@ class NoteBookCombo extends ComboBox {
 // SettingsPanel:  {module: NoteBookCombo, name: 'notesSettings.defaultNoteBookId', labelText: t('Default note book')}
 ```
 
-Core: `GO.groups.GroupCombo`, `GroupChips`, `GroupUserGrid` (`docs/neo-core-porting.md`). Core modules: notes `NoteBookCombo`, tasks `TasklistCombo`, addressbook `AddressBookCombo` and `OrganizationChips`,
+Core: `GO.groups.GroupCombo`, `GroupChips`, `GroupUserGrid` ("Core pickers: decisions" below). Core modules: notes `NoteBookCombo`, tasks `TasklistCombo`, addressbook `AddressBookCombo` and `OrganizationChips`,
 bookmarks `CategoryCombo`, calendar `CalendarCombo`. Exception: the calendar's `WritableCalendarCombo` (event
 dialog and event detail) lists `calendarData.writableCalendars`, with the event's own calendar added when the user
 may not add to it: `Calendar/query` cannot leave out read-only webcal calendars (calendar `PORTING.md`, Decisions).
@@ -219,3 +219,101 @@ when its docblock or `class` line does. Base: the merge base with `neo-ui`, or a
 Before calling a UI change done, look at it in light **and** dark mode (My account → Look & feel,
 or `body.dark`), and run `npm run audit-dark` (README, "Dark mode"): colours come from GO tokens,
 not literals.
+
+## Field options: selectOnFocus, allowNew, minChars as in classic
+
+Every neo field carries these three options of its classic counterpart; a port sets them per field or per combo class,
+where classic set them.
+
+Reference (owner decision 2026-12-15): amd and sf modules follow their classic `views/extjs3` (26 = 6.8 there).
+Core and its modules follow 26; where 26 changed a value from 6.8, 26 wins.
+
+### The options
+
+| Option | Classic | neo core | Port |
+|---|---|---|---|
+| `selectOnFocus` | `Ext.form.TextField` default false; entering the field selects its text, also read-only | every text field (`src/form/textSelectOnFocus.mjs`), default false; read-only and disabled fields select nothing; a `SelectField` has no text input to select, `AutocompleteField` and the chips fields (`ChipsField`) have no option | `selectOnFocus: true` where classic had it, on the class when the classic class had it |
+| `allowNew` | `go.form.ComboBox` default undefined: "Create new: <typed>" saves an entity with the typed text, with `createDialog` it opens that dialog | `ComboBox` `allowNew` (true or the extra values), entity combos only; `Chips` `createNew(text)` | `allowNew` on the combo, `createNew` on chips; core `ContactCombo` has it on (classic default) and drops it with `createDialog: null` |
+| `minChars` | `go.form.ComboBox` / `GO.form.ComboBox` 3 for remote combos, 0 for `mode: 'local'` | `ComboBox` `minChars`, default 0 | the classic number where classic set one explicitly |
+
+A classic `false` / `null` / `0` is the neo default and needs nothing, except `allowNew: false` on a classic
+`ContactCombo` (its default is on): the neo field passes `createDialog: null`. A neo combo class that turns an option on
+(`AddressBookCombo`: `selectOnFocus: true`) needs the classic `false` written out.
+
+### Checker
+
+`scripts/neo-field-options-check.py` lists every classic site with a non-default value (and every `allowNew: false`)
+and finds the neo counterpart: a classic class by its neo class (className or file name, then the PORTING.md map
+row), a classic field by `name` / `hiddenName` (neo `name` or `reference`), `fieldLabel` (`labelText`) or
+`emptyText` (`placeholderText`), in the neo file named like the classic one first.
+
+    python3 scripts/neo-field-options-check.py                  # core modules
+    python3 scripts/neo-field-options-check.py --framework      # the core client (map: docs/neo-core-map.md)
+    python3 scripts/neo-field-options-check.py --pkg amd        # or sf; NEO_AMD / NEO_SF pick another checkout
+    python3 scripts/neo-field-options-check.py --core68         # core sites whose value 26 changed from 6.8
+    python3 scripts/neo-field-options-check.py --all ...        # also the ok sites
+
+Status per site: `ok`; `MISSING` (counterpart found without the option, with the neo places); `ON` (classic turned
+`allowNew` off, neo offers it); `UNMATCHED` (no counterpart found); `n/a` (the map row says not needed / none / dead,
+a classic Chips' inner combo, `editable: false`, a neo `SelectField` for `selectOnFocus`); `checked` (in `scripts/neo-field-options-checked.txt`, with the
+reason: a neo helper the checker cannot read, a different component, a decision). A new port runs it for its module
+and either sets the option or adds a checked line with the reason. Options are compared by value where it is a
+number (`minChars`), and a field's own `false` / `null` overrides its class.
+
+## Module CSS: what a module sheet may keep
+
+Modules compose core components and don't style their own screens ("Modules compose, core styles").
+
+### The allowlist and its check
+
+`www/views/neo/module-css-allowlist.json` decides which rules a module's `views/neo/*.css` may keep:
+
+- `keep`: `{"<package>/<module>/views/neo/<file>.css": {"<selector>": "<reason>"}}`, rule by rule, or `{"*": "<reason>"}`
+  for a sheet the owner accepted whole.
+  A selector is written as in the sheet, comments removed, whitespace collapsed; a rule in `@media` / `@container` /
+  `@supports` is `"<prelude> | <selector>"`, `@keyframes x` its prelude.
+- `pending`: `{"<sheet>": {"max": N, "reason": "…"}}`: a sheet with an open sweep card holds at most N rules that are not
+  kept. A sweep lowers `max` (or removes the entry); it is never raised.
+
+`www/views/neo/buildScripts/auditModuleCss.mjs` checks the sheets (`tests/auditModuleCss.test.mjs` runs it on this
+repository's sheets, stale keeps fail too):
+
+```sh
+# from www/views/neo: check this repository's module sheets
+node buildScripts/auditModuleCss.mjs
+# check the checkout of another package against the same allowlist
+node buildScripts/auditModuleCss.mjs <package>=/path/to/<package checkout>
+```
+
+A sweep of another package edits the allowlist here (neo-ui) in the same round: a KEEP it adds needs the owner's
+acceptance, a swept sheet lowers its `max`.
+
+## Core pickers: decisions
+
+- **Group pickers.** Every single-group picker is `GO.groups.GroupCombo` (it already was). The multi-group pickers
+  configured inline (UserDefaultsWindow, filter type `group`) became `GO.groups.GroupChips`; ExtJS had no class for
+  it (each screen configured `go.form.Chips` / `go.form.multiselect.Field` on the Group store), the name follows
+  the combo, like `OrganizationChips` in addressbook. The callers keep their own filters: the default groups
+  without personal groups and Everyone, the filter variable every group.
+- **User chips.** The multi-user pickers configured inline (filter type `user`) get
+  `GO.users.UserChips`, the chips counterpart of `go.users.UserCombo`: Principal with `entity: 'User'` (enabled
+  users, Principal's default), by name, the user name as detail. Its value is the user ids as numbers; the filter
+  variable keeps the principal id strings (`pickerRecordToValue: null`) so saved filter values don't change type.
+- **Group members.** `GO.groups.GroupUserGrid` (ExtJS `GroupUserGrid`) replaces the two inline Principal check
+  lists of GroupDialog and GroupMemberWindow. GroupMemberWindow lists members only (`{groupId}`), GroupDialog
+  every user with the members first (`groupMember`), as before.
+- **Address book of new users.** UserDefaultsWindow now uses the addressbook module's `AddressBookCombo` (6.8:
+  `addressbookcombo`). It lists the books the admin may write in, like 6.8; the inline neo combo listed every
+  book. Deliberate change back to the classic behaviour.
+- **Group check lists that stay apart.** `GO.users.UserGroupGrid` (a user's groups, with the first members of
+  each) and the group filter of `GO.view.RecipientPicker` (names only, filters the users tab) look and act
+  differently; they share `GO.form.multiselect.Field`, not a class.
+- **Custom field type Contact uses addressbook `ContactCombo`** (`customfields/types.mjs`), as 6.8 used
+  `contactcombo`, with the 6.8 options: `permissionLevel` read (the inline combo also listed every readable
+  contact, no write filter), the field's `isOrganization` (unset: persons and organizations) and `addressBookId`,
+  no "+" when `allowNew` is off. New against the inline combo: the list shows avatar, e-mail and organizations,
+  the sort follows "sort names by", Contact/get reads `addressBookId` (the inline combo's `['id', 'name']` failed
+  on it). MultiContact is `GO.form.Chips` over Contact in neo as in 6.8 (`xtype: "chips"`), no combo involved.
+- **Core imports addressbook's `AddressBookCombo` statically** (UserDefaultsWindow). Addressbook is a community
+  module in the core repository, so the file is always there; whether the field shows still depends on the
+  `go:community:addressbook` capability.

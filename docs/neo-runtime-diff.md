@@ -40,10 +40,8 @@ gitignored), `--headed`. `--url` is required and must be a go-cards card (`http:
 changes data (a test user, books, notes), so the dev instances `:8026` / `:8027` and every other host are refused.
 A run of the 38 notes scenarios takes about 35 minutes.
 
-Core data layer: `e2e/diff/core.scenarios.mjs` (address book, notes, groups, tasks; report
-`docs/neo-runtime-diff-core.md`). Core components (grid, dialog, detail, links, comments, files, custom fields,
-share panel, search, filters, check list, row menus, batch edit, import/export): `e2e/diff/components.scenarios.mjs`,
-same report, section "Components". `node e2e/diff/protocol.mjs <run dir> [--entities A,B] [--only id]` writes
+Core data layer: `e2e/diff/core.scenarios.mjs` (address book, notes, groups, tasks). Core components (grid, dialog, detail, links, comments, files, custom fields,
+share panel, search, filters, check list, row menus, batch edit, import/export): `e2e/diff/components.scenarios.mjs`. `node e2e/diff/protocol.mjs <run dir> [--entities A,B] [--only id]` writes
 `<id>/protocol.md`: per request the protocol arguments (paging, total, `#ids`, `ifInState`, changes) and what the
 client fetched in the 15 s after a push (`ctx.info('pushAt', Date.now())`) or after its own first `/set`.
 
@@ -122,3 +120,29 @@ with a small driver per client (notes: `driver(ctx)`), so the two clients do the
   `keyboard.type()` right after the click.
 - Escape closes the note dialog in both clients, also with a picker open.
 - 26's Markdown editor `textarea` is covered by its own layer: `focus()` it.
+
+## Traps of the core scenarios
+
+- 26 keeps the grid sort per user across runs (c03 left it descending): `open()` restores ascending and does not
+  expect a first row. c03's own restore at its end still leaves 26 descending (`restoredFirst` in `core-d`), so the
+  next scenario's `open()` does it.
+- 26's address book has a hidden "Address book" grid column with the book's name: match the tree node with
+  `locator('visible=true')`.
+- 26's contact name field fails with "An unexpected error occurred" after `Tab` out of its name parts; leave it with
+  a mouse click.
+- 26's ExtJS search fields react to key events: `fill()` does nothing there; type into a focused field.
+- `upload.php` response bodies are evicted from the inspector cache before the runner reads them ("FAILED body" in
+  the problems): the status (201) and the following `/set` are the evidence.
+- Push latency on a card is 1.7-6 s in these runs; a scenario that waits for a push waits up to 30 s.
+- 26 has no row ⋮ in several grids (System settings users) and none on comments: their menus open with a right click.
+- ExtJS menus close on a click on an item with a submenu: open submenus by hovering (`openSub()`).
+- GOUI menus in 26 are `.goui-dropdown`, not `.goui-menu`.
+- neo's link button carries a count ("link 1"); neo menu items and buttons carry an icon ligature in their text
+  ("deleteDelete"): match labels with an optional leading ligature (`label()`).
+- The Files section's collapsed state is kept per user across runs and scenarios: expand it first (`expandFiles()`).
+- neo's batch edit check box is visually hidden: click its label.
+- A `page.waitForEvent()` promise that is never awaited (the click before it failed) crashes the runner with an
+  unhandled rejection: attach `.catch(() => {})` at once.
+- The main checkout's `views/neo/node_modules` can lose packages while another session reinstalls; a card worktree
+  that symlinks it then fails to load `@playwright/test`. `rm node_modules` (the link), then `npm ci` in the worktree's `views/neo`
+  makes it independent; `npm ci` through the link wipes the shared folder (docs/neo-testing.md).

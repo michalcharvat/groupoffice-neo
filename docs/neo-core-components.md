@@ -277,7 +277,7 @@ L = a component. Status: **batch 1** / **batch 2** / **batch 3** = built in thos
 "sf pieces and accepted module CSS"), **round 2** = 2026-12-20 (section "Round 2 pieces"), **exists** = core already had it.
 Module code is not switched here; separate cards switch the modules.
 Round 2 (2026-12-19): the allowlist `www/views/neo/module-css-allowlist.json`, its check
-`buildScripts/auditModuleCss.mjs` and the rule-by-rule plans for sf and amd: `docs/neo-module-css-audit.md`.
+`buildScripts/auditModuleCss.mjs`: `docs/neo-code-style.md`, "Module CSS".
 
 | Component | Classic counterpart | Users amd | Users sf | Size | Status |
 |---|---|---|---|---|---|
@@ -570,7 +570,7 @@ workarounds named in brackets.
 
 ### Round 2 pieces: what modules write instead of their own CSS (2026-12-20)
 
-Plan: `docs/neo-module-css-audit.md` (sf N2-N8, amd N1-N10). Demo `#dev/modulecomponents4`, unit tests
+Demo `#dev/modulecomponents4`, unit tests
 `tests/coreComponents4.test.mjs`, browser spec `e2e/moduleComponents4.spec.mjs` (`NEO_SCREENSHOTS=<folder>` saves the
 page light and dark). Text is escaped, `{html}` and avatar / attachments markup are trusted; colours of the data are
 hex only (`hexColor()`), so user data never reaches a style.
@@ -1521,7 +1521,7 @@ first port missed because it took the ExtJS wrapper as source.
   the save, a dialog origin); e2e `e2e/jmapStoreOwnChange.spec.mjs` (Notes, a book of its own: an own grid save of
   `content` reloads nothing within 12 s including its push, one of the sorted `name` reloads once; a push while
   Address book is shown marks the hidden Notes list dirty and loads nothing, returning reloads it once). Numbers
-  (own dialog update 84 → 43 Contacts read): `docs/neo-runtime-diff-core.md`, "After the JmapStore card".
+  own dialog update 84 → 43 Contacts read.
 
 ## GO.data.JsonStore: a store over a legacy controller (2026-11-29)
 
@@ -3777,7 +3777,7 @@ exported from TaskGrid.mjs; list, progress and categories hidden as in classic).
 
 Masks look like the classic client: a translucent grey veil over the content (the content stays visible, clicks land
 on the veil) with the text in a centred box: "Loading...", "Saving...", "Deleting...", "Sending...". Not the opaque
-layer neo draws by default. Every inventory row, also the modules and GOUI: `docs/neo-load-masks-inventory.md`.
+layer neo draws by default.
 
 ![Note dialog saving, light](images/neo-load-mask-light.png) ![Note dialog saving, dark](images/neo-load-mask-dark.png)
 
@@ -3834,8 +3834,7 @@ layer neo draws by default. Every inventory row, also the modules and GOUI: `doc
 | form/KeyValueEditorGrid.js:57; legacy GO.request maskEl, multiselect Panel, UploadFile | Loading... | legacy | no neo counterpart; legacy module ports mask themselves |
 
 Module masks (each module's own operations, e.g. addressbook export, files, e-mail, sf/amd dialogs) are follow-ups,
-one card per repository: core-repo modules, sf, amd (lists in `docs/neo-load-masks-inventory.md`, "Module
-follow-ups"). A module that sets `isLoading = true` today shows the ring on the veil and should pass its classic text.
+one card per repository: core-repo modules, sf, amd. A module that sets `isLoading = true` today shows the ring on the veil and should pass its classic text.
 
 ## View layouts: hide and order detail cards and fields for everyone (2026-12-19)
 

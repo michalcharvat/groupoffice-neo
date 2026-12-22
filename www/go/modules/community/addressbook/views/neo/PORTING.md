@@ -47,6 +47,6 @@ Ported by component, as notes (`notes/views/neo/PORTING.md`, the reference). The
   DuplicateDialog columns and `stateId` `contact-duplicate` (before: its own four columns, sorted by name, pages of
   100). Its sort now follows "sort names by" and it loads 40 per scroll step, as the ExtJS ContactGrid it uses.
 - **Custom field type Contact** (core `src/customfields/types.mjs`) uses `ContactCombo` as ExtJS did, with read
-  permission (`docs/neo-core-porting.md`, Decisions).
+  permission (`docs/neo-code-style.md`, "Core pickers: decisions").
 - **GroupCombo typing.** `AddressBookGroup` (`model/Group.php`) has `textFilterColumns()` `name`, so the typed
   text filters the groups (the classic inline combos listed every group). Test: `tests/go/modules/community/addressbook/model/GroupTest.php`.

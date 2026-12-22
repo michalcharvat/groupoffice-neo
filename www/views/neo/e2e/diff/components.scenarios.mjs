@@ -1,7 +1,6 @@
 /**
- * Core component scenarios for the differential runner `runtimeDiff.mjs` (docs/neo-runtime-diff-core.md, part
- * "Components"): the same user actions in GO 26's client (`?webclient=classic`) and in neo on carrier screens that use
- * the core component in both clients: address book (grid, dialog, detail panel, links, comments, files, custom fields,
+ * Core component scenarios for the differential runner `runtimeDiff.mjs` (docs/neo-runtime-diff.md):
+ * the same user actions in GO 26's client (`?webclient=classic`) and in neo on carrier screens that use the core component in both clients: address book (grid, dialog, detail panel, links, comments, files, custom fields,
  * share panel, search, filters, batch edit, import/export), tasks (check list of lists), System settings users (row
  * menu). Data and seed are the data-layer card's (`core.scenarios.mjs`).
  *

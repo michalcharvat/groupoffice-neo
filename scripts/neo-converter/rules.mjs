@@ -1,5 +1,5 @@
 /**
- * Rule table of the ExtJS → neo converter (prototype, docs/neo-converter-study.md).
+ * Rule table of the ExtJS → neo converter (prototype, scripts/neo-converter/README.md).
  *
  * Everything the converter knows is here: which classic class or xtype becomes which neo module,
  * how config keys are renamed, which keys are dropped because neo has no counterpart or does it

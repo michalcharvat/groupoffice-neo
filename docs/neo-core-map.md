@@ -10,7 +10,7 @@ says what is missing; **missing** = nothing in neo yet; **not needed** = with th
 plumbing, vendor code, replaced by another class, legacy without a 26 user).
 
 Column "Runtime" (first table only): what the runtime diffs of the data layer and of the components found for the rows they covered
-(`docs/neo-runtime-diff-core.md`, finding ids there; `=` = the same JMAP traffic as GO 26 for the data layer, the same
+(2026-12-17, `docs/neo-runtime-diff.md`; the report with the finding ids is in the git history; `=` = the same JMAP traffic as GO 26 for the data layer, the same
 behaviour and calls for the components; `= part` = only part of it was reached); empty = not run.
 
 The statuses come from reading the code (ExtJS class vs neo class, the features a module port
@@ -18,8 +18,9 @@ notices), not from browser tests. A Codex review (2026-11-29) checked 140 rows a
 its 52 corrections are in. Module use was checked by grepping class names in `www/modules`,
 `www/go/modules`, amd and sf (`.js`); a use through an xtype string can be missed.
 
-A row can be done while one member of its class is missing. `docs/neo-core-member-diff.md` (2026-12-17) compares the
-done/partial rows member by member (`www/views/neo/buildScripts/coreMemberDiff.mjs`). The rows it turned partial
+A row can be done while one member of its class is missing. The member diff (tool and how to run it:
+`docs/neo-core-member-diff.md`) compared the done/partial rows member by member on 2026-12-17; "member gaps" / "member
+diff" in a row mean that run. Its verdicts per class are in the git history of that file. The rows it turned partial
 name its card.
 
 | Folder | Files | done | partial | missing | not needed |
@@ -328,7 +329,7 @@ Paths are relative to `www/go/core/views/extjs3/`; neo paths to `www/views/neo/`
 | `grid/ColumnRenderers.js` | `go.grid.ColumnRenderers` | `GO.grid.ColumnRenderers` (`src/grid/ColumnRenderers.mjs`) | done | check, currency, yesNo, coloredYesNo, dateExpired, duration, countryCode, Text as neo renderers `({value, column})`; avatarFn left out (avatarHtml() in Format.mjs) |
 | `grid/DateColumn.js` | `go.grid.DateColumn`, `go.grid.NumberColumn`, `go.grid.ValutaColumn` | `GO.grid.DateColumn`, `NumberColumn`, `ValutaColumn` (`src/grid/DateColumn.mjs`) | done | GridPanel `type: 'datecolumn' / 'numbercolumn' / 'valutacolumn'` in the user's formats; dateOnly, shortDate (user's "Short date in lists"), decimals |
 | `grid/EditorGridPanel.js` | `go.grid.EditorGridPanel`, override of Ext.grid.EditorGridPanel | `GO.grid.GridPanel` `cellEditing: true` + `GO.grid.CellEditing` (`src/grid/CellEditing.mjs`) | done | neo's cell editing with GO fields and combo editors as `editor`; `mayEditCell` (beforeedit), `afterEdit` event (afteredit); ActionTable still covers the core check-column lists (groups, permissions, settings) Member gaps (2026-12-17): `docs/neo-core-member-diff.md`, card `20261217-110824-neo-core-grid-load-mask-ctrl-a-deleting` (done: loadMask, Ctrl+A, Deleting..., unsupportedSort) |
-| `grid/GridPanel.js` | `go.grid.GridPanel` | `GO.grid.GridPanel` (`src/grid/GridPanel.mjs`), default entity list `GO.grid.EntityList` (`src/grid/EntityList.mjs`) | done | Grid with state of hidden columns, widths, order, sort and group, custom field columns, groupBy, entity actions, GridTrait; GO.grid.EntityList is ListToolbar + GridPanel + Add by create permission + export (2026-11-29), modules not switched to it yet; header text starts where the cells' text starts (same inset dp(8), dp(16) on the grid's first column by `aria-colindex` and right of a region's last, also compact; an unsorted right aligned header ends with its cells, except the last column's next to the ⋮, a centred one is centred; e2e `gridInsets.spec.mjs`). After a live density switch the body takes the header's column widths a moment later Member gaps (2026-12-17): `docs/neo-core-member-diff.md`, card `20261217-110824-neo-core-grid-load-mask-ctrl-a-deleting` (done: loadMask, Ctrl+A, Deleting..., unsupportedSort) | components: = multi-select, keys, delete (U1 26 total); `docs/neo-runtime-diff-core.md#components` |
+| `grid/GridPanel.js` | `go.grid.GridPanel` | `GO.grid.GridPanel` (`src/grid/GridPanel.mjs`), default entity list `GO.grid.EntityList` (`src/grid/EntityList.mjs`) | done | Grid with state of hidden columns, widths, order, sort and group, custom field columns, groupBy, entity actions, GridTrait; GO.grid.EntityList is ListToolbar + GridPanel + Add by create permission + export (2026-11-29), modules not switched to it yet; header text starts where the cells' text starts (same inset dp(8), dp(16) on the grid's first column by `aria-colindex` and right of a region's last, also compact; an unsorted right aligned header ends with its cells, except the last column's next to the ⋮, a centred one is centred; e2e `gridInsets.spec.mjs`). After a live density switch the body takes the header's column widths a moment later Member gaps (2026-12-17): `docs/neo-core-member-diff.md`, card `20261217-110824-neo-core-grid-load-mask-ctrl-a-deleting` (done: loadMask, Ctrl+A, Deleting..., unsupportedSort) | components: = multi-select, keys, delete (U1 26 total) |
 | `grid/GridTrait.js` | `go.grid.GridTrait` | `GO.grid.GridTrait` mixin (`src/grid/GridTrait.mjs`) in `GO.grid.GridPanel` and `GO.list.TextList` / `CheckList` (so `GO.NavGrid`), plus `GO.grid.ListToolbar`, `GO.grid.MultiSelectToolbar` | done | total count (`totalDisplay`), Show more (`showMore`: grid footer button, list item), next row after delete + `navigate`, `navigate` when the arrow keys rest (`navigateOnRowClick`; GO.grid.RowSelectionModel arrows move a single selection), select-all API; GridPanel: group by from the header menu (`enableGrouping`), sort, column order (header drag) and group in the GOUI state, custom field columns, deleteKey/enterKey, Ctrl/Cmd+A selects all rows (multiSelect, main-thread HotKeys `within`), "Deleting..." mask (destroyEntities()) Member gaps (2026-12-17): `docs/neo-core-member-diff.md`, card `20261217-110824-neo-core-grid-load-mask-ctrl-a-deleting` (done: loadMask, Ctrl+A, Deleting..., unsupportedSort) | components: K1 Ctrl+A (was ≠, fixed by card 110824, not re-run); "n selected" toolbar = |
 | `grid/GridView.js` | `go.grid.GridView` | `GO.grid.GridPanel` (`src/grid/GridPanel.mjs`) | done | Row ⋮ via rowMenuColumn(); "N items" with `totalDisplay` (the classic tab over the bottom right corner; in the footer bar with `showMore`); row color of a custom field select option with render mode "row" (`customfields/types.mjs` rowStyle()); render mode "cell" (colored cell) not ported |
 | `grid/GroupingView.js` | `go.grid.GroupingView` | `GO.grid.GridPanel` groupBy / enableGrouping, `GO.list.TextList` groupField | done | Group headers, group by from the header menu; the ExtJS "totals" are its totalDisplay (`totalDisplay`, done) Member diff 2026-12-17: collapsing groups exist (`collapsibleGroups`, `src/grid/GridPanel.mjs:83,341`), so done. |
@@ -666,7 +667,7 @@ GO 26 runs the ExtJS shell and GOUI (TypeScript); modules ported to GOUI (12 com
 and the GOUI core below use these framework classes. Paths are relative to `www/views/goui/goui/script/` (submodule;
 read it in the main checkout). neo counterparts are neo classes (`src/...`) or the neo.mjs class they rely on
 (`neo.mjs:` = `www/views/neo/node_modules/neo.mjs/src/`). Mapped 2026-12-17 with the member diff
-(`docs/neo-core-member-diff.md`, section "GOUI"); data-layer gaps are listed there for card `20261217-105128`.
+(member diff of 2026-12-17, in the git history of `docs/neo-core-member-diff.md`); data-layer gaps are listed there for card `20261217-105128`.
 
 | GOUI file | GOUI class | neo counterpart | Status | Note |
 |---|---|---|---|---|

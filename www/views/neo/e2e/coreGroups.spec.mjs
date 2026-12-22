@@ -1,6 +1,6 @@
 import {component, credentials, expect, jmap, login, openModule, openSystemSettings, records, test, until} from './neuralLink.mjs';
 
-// The group components of the core screens (docs/neo-core-porting.md, Groups): GroupDialog and GroupMemberWindow
+// The group components of the core screens (docs/neo-code-style.md, "Core pickers: decisions"): GroupDialog and GroupMemberWindow
 // list users through GO.groups.GroupUserGrid, User defaults picks groups with GO.groups.GroupChips and the address
 // book with addressbook's AddressBookCombo. Reads only, saves nothing. NEO_SCREENSHOTS=<folder> saves the dialogs in
 // the light and the dark theme.
