@@ -11,11 +11,11 @@ const PREFIX = 'core-alert-';
 const INTERVAL = 60000;
 
 /**
- * Core alerts (the "Alert" entity, go.Alerts in go/core/views/extjs3/Alert.js) of the
+ * @summary Core alerts (the "Alert" entity, go.Alerts in go/core/views/extjs3/Alert.js) of the
  * logged-in user in the notification area: reminders of events and tasks, invitations,
  * mentions, background export / import progress.
  *
- * Loaded on login and on every Alert push (SSE); shown once triggerAt has passed.
+ * Loaded on login and on every Alert push (SSE); shown once triggerAt has passed, until staleAt.
  * Modules change the message of their alerts with the `alerts` key of their registry entry
  * (the ExtJS "beforeshow" listener of go.Alerts):
  *
@@ -141,11 +141,14 @@ class Alerts {
         await client.set('Alert', {destroy: [alert.id]})
     }
 
+    /**
+     * @summary Shows the due alerts that did not expire, takes the others away.
+     */
     async #show() {
         let me   = this,
             now  = Date.now(),
             keep = new Set(),
-            due  = me.#alerts.filter(a => !a.triggerAt || new Date(a.triggerAt).getTime() <= now);
+            due  = me.#alerts.filter(a => (!a.triggerAt || new Date(a.triggerAt).getTime() <= now) && !isExpired(a));
 
         await Promise.all(due.map(async alert => {
             const id   = PREFIX + alert.id,
@@ -161,8 +164,8 @@ class Alerts {
 
             const message = await me.#render(alert);
 
-            // stopped or the alert went away meanwhile
-            if (!me.#userId || !me.#alerts.some(a => a.id === alert.id)) {
+            // stopped, or the alert went away or expired meanwhile
+            if (!me.#userId || isExpired(alert) || !me.#alerts.some(a => a.id === alert.id)) {
                 return
             }
 
@@ -231,6 +234,15 @@ class Alerts {
 
         return message
     }
+}
+
+/**
+ * @summary The alert's staleAt passed, e.g. because the event ended. The server's garbage collection deletes it.
+ * @param {Object} alert
+ * @returns {Boolean}
+ */
+function isExpired(alert) {
+    return !!alert.staleAt && new Date(alert.staleAt).getTime() <= Date.now()
 }
 
 /**

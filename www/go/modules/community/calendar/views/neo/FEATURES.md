@@ -367,7 +367,7 @@ Paths: `G` = `views/goui/script/`, `N` = `views/neo/` (both under `www/go/module
 | 216 | .ics attachment: `CalendarEvent/loadICS`, opens the event detail (start/duration/calendar defaults) | G`Index.ts:154`, `:177` | N`itip.mjs:30` | — | ✗ |
 | 217 | Alert "New invitation from {from}" with Accept / Maybe / Decline, which dismiss it | G`Index.ts:444`, `:462` | N`alerts.mjs:34`, `:52`, `:76` | — | ✗ |
 | 218 | Alerts "Invitation updated by {from}", "New event created by {creator}" | G`Index.ts:445` | N`alerts.mjs:35` | — | ✗ |
-| 219 | Reminder alert: event title, start of the (occurrence of the) event; snooze | G`Index.ts:453` | N`alerts.mjs:42` | — | ✗ |
+| 219 | Reminder alert: event title, start of the (occurrence of the) event, "Started: {date}" when it started since the reminder was due; not shown once expired (`staleAt`); snooze | G`Index.ts:453` | N`alerts.mjs:42` | calendarAlerts.test, alerts.test, core `e2e/notifications.spec.mjs` (started, expired); snooze of an event not tested | ✓ |
 
 ## Preferences (My account) and System settings
 

@@ -1,6 +1,7 @@
 import client from '../../../../../../views/neo/src/jmap/Client.mjs';
 import alerts from '../../../../../../views/neo/src/alerts/Alerts.mjs';
 import notificationCenter from '../../../../../../views/neo/src/alerts/NotificationCenter.mjs';
+import {toUserTime, userNow} from '../../../../../../views/neo/src/DateUtil.mjs';
 import {escapeHtml, smartDateTime} from '../../../../../../views/neo/src/Format.mjs';
 import {notifyError} from '../../../../../../views/neo/src/Notify.mjs';
 import {translator} from '../../../../../../views/neo/src/Translate.mjs';
@@ -16,7 +17,8 @@ const t = translator('community', 'calendar');
  * - request: "New invitation from {from}" with Accept / Maybe / Decline
  * - reply:   "Invitation updated by {from}"
  * - created: "New event created by {creator}"
- * - others are the event's reminders: its start, with Snooze
+ * - others are the event's reminders: its start, with Snooze; "Started: {date}" when the event had started before the
+ *   reminder shows (e.g. the user was logged out), unless it was set to trigger after the start
  *
  * @param {Object} args {alert, entity, message}
  * @returns {Promise<Object>} the message
@@ -43,9 +45,15 @@ export default async function calendarAlert({alert, entity, message}) {
             // a reminder: when the (occurrence of the) event starts, in the user's zone
             await calendarData.init().catch(() => {});
 
-            const item = new CalendarItem({key: String(entity.id), data: entity, recurrenceId: alert.recurrenceId || undefined});
+            const recurrenceId = alert.recurrenceId || undefined,
+                  item         = new CalendarItem({key: String(entity.id), data: entity, recurrenceId, override: entity.recurrenceOverrides?.[recurrenceId]});
 
             text = smartDateTime(item.start, !entity.showWithoutTime);
+
+            if (toUserTime(alert.triggerAt) < item.start && item.start <= userNow()) {
+                text = t('Started: {date}').replace('{date}', text)
+            }
+
             message.snooze = seconds => alerts.snooze(alert, seconds)
         }
 
