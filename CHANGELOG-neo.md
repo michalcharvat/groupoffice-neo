@@ -61,7 +61,7 @@
 - Calendar: in the new web client holidays and tasks no longer go missing when events change while a period loads, and a selected event stays selected after the events reload, so Delete still deletes it
 - Calendar: in the new web client the event's title field shows its hint "Enter a title, name or place", and a calendar's empty Owner field shows "Shared"
 - Calendar: in the new web client a calendar preference saved in My account (e.g. multiline event blocks) shows in the calendar at once; it could take up to half a minute
-- Core: in the new web client each module's classes carry its package (GO.community.notes.*, GO.legacy.email.*), so modules of different packages with the same name (amd and sf projects) no longer open each other's screens
+- Core: in the new web client each module's classes carry its package (GO.community.notes.*, GO.legacy.email.*), so modules of different packages with the same name no longer open each other's screens
 - Bookmarks: in the new web client a bookmark that opens inside GroupOffice shows its page again; the frame stayed empty
 - Marketplace: in the new web client the ⋮ of a module in the card view opens its menu again (Buy, Download, Install, Changelog); it did nothing
 - Marketplace: in the new web client "Update all" and "Upgrade readiness" leave out a repository whose catalogue could not be loaded, as their note says; they used the modules of its last good load
@@ -260,7 +260,7 @@ Changes of the neo-ui branch (new web client and the core work it needs). Change
 - Core: in the new web client text areas can carry field buttons (triggers) like text fields
 - Core: in the new web client grids can hide their header row, and modules can extend every text field
 - Core: in the new web client the code editor offers line numbers, line wrapping, bracket closing and a font setting, and the global search leaves out items of modules the user cannot open
-- Core: in the new web client a module that replaces another (amd/tasks) hides only its tab and menu entries; its links, routes and start page portlet keep working
+- Core: in the new web client when a module replaces another, only the tab and menu entries of the replaced module are hidden; the replaced module's links, routes and start page portlet keep working
 - Core: in the new web client grid column headers line up with the cell text, also in compact density
 - Core: in the new web client the select-all check box in a grid header is no longer clipped in a narrow check column
 - Core: in the new web client, module tabs that do not fit in the top bar scroll with arrows at both ends and the mouse wheel; the logo and the tools on the right stay in place
@@ -303,7 +303,7 @@ Changes of the neo-ui branch (new web client and the core work it needs). Change
 - Core: in the new web client, text typed in a chips field (tags, links, recipients) but not yet confirmed with Enter is saved with the dialog instead of being lost, and a chip still being looked up is waited for.
 - Core: in the new web client, lists that load page by page no longer show a row twice or skip one when several rows have the same value in the sorted column.
 - Core: the new web client has a map component (Leaflet, with marker clusters, coordinates under the mouse and distance and area measuring) for modules that show places; it loads map tiles only from the sources a module configures.
-- Core: the new web client receives sf/rtm real-time messages like the classic client, so modules can react to them (for example a finished rescan in the DMS).
+- Core: the new web client can receive real-time messages like the classic client, when a real-time server is set up, so modules can react to them.
 - Core: in the new web client, the search of module lookup lists (statuses, types, categories in module settings) understands "name: value" like other searches, and modules can show their settings lists in System settings without their own panel.
 - Files: in the new web client, a whole folder can be uploaded with the "Upload folder" button or by dropping it from the desktop onto the file list or the folder tree; its subfolders are created as in the classic client.
 - Files: in a folder upload, the files below a subfolder named "0" are no longer stored in the folder above it.
@@ -343,7 +343,6 @@ Changes of the neo-ui branch (new web client and the core work it needs). Change
 - Core: in the new web client a file or image that fails to upload marks its field with the error and Save waits for running uploads and refuses until the file is uploaded again or removed, instead of saving the previous file.
 - Tasks: in the new web client, tasks can be shown as a board with columns by status, list columns, list, assignee, priority, category or due date; dragging a card to another column changes the task, and the view and grouping are remembered per user.
 - Core: in the new web client, a module view can be claimed per instance, so extensions such as workspaces can show a module more than once; calendar, e-mail and the start page stay one per window.
-- Workspaces: in the new web client, a module can be dragged from the apps menu onto a workspace in the menu's top row; resting on the workspace shows it and the drag goes on to the exact place in it.
 - Core: in the new web client with workspaces, the main area shows "Loading..." while the workspaces load after login or a page reload, instead of an empty area.
 - Core: in the new web client, a dialog moved into its own browser window returns into the page with the "Return to page" button in that window, or when it is dragged back over the page before the mouse button is released.
 - Core: in the new web client, a dialog that can open in a new window (contacts and other items) moves into its own browser window when dragged past the edge of the page, at the place where it left it.
@@ -356,7 +355,7 @@ Changes of the neo-ui branch (new web client and the core work it needs). Change
 - Core: in the new web client, the top bar shows only the modules opened in the window and keeps them after a reload.
 - Core: in the new web client, module tabs keep GroupOffice's module order after a reload instead of the order in which the modules finished loading.
 - Core: in the new web client, modules can add items to the apps menu, results to the header search, window-wide shortcuts and "Move to window" for module tabs, and open a module beside another (Shift+click in the apps menu).
-- Core: in the new web client, modules can extend the main view with their own tabs, top-bar items and routes, and take over module views; this replaces the mainArea hook. With sf/workspaces installed, workspaces are tabs next to the module tabs.
+- Core: in the new web client, modules can extend the main view with their own tabs, top-bar items and routes, and take over module views; this replaces the mainArea hook.
 - Core: the Debian package enables the Apache headers module, so browsers check the new web client's files for changes after an update.
 - Core: OAuth authorization and consent and mailto: links continue in the new web client; security: a crafted mailto: link could change the content and the options of the classic composer when a user opened it; it no longer can. No configuration change is needed.
 - Build: the release package contains a minified build of the new web client (scripts of the client and its modules, theme CSS) with only the runtime packages, which makes it much smaller (views/neo from 142 MB to 11 MB).
