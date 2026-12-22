@@ -3,7 +3,7 @@
 - Calendar: in the new web client the split view sorts the calendars by name, gives every calendar a row of the same height with 5 events per day and "+ x more", and scrolls with the days staying in sight
 - Calendar: in the new web client the calendars of a view (Create view, Edit view) are sorted by name and have a "Select all" box
 - Core: the groupoffice-neo Debian package installs php-zip itself (creating demo data failed without it) and no longer contains the modules' test scripts
-- Core: in the new web client a logo, a vessel or another picture that is not a person's photo is shown whole in a form (e.g. an organization's picture) instead of being cut to a circle; a person's photo stays round
+- Core: in the new web client a logo or another picture that is not a person's photo is shown whole in a form (e.g. an organization's picture) instead of being cut to a circle; a person's photo stays round
 - Core: in the new web client radio buttons look like radio buttons: a circle with a dot in the checked one, with more room between the options, instead of a tick like a checkbox
 - Core: in the new web client the ⋮ menu of a detail (e.g. a contact) no longer closes by itself when it is opened right after the record, while the list is still loading
 - Core: in the new web client a Gantt chart can show the lag of a link in the module's own units (e.g. "-2 d" instead of "-960m") and leaves a worked day on a weekend unshaded; the lag and milestone labels are readable in the dark theme
@@ -14,7 +14,7 @@
 - Core: System settings opens at once: only the card you see loads, every other card loads when you first open it, and Save saves only the cards you opened
 - Core: printing a detail waits until looked-up field values (e.g. a contact's address book) are shown, so they are on the paper; a detail field with several values (e.g. e-mail addresses) shows them under one label, each clickable as before
 - Tasks: detail fields can be arranged in Customize layout
-- Core: detail fields declared by a module can keep an empty cell, show a label of their own in the cell (or none) and add cell classes, so converted details show what the classic ones did; a detail card that only uses `fields` for its own list (e.g. invoice rows) no longer breaks the detail
+- Core: detail fields declared by a module can keep an empty cell, show a label of their own in the cell (or none) and add cell classes, so converted details show what the classic ones did; a detail card that only uses `fields` for its own list no longer breaks the detail
 - Core: Customize layout - create own detail cards and drag fields into them
 - Core: Customize layout - add, remove and drag detail fields, set their width and the columns of a card
 - Files: detail fields can be arranged in Customize layout
@@ -22,23 +22,23 @@
 - Core: detail layouts can set field widths, card columns and own cards; modules declare their detail fields once
 - E-mail: in the new web client the checkbox a module puts next to an address in a message's header (e.g. linking the message to that contact) looks like the other checkboxes of the theme, also in the dark theme, instead of the browser's plain checkbox
 - Core: in the new web client the open list of a drop-down field lines up with the field: the text of each option starts under the field's text, and in a user picker the avatars and names sit under the selected user's avatar and name
-- E-mail: in the new web client modules can put a checkbox next to an address in a message's header (for linking the message to that contact), and a message shown from another module's copy (e.g. an e-mail saved to an invoice) loads again from that module when you unblock its images or show the entire message; it showed the same blocked version again. Without such a module the header looks as before
+- E-mail: in the new web client modules can put a checkbox next to an address in a message's header (for linking the message to that contact), and a message shown from another module's copy loads again from that module when you unblock its images or show the entire message; it showed the same blocked version again. Without such a module the header looks as before
 - Core: in the new web client a tooltip shows only when you point at a button with the mouse or reach it with the keyboard (Tab); it no longer appears by itself when a button moves under a resting mouse pointer (e.g. "Open in new window" after maximizing a dialog, a dialog opening under the pointer) or when a button gets the focus after a click, a menu closing or a dialog opening, nor while a mouse button is held to drag or resize a window
 - Core: in the new web client a date and time field (e.g. a task's Continue at, an event's Start and End, a reminder's Time) looks like the date fields and drop-downs next to it: the same height, label and clear and calendar buttons, and it shows and takes the date and time in the user's own formats instead of the browser's "dd.mm.yyyy" and "--:--"
 - Core: the new web client's browser tab shows its own icon, the N on a rounded square in the colour of the top bar (dark when the browser is in dark mode), instead of the classic GroupOffice icon; a favicon set by the administrator in config.php ($config['favicon']) still takes its place
 - Core: in the new web client error messages under a form, empty lists and empty-state texts keep their line breaks; the theme gains the shared pieces (stat tiles, item lists, row colours, card widths and more) that the module screens switch to next; the site editor, its cheat sheet and the marketplace settings get the inset their content was meant to have
 - Core: the new web client added to an iPhone home screen shows the login in the top bar colour down to the bottom edge (a white strip stayed above the home indicator), starts in that colour instead of a white screen, and has a splash image also for iPhones with Display Zoom. iPhones that already had the app need to remove it and add it again to pick up the splash image
 - Core: in the new web client on a phone or tablet a tap on a button or a cell no longer leaves its hover tooltip (e.g. "Search") over the screen until the next tap; touch screens without a mouse show no hover tooltips, a computer still shows them on hover
-- Core: in the new web client on a phone, the buttons of a detail's toolbar that don't fit (e.g. a crew member's Add buttons) go to the detail's own ⋮ menu above its items, so the toolbar shows one ⋮ instead of two; an Add from file button there opens the file chooser from the menu
-- Core: in the new web client on a phone, the back button of a detail and the sidebar button stay in the toolbar when other buttons move to the ⋮ menu; a narrow detail (e.g. an instance) hid its back button in the menu
-- Core: in the new web client modules decide with one rule who may manage them (administrators always, other users with the module's manage right), and the lists of contacts, mail domains and instances show their dates and check marks the same way as other lists
-- Core: in the new web client on a phone, toolbar buttons that don't fit move to a ⋮ menu at the end of the toolbar instead of running off the screen, and tab bars with more tabs than fit fade at the edge where more tabs are and scroll the open tab into view (System settings cards such as Sync and Invoices)
+- Core: in the new web client on a phone, the buttons of a detail's toolbar that don't fit go to the detail's own ⋮ menu above its items, so the toolbar shows one ⋮ instead of two; an Add from file button there opens the file chooser from the menu
+- Core: in the new web client on a phone, the back button of a detail and the sidebar button stay in the toolbar when other buttons move to the ⋮ menu; a narrow detail hid its back button in the menu
+- Core: in the new web client modules decide with one rule who may manage them (administrators always, other users with the module's manage right), and the lists of contacts and mail domains show their dates and check marks the same way as other lists
+- Core: in the new web client on a phone, toolbar buttons that don't fit move to a ⋮ menu at the end of the toolbar instead of running off the screen, and tab bars with more tabs than fit fade at the edge where more tabs are and scroll the open tab into view
 - Core: in the new web client every list shows as a phone list on a phone (name, details on a second line, tap to open, swipe for the row actions) instead of a cramped table: System settings (users, groups, custom fields, default permissions, system tasks and the other settings lists), lists in dialogs (such as group members, where a tap checks a member) and lists in detail panels such as Links; tables where you tick boxes or edit cells stay tables
 - Files: in the new web client the file details show the preview with space around it again, empty Show folder, News and E-mail portlets show the common empty-state icon and text, and the quota bar below the folders looks like the other fill bars
 - Core: the new web client can be added to the home screen of a phone or tablet as an app (Chrome/Android "Install app", Safari/iOS "Add to Home Screen"): it opens full screen without the browser bar, with its own icon and a splash screen in the colour of the top bar (System settings → Appearance primary colour) instead of a white page
 - Core: in the new web client the download, preview and image links to a file are built in one place that encodes the file's id; the calendar's downloads built the link without encoding it
 - Core: the new web client's theme spaces the items of a row or column with shared gap classes (go-gap-xs/sm/md/lg) and lets a filling fit-layout panel shrink to the window by itself; modules no longer set these spacings inline, so a theme change reaches every screen. No visible change
-- Core: in the new web client a detail card that shows only when it has rows (e.g. a link's visit history, a supplier's documents) shows the first row someone else adds right away; it stayed hidden until the item was opened again
+- Core: in the new web client a detail card that shows only when it has rows shows the first row someone else adds right away; it stayed hidden until the item was opened again
 - Core: in the new web client the installer, upgrade and other standalone pages switch to their phone layout at the same width as the rest of the client (576px instead of 600px), so a window between 577 and 600px wide no longer gets the tighter phone padding there
 - Core: in the new web client dialogs on a phone show only their close button (open in new window and maximize did nothing there), side-by-side fields stack one per line, buttons with text are at least 44 px high, and the description of allowed groups in Authentication uses the small hint text. Escape closes only the innermost dialog, also when pressed while a sub-dialog is still opening; it could close the whole System settings
 - Core: in the new web client a phone's Back (the browser's, the phone's or the arrow in the detail's toolbar) goes from a record to the list in every module; in e-mail Back from a message kept showing the message
@@ -52,9 +52,9 @@
 - Core: in the new web client every list and tree shows an item you just added, changed or deleted at once, also when the connection for live updates is down; it could keep a deleted item or miss a new one for a minute or more
 - Core: in the new web client administrators, and managers of a module that has the "manage" right, can hide and reorder the cards of a detail view and hide single fields for everyone through ⋮ Customize layout (first view with hideable fields: the contact's Company card). It only hides data from view: hidden data is still available through exports, the API and AI assistants
 - Core: in the new web client the header search (Ctrl+Shift+F) puts the cursor in its field also while a module is still opening; the typing could go nowhere
-- Core: in the new web client a name or other text you type right after opening a new item's dialog (a note, a dashboard board) is kept; it could be cleared when the dialog finished preparing the new item
+- Core: in the new web client a name or other text you type right after opening a new item's dialog (e.g. a note) is kept; it could be cleared when the dialog finished preparing the new item
 - Core: in the new web client a folder you expand in a tree that follows changes (e.g. project folders) opens even when the tree reloads at that moment, as after adding a sub-folder; it stayed closed
-- Core: in the new web client a tree that follows changes (e.g. project folders, equipment groups, product categories) shows a folder you just added, renamed or deleted at once; it waited for the server's push, which on a busy server took over 20 seconds
+- Core: in the new web client a tree that follows changes (e.g. project folders) shows a folder you just added, renamed or deleted at once; it waited for the server's push, which on a busy server took over 20 seconds
 - Address book: in the new web client the contact list shows a change made from the contact menu or by dragging (star, add to or remove from a group, move to another address book) at once; on a busy server it could take half a minute
 - Calendar: in the new web client the count of open invitations on the module tab goes down as soon as you answer an invitation; it waited for the server push, which can take a minute
 - Start page: in the new web client the News feeds dialog lists all of the user's feeds; with more feeds than one page (the user's list size) it showed only the first page, and Save then deleted the others
@@ -91,7 +91,7 @@
 - Core: the new web client has a Gantt chart for project plans: tasks as a tree with their links, the following tasks move along while you drag a bar, a task you may not change cannot be dragged, deadlines and the critical path are marked; changes are saved by the module that shows it
 - Core: in the new web client the permissions card of an item can show groups whose level is set elsewhere (for example the managers of a project's book) as locked rows: a lock with the reason as tooltip, the level cannot be changed or removed there and is not sent when saving
 - Core: in the new web client a setting stored as "None" or "Automatic" shows that choice instead of an empty field (encryption of the system e-mail and of SMTP accounts, default login domain, PDF font), as in the classic client
-- Core: in the new web client the SMTP account dialog opens again (adding or editing an SMTP account of a module, for example the mail queue, did nothing), as in the classic client
+- Core: in the new web client the SMTP account dialog opens again (adding or editing an SMTP account of a module did nothing), as in the classic client
 - Address book: in the new web client "Remove from group" (in the contact menu, or Delete while a group is shown) takes the contacts out of the shown group's list at once, as in the classic client
 - Core: in the new web client the Links and Comments cards of a detail show an edited link description or comment right after saving, also when the live update connection is down; before, the old text stayed until the next update
 - Calendar: in the new web client deleting only one occurrence of a recurring event ("This event") now works for a series that had no changed or deleted occurrences yet: it failed with an error and the occurrence stayed
@@ -109,7 +109,7 @@
 - Core: in the new web client the recipient suggestions (e-mail, task and other recipient fields) offer every e-mail address of a contact, with its department and photo, and follow the order by the last e-mail you sent when that setting is on, as in the classic client
 - Core: in the new web client a list shows "Loading..." while a slow load runs and "Deleting..." while items are being deleted (a second delete meanwhile is ignored), Ctrl+A (Cmd+A on a Mac) in a list where you can select several items selects all of them instead of the page text, and a list sorted by a column the server no longer has (a removed custom field) loads unsorted instead of staying empty with an error, as in GroupOffice 26
 - Files: in the new web client the e-mails about changes in folders you subscribed to are sent while you are logged in, as in the classic client
-- Core: in the new web client the generate button of a password field says "Generate password" (also to screen readers), an empty group field says "Please select..." and an empty country field "No country selected", the SMTP account list shows the sender name with the address, and a file field can save just the file id (form builder images), as in the classic client
+- Core: in the new web client the generate button of a password field says "Generate password" (also to screen readers), an empty group field says "Please select..." and an empty country field "No country selected", the SMTP account list shows the sender name with the address, and a file field can save just the file id, as in the classic client
 - Core: in the new web client Enter on a row of a pick list ("Add user groups" of reminders, the lists of a start page portlet) saves the choice, as in the classic client
 - Core: in the new web client the Links window shows a clicked note, task or comment beside the list, as in the classic client, and "Save to item" and "Add from item" in e-mail offer only items that can hold files (plus files and folders); a file picked for "Save to item" saves into its folder
 - Core: in the new web client Ctrl+Shift+N (Cmd+Shift+N on a Mac) opens the "+" menu and Ctrl+Shift+M the main menu, as the tooltips of both buttons say; a message "Browser is offline" covers the page while the connection is lost, and an item added through the "+" menu says "The data was saved successfully" (an e-mail "Your message was sent successfully"), as in the classic client
@@ -181,7 +181,7 @@
 - Core: in the new web client opening the column menu of a table no longer adds a "Columns" button above the table each time
 - Notes: in the new web client on a phone a swipe right on a note reveals Edit (greyed out without write access or for a note encrypted the old way) and a swipe left reveals Delete, which asks before deleting as the table does (greyed out without delete access); the More swipe action has been removed
 - Core: in the new web client a menu on a phone can slide up from the bottom edge over a dimmed screen (an action sheet), and disabled swipe actions appear greyed out
-- Address book (neo): the contact detail is built like the other details: cards that other modules add to contacts (e.g. Ares) show below the custom fields, and ⋮ opens the contact menu
+- Address book (neo): the contact detail is built like the other details: cards that other modules add to contacts show below the custom fields, and ⋮ opens the contact menu
 - Calendar (neo): the event detail is built like the other details; ⋮ prints the event, downloads the ICS file or deletes it
 - Mail domains (neo): the domain detail is built like the other details; ⋮ also prints the domain, and deleting asks with the standard question
 - Files (neo): the file and folder detail is built like the other details; Edit opens the properties and ⋮ shows the same menu as a right click on the item
@@ -194,15 +194,15 @@
 - Notes: in the new web client a phone shows the notes as a list (name, the start of the text, the date; the notebook name when more than one notebook is checked) instead of the table; swipe a note left to delete it or open its menu. Encrypted notes show a lock instead of their text
 - neo: On a phone or tablet the scrollbar of a list is narrow instead of a wide bar over the end of the rows, and the scrollbars of details, editors and text fields are as wide as it
 - neo: A field in a toolbar (a filter of a list, a date range) no longer makes the toolbar taller than one with buttons only
-- neo: A click on the empty space before an item in a tree (Chat channels and direct messages, address books) opens the item; it did nothing before
-- neo: A tree in a settings dialog (Equipment groups, Catalog product categories) is shown edge to edge like the other lists, without the padding of a form page
+- neo: A click on the empty space before an item in a tree (e.g. address books) opens the item; it did nothing before
+- neo: A tree in a settings dialog is shown edge to edge like the other lists, without the padding of a form page
 - Core: in the new web client System settings, My account and module settings dialogs with lookup lists on a phone show the list of settings first, then one settings page at a time with a back button; a page with errors is marked in the list
-- neo: Every module shows its name on top of the left panel (modules whose left panel had only the close sidebar button: Ares, Cache Flow, Drive log, Invoices, Licenses and others)
+- neo: Every module shows its name on top of the left panel (it was missing where the left panel had only the close sidebar button)
 - neo: The ⋮ (More options) button of a module list sits at the right edge of the toolbar, in line with the row menus, as in GroupOffice 26
 - neo: An empty timetable week shows the empty state icon and text like an empty list
-- neo: A click on a module tab in the top bar always opens the module (a click that moved a few pixels started a drag), and the tabs show the normal pointer; with Workspaces a module is added to a workspace from the tab's right-click menu, "Add to workspace"
+- neo: A click on a module tab in the top bar always opens the module (a click that moved a few pixels started a drag), and the tabs show the normal pointer; modules can add items to a tab's right-click menu
 - neo: Clicking an icon, the notifications, a module tab or the avatar in the top bar no longer makes it jump or change colour while pressed
-- neo: Module Settings dialogs with lookup lists show the list name at the left of its toolbar; a module can put its name in the dialog title ("DMS: Settings")
+- neo: Module Settings dialogs with lookup lists show the list name at the left of its toolbar; a module can put its name in the dialog title
 - neo: The search field of a list in System settings covers the whole list toolbar again, without a frame around it
 - History (neo): In the History card of an item the user avatar and the date are no longer clipped
 - neo: Back buttons (search bar, Create links, phone detail) show a chevron instead of an arrow, the narrow sidebar close button a right chevron; the toolbar search field shows "Search..."
@@ -225,7 +225,7 @@
 - Security: The neo HTML editor also removes SVG, MathML, template, raw-text and custom elements from the HTML it loads, like a quoted e-mail, so no part of it can run code: an SVG animation could turn a link into a javascript: URL after the editor checked it
 - neo: Module tabs in the top bar no longer have a close button: a right click, or a long press on a touch screen, opens the tab's menu (Close, Close others, Close all) at the pointer
 - Address book (neo): Organizations in read-only address books are found when typed, birthdays list persons only, the buyer reference is shown on the Business tab and in the detail view, Delete with a group selected asks "Remove from group" or "Delete", the profile card has the name parts and the Contact custom fields, a missing default address book is reported, notes have links and "More", Import and Export follow the selected address book, the index and icon columns can be hidden, the birthday avatar shows the photo and automatic e-mail linking picks address books from a list
-- neo: Lists no longer fail now and then with "The filter 'companyid' is not supported" (certificate categories, Tours and other modules) after the Form builder was opened: its company filter no longer leaks into the lists of other modules
+- neo: Lists no longer fail now and then with "The filter '...' is not supported" after a module with its own list filter was opened: that filter no longer leaks into the lists of other modules
 - neo: A long title in a toolbar ends in an ellipsis, as in the GO 26 client; the buttons next to it keep their size instead of being squeezed over each other
 - neo: Field labels in dialogs stay readable once a field has a value: they float onto the border at the GO 26 size instead of a tiny 70 % of the field text
 - neo: Permissions panels (sharing an address book, notebook, calendar and other items, and My account > Visible to) are a grid with a search button as in the GO 26 client: a check box grants access, the level is picked in its column, and Groups are listed first
@@ -241,17 +241,17 @@
 
 Changes of the neo-ui branch (new web client and the core work it needs). Changes that come from GroupOffice master are in CHANGELOG.md.
 
-- Core: in the new web client modules can add filters to another module's items (filter panel, saved filter conditions and the name: value search), as in the classic client; used by the invoices module for the Customer, Vendor and Fuel station contact filters
-- Core: in the new web client a signature field can draw in a given ink colour on a white pad and save its image at a fixed size on every screen (used by Signatures, where high-resolution screens made the image too large for the server)
+- Core: in the new web client modules can add filters to another module's items (filter panel, saved filter conditions and the name: value search), as in the classic client
+- Core: in the new web client a signature field can draw in a given ink colour on a white pad and save its image at a fixed size on every screen
 - Core: in the new web client a grid of rows edited in a dialog can offer a search that shows only the matching rows (the saved value keeps all rows)
 - OTP: in the new web client the enforced two-factor setup no longer fails at login (an error in the browser console on every login)
 - Core: in the new web client a combo box can create an entry from the typed text ("Create new: …"), search only from a minimum number of typed characters, and fields can select their text on focus, as in the classic client
 - Core: in the new web client the installation's product name ($config['product_name']) replaces GroupOffice in the About menu and dialog and other untranslated texts, like the classic client
-- Core: in the new web client workspace tabs stay in place before the module tabs while those scroll
+- Core: in the new web client tabs that a module puts before the module tabs stay in place while the module tabs scroll
 - Core: in the new web client the start screen shows a loading spinner, also before the client has started
-- Core: in the new web client, an .xlsx preview (DMS documents and other file previews) shows the sheet with its formatting (column widths, merged cells, fonts, colours, borders, number and date formats, links) and a tab per visible sheet when there are several, when the ExcelJS module (sf/exceljs) is installed and available to the user; .xls files, .xlsx files over 5 MB and files ExcelJS cannot read keep the plain table of the first sheet.
+- Core: in the new web client, an .xlsx file preview shows the sheet with its formatting (column widths, merged cells, fonts, colours, borders, number and date formats, links) and a tab per visible sheet when there are several, when the optional spreadsheet reader is available to the user; .xls files, .xlsx files over 5 MB and files the reader cannot read keep the plain table of the first sheet.
 - Core: in the new web client the Permissions button of a module in System settings → Modules opens its dialog again (it failed with an error since the neo.mjs 14.1 update)
-- Calendar: in the new web client, other modules can show a small icon and text per day in the week and day view header and in the month view day cells (used by the weather forecast).
+- Calendar: in the new web client, other modules can show a small icon and text per day in the week and day view header and in the month view day cells.
 - Calendar: in the new web client, resource calendars can be published as an ICS file, as in the GOUI client
 - Core: neo web client follows $config['debug'] like the classic client: with debug off (the default) it loads a minified copy of its code, built by the installation in the data folder (rebuild with cli.php core/Neo/build); with debug on it loads the sources for troubleshooting
 - Core: neo web client: summary, email, reminders and file downloads failed with "Security token mismatch" after logging in when debug mode is off
@@ -278,7 +278,7 @@ Changes of the neo-ui branch (new web client and the core work it needs). Change
 - Comments: in the new web client, you can edit and delete your own comments, add a comment when creating a task, and open a comment from links and search
 - Core: neo web client: BasicChart charts get a chart title, axis titles, the legend below the chart and padding like the classic charts; the tool tip no longer lists a series hidden in the legend, and a hovered column no longer stays highlighted over the legend
 - Email: in the new web client, the message list shows its two-line rows again
-- Core: in the new web client, simple bar, stacked bar, line and pie charts work without the CanvasJS module (on the Chart.js library core already ships)
+- Core: in the new web client, simple bar, stacked bar, line and pie charts work without an extra chart module (on the Chart.js library core already ships)
 - Core: in the new web client, a dragged column order survives column changes, the phone back button returns to the list, and the files card reloads after a change
 - Core: in the new web client, read-only Permissions tabs show the levels as text, and entity dialogs make them read-only without manage permission, as in the classic client
 - Core: in the new web client, picking an item of a menu or select field inside a dialog sometimes closed the menu without choosing the item
@@ -292,14 +292,14 @@ Changes of the neo-ui branch (new web client and the core work it needs). Change
 - Reminders: the new web client has the reminders module: create, edit and delete popup reminders for users and groups.
 - Core: in the new web client, charts follow dark mode.
 - Core: in the new web client, printing a list prints all its loaded rows, not only the rows on screen.
-- Core: in the new web client, pressing Enter in the chat composer while an @mention is still being looked up no longer sends the message without the mention.
+- Core: in the new web client, pressing Enter in a message composer while an @mention is still being looked up no longer sends the message without the mention.
 - Core: in the new web client, rows selected with Ctrl-click while a delete is running stay selected, and the detail of a deleted item closes.
 - Core: in the new web client, scrolling a list after a failed re-sort or filter no longer skips rows.
 - Core: maps in the new web client can show weather overlays that a module provides (e.g. rain radar with time playback, precipitation, wind and wave forecasts) and export a drawn area as a PNG image.
 - Address book: in the new web client, a right click on an address book or group opens its menu, like the ⋮ button.
 - Core: in the new web client, settings lists can offer a search box and sort by a column when its header is clicked.
 - Core: in the new web client, names and other texts that contain angle brackets are shown in full ("R&D <Test>" no longer shows as "R&D").
-- Core: in the new web client, a date and time shown or edited in another time zone (e.g. a vessel's) no longer moves an hour when it falls in the hour the browser's own zone skips on the night summer time starts; before, saving such a value moved it an hour later.
+- Core: in the new web client, a date and time shown or edited in another time zone no longer moves an hour when it falls in the hour the browser's own zone skips on the night summer time starts; before, saving such a value moved it an hour later.
 - Core: in the new web client, text typed in a chips field (tags, links, recipients) but not yet confirmed with Enter is saved with the dialog instead of being lost, and a chip still being looked up is waited for.
 - Core: in the new web client, lists that load page by page no longer show a row twice or skip one when several rows have the same value in the sorted column.
 - Core: the new web client has a map component (Leaflet, with marker clusters, coordinates under the mouse and distance and area measuring) for modules that show places; it loads map tiles only from the sources a module configures.
@@ -317,19 +317,19 @@ Changes of the neo-ui branch (new web client and the core work it needs). Change
 - Core: in the new web client, dark mode now also covers toasts, menus, form fields, switches, sliders, tabs, secondary buttons, the code editor and the warning, error and success colours, which stayed light or showed dark text on a dark background.
 - Core: the new web client ships Font Awesome Free 7.3.1 itself (views/neo/resources/fontawesome) instead of loading it from node_modules; a module can replace it with its own Font Awesome stylesheet (views/neo/fontawesome.css), so Font Awesome Pro from a licensed module is not loaded next to the Free one.
 - Core: in the new web client, a dialog that refuses to save says why ("You have errors in your form") and moves to the first invalid field.
-- Core: in the new web client, the scheduler (e.g. Crew Planning) follows the dark mode instead of showing a white timeline.
+- Core: in the new web client, the scheduler follows the dark mode instead of showing a white timeline.
 - Tasks: in the new web client, the tasks board follows the dark mode instead of showing white columns and cards.
 - Core: in the new web client, long lists (notes, history, files, e-mail and others) no longer jump back to the top when the next page loads while scrolling.
-- Core: in the new web client, trees can remember their expanded and selected nodes across reloads, and lists can refuse to load without a required filter (used by the maintenance module next).
+- Core: in the new web client, trees can remember their expanded and selected nodes across reloads, and lists can refuse to load without a required filter.
 - Core: in the new web client, users who manage a module with system settings (without being administrators) see System settings in the user menu, with only the cards of the modules they manage, like in the classic client.
 - Core: the new web client previews xls and xlsx files (the first 1,000 rows of the first sheet) and docx documents.
 - Core: in the new web client, a module with a sidebar, list and detail can hide its empty detail panel until an item opens, so the list or planning board gets the full width.
-- Core: in the new web client, rich text (Editor.js) fields show their content as read-only text when the Editor.js module is not installed or its editor does not load, instead of a "not available" note.
+- Core: in the new web client, the block editor field shows its content as read-only text when its editor is not installed or does not load, instead of a "not available" note.
 - Core: the new web client has a file preview component for PDF, images, text, Markdown, audio and video, with a Download button for other files.
 - Core: in the new web client, list fields can let users reorder their rows by dragging a handle (also lists inside a row of another list), and entity chips can open their item on a click while the × still removes the chip.
 - Core: the new web client has a PDF viewer for modules (preview of the first pages or a page list, zoom, image preview); pdf.js now comes with the new web client itself.
 - Core, Bookmarks, Email: in the new web client, list columns show their values as text; security: a value containing HTML (for example a name typed by another user) was rendered as markup in columns without their own formatting and could run script; it no longer can. Names with "&" (such as "R&D") no longer show as "R&amp;D" in bookmarks, select fields and menus. No configuration change is needed.
-- Core: security: in the new web client, names in the tree column of the resource scheduler and of lists are shown as text; HTML in a name (for example a crew planning resource) is no longer run in the browser.
+- Core: security: in the new web client, names in the tree column of the resource scheduler and of lists are shown as text; HTML in a name is no longer run in the browser.
 - Core: in the new web client, an open menu closes on a click anywhere outside it, also on an empty part of a dialog such as the area below the System settings navigation.
 - Core: in the new web client, lists keep the row ⋮ in view, rows fill the list's width, and the column menu closes on a second click, Escape or a click outside.
 - Core: in the new web client, an item dialog with a list of rows (e.g. addresses) that was not changed closes without asking to discard changes.
@@ -342,13 +342,13 @@ Changes of the neo-ui branch (new web client and the core work it needs). Change
 - Core: in the new web client, clicking a tab of an item dialog no longer triggers browser form validation (an "invalid form control" error for required fields on another tab), and Enter in a field no longer jumps to the first tab.
 - Core: in the new web client a file or image that fails to upload marks its field with the error and Save waits for running uploads and refuses until the file is uploaded again or removed, instead of saving the previous file.
 - Tasks: in the new web client, tasks can be shown as a board with columns by status, list columns, list, assignee, priority, category or due date; dragging a card to another column changes the task, and the view and grouping are remembered per user.
-- Core: in the new web client, a module view can be claimed per instance, so extensions such as workspaces can show a module more than once; calendar, e-mail and the start page stay one per window.
-- Core: in the new web client with workspaces, the main area shows "Loading..." while the workspaces load after login or a page reload, instead of an empty area.
+- Core: in the new web client, a module view can be claimed per instance, so extensions can show a module more than once; calendar, e-mail and the start page stay one per window.
+- Core: in the new web client, the main area shows "Loading..." while a module that extends it starts after login or a page reload, instead of an empty area.
 - Core: in the new web client, a dialog moved into its own browser window returns into the page with the "Return to page" button in that window, or when it is dragged back over the page before the mouse button is released.
 - Core: in the new web client, a dialog that can open in a new window (contacts and other items) moves into its own browser window when dragged past the edge of the page, at the place where it left it.
 - Core: the new web client's files of every module are revalidated by one rule in www/.htaccess, so a browser no longer runs an old module script from its cache after an update when a module lacks its own rule (installations that use .htaccess; the Debian package already had a central rule).
 - Core: in the new web client, a module can tell whether a window it opened with openWindow() was closed or reloaded.
-- Summary: in the new web client, start page portlets no longer overlap on phones and narrow screens; the page switches to one column by its own width, also in a workspace panel.
+- Summary: in the new web client, start page portlets no longer overlap on phones and narrow screens; the page switches to one column by its own width.
 - Core: in the new web client, modules with a sidebar, list and detail (address book, notes, tasks and others) show the list and the detail side by side on tablets and in smaller windows, and these modules and the calendar open the sidebar as a drawer, like the classic client, instead of switching to the phone layout.
 - Core, Email: in the new web client, Enter submits the login screen (logs in, and also sends the forgotten password request, saves the new password and confirms the two-factor code) and saves item dialogs like in the classic client; Enter also runs the e-mail search and confirms e-mail prompts.
 - Core: the new web client stores the last open module tabs on the server like the classic client, so they follow the user to any browser and are shared between the classic and the new client.
