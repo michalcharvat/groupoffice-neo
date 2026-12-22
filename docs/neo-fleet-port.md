@@ -27,7 +27,7 @@ Sources read:
   (ListToolbar, entity actions, detail Panel, form extensions, FormWindow cards)
 - the neo ports that exist: amd/crew (`view/fields.mjs`, `CrewMain.mjs`, `MemberDetail.mjs`), amd/formbuilder
   (`CrewOnBoardCombo.mjs`, `fieldTypes.mjs`); the diary, portcall and dms analyses
-- the audit (`docs/neo-external-modules-audit.md`): fleet row, "Map" in "Missing in neo", decision D-B
+- the audit of the external modules (internal, not in this repository): fleet row, "Map" in "Missing in neo", decision D-B
 
 A Codex review (gpt-6.2-astra) checked this page against those sources. Its findings are worked in, apart from one:
 it asked for Apply in core `FormWindow`, which neo-ui already has (`applyButton`). Nothing was run in a browser. Each point marked "unverified" is something a card has to prove first.

@@ -113,7 +113,7 @@ analysis) are already planned.
 | D5b | Sheet (xls / xlsx, SheetJS: first sheet, row limit) and docx (mammoth) previews as main-thread addons in `FilePreview`, plus docx → HTML for importers. The card picks a library copy that a release serves without amd/libs | files, dms |
 | D6 | PDF page export: a page range with thumbnails; print, download, and save / e-mail as host callbacks (amd/libs `PdfPageExportDialog.js`) | dms, invoices |
 | D7 | The module settings dialog with lookup lists (crew's `SettingsDialog`, `LookupListPanel`, `LookupDialog`, `lookups.mjs`) in core, configured by a list of lookups and extra tabs; crew switches to it in an amd commit | crew, dms; most amd modules have one (go:neo-port "Missing in GO.neo": `SettingsDialog`) |
-| D8 | A real-time channel client (sf/rtm, Pusher protocol) in the App worker with a registry key for module handlers (`rtm: {onRescanComplete: data => …}`); authenticates through `sf/rtm/auth.php` as classic | dms, sf chat, aiassistant, amd links and sync (`docs/neo-external-modules-audit.md`: "Real-time channel", S–M) |
+| D8 | A real-time channel client (sf/rtm, Pusher protocol) in the App worker with a registry key for module handlers (`rtm: {onRescanComplete: data => …}`); authenticates through `sf/rtm/auth.php` as classic | dms, sf chat, aiassistant, amd links and sync (effort S–M) |
 
 Considered and left in dms: version grids (row 16: dms versions are an entity of their own, files' versions are a
 legacy controller), the read status grid and the folder read tracking (dms data).
