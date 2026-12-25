@@ -1014,8 +1014,10 @@ the resources and field mappings. First user: amd/crew Crew Planning.
 | `store` | default `{module: TreeStore, model: GO.scheduler.ResourceModel}` (`name`, `bookable`, `cls`); for more resource fields pass your own `TreeModel` subclass the same way (neo drops undeclared fields) |
 | `resourceColumns` | neo's resource columns; `type: 'tree'` on the first one gives the expand/collapse arrows (`GO.grid.TreeColumn`, see below); default one tree column "Name" on `name` |
 | `events` | a `GO.data.JmapStore` (rebuilt on `load`, `loadMore`, `recordChange`; the scheduler does not load it) or an array of plain objects |
-| `eventFields` | `{startDate, endDate, resourceId, title, cls}`: each a field name of the source record or a function `record => value`; defaults are the same names. A record without `id` or resource, or ending before it starts, is left out. Dates are instants (ISO with offset or Z, Date, ms) and are shown in the user's time zone (`DateUtil.toUserTime()`) |
+| `eventFields` | `{startDate, endDate, resourceId, title, cls, tooltip}`: each a field name of the source record or a function `record => value`; defaults are the same names (`tooltip`: none). `tooltip` is plain text for the bar's `title` attribute; an empty one leaves it out. See also `point` and `color`. A record without `id` or resource, or ending before it starts, is left out. Dates are instants (ISO with offset or Z, Date, ms) and are shown in the user's time zone (`DateUtil.toUserTime()`) |
 | `readOnly` | true: no drag, no resize handles, no EventEditor, no keyboard moves (neo's ArrowLeft / ArrowRight on a focused bar ignore `editable` and `barDraggable`, the wrapper blocks them) and `moveEvent()` returns null. Switching it off again turns drag, resize and the editor on; false at construction leaves neo's `barDraggable`, `resizableBars` and `editable` as passed |
+| `eventEditable` | `record => Boolean`, by source record; default null: every bar. A refused bar has no drag, no resize handles and no keyboard moves, and `moveEvent()` returns null for it; it still opens by click and Enter. When its answer changes without a change of the events (rights loaded later), call `rebuildEvents()` |
+| `lockResource` | true: `moveEvent()` refuses another resource, also from a drag: the whole move is refused, its dates too. Moves on the event's own row work |
 | `eventRenderer(record, descriptor)` | `{html, cls}` merged into neo's bar node: `html` replaces the label (escape it yourself), `cls` (string or array) is added. A string (also `''`) sets the label text. Don't pass neo's own `barRenderer`: the wrapper sets it to run `eventRenderer` (neo's returned object would replace the whole bar node) |
 | `timeAxis` | neo's `Neo.timeline.TimeAxis` config (`start`, `end`, `tickUnit`, `pxPerMinute` …) in wall time of the user's zone (or `timeZone`); it becomes a `GO.scheduler.TimeAxis` in that zone (see below; its own `timeZone` is overruled) unless it names a `module`. `start` and `end` are the range; start it on the 1st of a month for month ticks (they are anchored to `start`) |
 | `timeZone` | IANA zone of the bars, bands, axis range and `slotClick` dates instead of the user's (diary: one vessel's day in its own zone); an unknown name falls back to the user's with a console warning. Changing it re-shows the bars. See "Time zones other than the user's" |
@@ -1028,7 +1030,14 @@ cls}`, because neo's lookup reads those literal field names. `getSourceRecord(ev
 
 Events:
 
-- `eventClick {record, eventRecord}`: a click on a bar; `record` is the source record, also when read-only.
+- `eventClick {record, eventRecord}`: a click on a bar; `record` is the source record, also when read-only. With
+  `editable: false` (neo's own editor off) and not `readOnly`, Enter on a focused bar fires it too, so one handler opens
+  the caller's dialog by mouse and keyboard. For a user who may change nothing but should open bars from the keyboard,
+  use `eventEditable: () => false` instead of `readOnly: true`. A finished drag or resize fires no `eventClick` or
+  `slotClick`, also when the bar snaps back: neo captures the pointer to the document root (`Pointer.mjs`). A press on
+  a refused bar never becomes a drag, so a release on the same bar is a click.
+- `eventChange {action, changeSource, record, startDate, endDate, resourceId, previous, updates}` (neo's): after a drag,
+  resize, key step or `moveEvent()` changed the event. See "Saving a changed event".
 - `slotClick {resource, date}`: a click on the empty track (or a background band) of a row whose `bookable` is not
   false; `resource` is the row's record, `date` the clicked moment as wall time of the user's zone (`fromUserTime()`
   for the instant), not snapped. `getSlotTarget(data)` does the bar / row / x → date part (`TimeAxis.xToDate()` of
@@ -1051,7 +1060,22 @@ Follow-up: amd/crew `zoomBy()` passes `axis.offsetToDate()` (an instant) to `scr
 middle moves by the difference between the user's and the browser's offset (0 when they are the same zone); it
 wants `toUserTime()` there.
 
-Interaction permissions are the caller's: pass `readOnly: true` when the user may not change the events.
+Interaction permissions are the caller's: pass `readOnly: true` when the user may not change the events, `eventEditable`
+when that depends on the event. The server checks them again.
+
+Saving a changed event: `eventChange` comes after the projected event (`record`) changed; the source record
+(`getSourceRecord(record.id)`) still has the old dates. The caller sends its JMAP `set` there and calls
+`rebuildEvents()` when that fails, which puts the bar back; after a success the source store's reload or the caller's
+new `events` array brings the saved dates. The same contract as `GO.gantt.Gantt`. Turning `readOnly` off again also turns
+neo's editor on: a caller with its own dialog sets `editable: false` after it.
+
+Events of whole days: map the start to midnight in the shown zone and the end to midnight **after** the last day, with
+`snapMinutes: 1440` (the `month`, `quarter` and `year` presets have it) and `minimumDuration: 1440`. A drag, resize or
+key step then keeps whole days: neo adds hours, so across a DST change (a day of 23 or 25 hours) the end would land at
+23:00 or 01:00; `wholeDayChanges()` puts both ends on midnights and keeps the number of days. For the last day back:
+`toUserTime(endDate, timeZone)` minus one day. A move past the axis is refused. An event with a time of day, and `moveEvent()`
+from code, keep the exact dates. neo's own editor still refuses the 23-hour day with `minimumDuration: 1440`: use a
+dialog of your own (`editable: false`).
 
 Theme: neo's scheduler and timeline sheets carry fixed light colours (`--neo-scheduler-*`, `--neo-timeline-*`), so
 `resources/scss/go/scheduler/Container.scss` and `go/timeline/{Column,TimeAxisHeader,EventEditor}.scss` point them at
@@ -1088,8 +1112,10 @@ strings that become HTML: a renderer's return value, vdom `html`, a template str
 (`ModuleRegistry`) are HTML (the app launcher renders them so; bookmarks escape their names): as vdom text use
 `htmlToText(title)`.
 
-Not built yet: drag and resize writing a JMAP patch (with the first user that edits on the scheduler). Dev demo:
-`#dev/core/Scheduler` (bands, zoom buttons, slot click, growing range).
+Not built yet: drag on the empty track to create an event (`slotClick` gives the row and date), and leaving days out of
+the axis. Dev demo: `#dev/core/Scheduler` (bands, zoom buttons, slot click, growing range, tooltips; after "Toggle
+readOnly" the travel bars stay fixed and the others move and resize on their own row). Tests: `tests/scheduler.test.mjs`,
+`e2e/scheduler.spec.mjs`.
 
 ## GO.gantt.Gantt (2026-12-18)
 

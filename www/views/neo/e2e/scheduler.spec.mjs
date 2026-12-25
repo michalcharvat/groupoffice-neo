@@ -2,7 +2,8 @@ import {component, credentials, expect, login, test, until} from './neuralLink.m
 
 // GO.scheduler.Scheduler on its dev demo (#dev/core/Scheduler, crew-like voyages on vessel ranks): a click on a bar
 // reports its source record, a click on the empty track the row and date; read-only bars don't move with the arrow
-// keys, editable ones do; scrolling to the end grows the range. The projection and the axis: tests/scheduler.test.mjs.
+// keys, editable ones do; a drag or resize reports a change and no click, a refused bar and another row report nothing,
+// Enter opens a bar; scrolling to the end grows the range. The projection and the axis: tests/scheduler.test.mjs.
 
 async function openDemo(page, neuralLink) {
 	// the Dev module (debug only) is for administrators
@@ -79,4 +80,109 @@ test('scheduler: scrolling to the end of the range grows it (rangeChange)', asyn
 		return await end() > before
 	}, 'the range grew');
 	await expect(output).toHaveText(/^rangeChange: /)
+});
+
+// a real mouse drag in steps from a point of the bar, past the sensor's delay
+async function drag(page, from, to) {
+	await page.mouse.move(from.x, from.y);
+	await page.mouse.down();
+	await page.waitForTimeout(150);
+	await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, {steps: 5});
+	await page.waitForTimeout(150);
+	await page.mouse.move(to.x, to.y, {steps: 5});
+	await page.waitForTimeout(150);
+	await page.mouse.up()
+}
+
+const middle = (box, dx=60) => ({x: box.x + dx, y: box.y + box.height / 2}),
+	  // place on the time axis, whatever the scroll position (focus scrolls a bar into view)
+	  place  = bar => bar.evaluate(node => [parseFloat(node.style.insetInlineStart), parseFloat(node.style.width)]);
+
+async function editDemo(page, neuralLink) {
+	const demo = await openDemo(page, neuralLink);
+
+	await page.getByRole('button', {name: 'Toggle readOnly'}).click();
+	await expect(demo.output).toHaveText('readOnly: false');
+	return demo
+}
+
+test('scheduler: an allowed bar is dragged and resized; the finished gesture fires no eventClick', async ({neuralLink, page}) => {
+	const {bar, output}  = await editDemo(page, neuralLink),
+		  ann            = bar('Ann Berg'),
+		  [left, width]  = await place(ann),
+		  from           = middle(await ann.boundingBox());
+
+	await drag(page, from, {x: from.x + 130, y: from.y});
+	await expect(output).toHaveText(/^eventChange: move #1 /);
+	await expect.poll(async () => (await place(ann))[0]).toBeGreaterThan(left + 80);
+	// a click after the drop would replace the text
+	await page.waitForTimeout(500);
+	await expect(output).toHaveText(/^eventChange: move #1 /);
+
+	const handle = ann.locator('.neo-resizable-start'),
+		  box    = await handle.boundingBox(),
+		  start  = middle(box, box.width / 2);
+
+	await drag(page, start, {x: start.x + 90, y: start.y});
+	await expect(output).toHaveText(/^eventChange: resize #1 /);
+	await expect.poll(async () => (await place(ann))[1]).toBeLessThan(width - 40);
+	await page.waitForTimeout(500);
+	await expect(output).toHaveText(/^eventChange: resize #1 /);
+
+	// released on the same bar, snapped back to the same day: neither a change nor a click
+	const back = middle(await ann.boundingBox()),
+		  text = await output.textContent();
+
+	await drag(page, back, {x: back.x + 10, y: back.y});
+	await page.waitForTimeout(500);
+	await expect(output).toHaveText(text)
+});
+
+test('scheduler: a refused bar has no handles and stays; a bar is not dropped on another row', async ({neuralLink, page}) => {
+	const {bar, output} = await editDemo(page, neuralLink),
+		  li      = bar('Li Wei'),
+		  ann     = bar('Ann Berg'),
+		  liPlace = await place(li),
+		  box     = middle(await li.boundingBox()),
+		  before  = await place(ann);
+
+	await expect(ann.locator('.neo-resizable')).toHaveCount(2);
+	await expect(li.locator('.neo-resizable')).toHaveCount(0);
+
+	await drag(page, box, {x: box.x + 130, y: box.y});
+	await page.waitForTimeout(500);
+	expect(await place(li), 'refused drag: the bar stays').toEqual(liPlace);
+	await expect(output).not.toHaveText(/eventChange/);
+
+	await li.focus();
+	await page.keyboard.press('ArrowRight');
+	await page.waitForTimeout(500);
+	expect(await place(li), 'refused key: the bar stays').toEqual(liPlace);
+	await expect(output).not.toHaveText(/eventChange/);
+
+	// Ann (Master) onto the row of the Cook
+	const from = middle(await ann.boundingBox()),
+		  cook = middle(await li.boundingBox()),
+		  text = await output.textContent();
+
+	await drag(page, from, {x: from.x + 130, y: cook.y});
+	await page.waitForTimeout(500);
+	expect(await place(ann), 'locked row: the dates stay').toEqual(before);
+	const box2 = await ann.boundingBox();
+	expect(box2.y + box2.height / 2, 'locked row: the row stays').toBeCloseTo(from.y, 0);
+	// neither a change nor a click
+	await expect(output).toHaveText(text)
+});
+
+test('scheduler: editable bars open by click and by Enter, with a tooltip', async ({neuralLink, page}) => {
+	const {bar, output} = await editDemo(page, neuralLink);
+
+	await expect(bar('Ann Berg')).toHaveAttribute('title', 'Ann Berg: onboard');
+	await bar('Ann Berg').click();
+	await expect(output).toHaveText('eventClick: #1 Ann Berg');
+
+	await bar('Li Wei').focus();
+	await page.keyboard.press('Enter');
+	await expect(output).toHaveText('eventClick: #3 Li Wei');
+	await expect(page.locator('.neo-timeline-event-editor:visible')).toHaveCount(0)
 });
