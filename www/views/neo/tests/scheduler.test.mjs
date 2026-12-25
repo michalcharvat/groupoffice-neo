@@ -286,4 +286,182 @@ describe('GO.scheduler.Scheduler', () => {
             scheduler.readOnly = true;
         });
     });
+
+    describe('editable', () => {
+        let scheduler, stub, changes, clicks;
+
+        // Amsterdam: summer time starts on 2026-03-29 (23 hours) and ends on 2026-10-25 (25 hours)
+        const at   = text => new Date(text),
+              ISO  = date => new Date(date).toISOString().slice(0, 16),
+              span = id => [ISO(scheduler.eventStore.get(id).startDate), ISO(scheduler.eventStore.get(id).endDate)],
+              path = id => [{cls: ['neo-timeline-bar'], data: {eventId: id}}],
+              key  = (id, key, shiftKey=false) => scheduler.onBarKeyDown({key, shiftKey, path: path(id)}),
+              // what neo's drag zone commits on a drop
+              drop = (id, startDate, endDate, resizeEdge=null, more={}) => scheduler.commitTimelineEdit(scheduler.eventStore.get(id),
+                  {startDate: at(startDate), endDate: at(endDate), ...more}, {resizeEdge, source: resizeEdge ? 'resize' : 'drag'}),
+              bar  = id => scheduler.timelineColumn.buildBarVdom(scheduler.timelineColumn.getBars
+                  ? scheduler.timelineColumn.getBars(scheduler.store.get('r1')).find(b => b.barKey === id)
+                  : {bar: scheduler.eventStore.get(id), barKey: id, startDate: scheduler.eventStore.get(id).startDate, endDate: scheduler.eventStore.get(id).endDate,
+                      height: 80, lane: 0, laneCount: 1, left: 0, resourceId: 'r1', title: 'x', top: 0, width: 10}, {row: {id: 'row'}});
+
+        const events = [
+            // 26 - 27 March, the last day included
+            {id: 'spring', resourceId: 'r1', startDate: '2026-03-25T23:00:00Z', endDate: '2026-03-27T23:00:00Z', title: 'Ann', note: 'by train'},
+            // the 23-hour day itself
+            {id: 'short', resourceId: 'r1', startDate: '2026-03-28T23:00:00Z', endDate: '2026-03-29T22:00:00Z', title: 'Bob', note: ''},
+            // 23 - 24 October
+            {id: 'autumn', resourceId: 'r1', startDate: '2026-10-22T22:00:00Z', endDate: '2026-10-24T22:00:00Z', title: 'Cid'},
+            {id: 'timed', resourceId: 'r1', startDate: '2026-03-27T08:00:00Z', endDate: '2026-03-28T08:00:00Z', title: 'Dan'},
+            {id: 'locked', resourceId: 'r1', startDate: '2026-05-01T22:00:00Z', endDate: '2026-05-03T22:00:00Z', title: 'Eve', approved: true}
+        ];
+
+        beforeEach(() => {
+            stub = Neo.getComponent;
+            Neo.getComponent = getComponent;
+            changes = [];
+            clicks  = [];
+            scheduler = Neo.create(Scheduler, {
+                appName        : 'test',
+                timeZone       : 'Europe/Amsterdam',
+                editable       : false,
+                minimumDuration: 1440,
+                resources,
+                events,
+                eventEditable  : record => !record.approved,
+                lockResource   : true,
+                eventFields    : {tooltip: 'note'},
+                timeAxis       : {start: '2026-01-01', end: '2027-01-01', tickUnit: 'day', pxPerMinute: 0.03, snapMinutes: 1440},
+                listeners      : {eventChange: data => changes.push(data), eventClick: data => clicks.push(data)}
+            })
+        });
+
+        afterEach(() => {
+            scheduler.destroy();
+            Neo.getComponent = stub
+        });
+
+        it('eventEditable: a refused bar has no drag, handles, keyboard moves and no moveEvent()', () => {
+            const before  = span('locked'),
+                  handles = node => node.cn.filter(child => child.cls.includes('neo-resizable')).length,
+                  context = id => scheduler.getBarDragContext(null, [], scheduler.eventStore.get(id));
+
+            assert.deepEqual([bar('spring').cls.includes('neo-draggable'), handles(bar('spring'))], [true, 2]);
+            assert.deepEqual([bar('locked').cls.includes('neo-draggable'), handles(bar('locked'))], [false, 0]);
+            assert.ok(context('spring'));
+            assert.equal(context('locked'), null);
+
+            key('locked', 'ArrowRight');
+            key('locked', 'ArrowRight', true);
+            assert.equal(drop('locked', '2026-05-02T22:00:00Z', '2026-05-04T22:00:00Z'), false);
+            assert.equal(scheduler.moveEvent('locked', {endDate: at('2026-05-05T22:00:00Z')}), null);
+            assert.equal(scheduler.moveEvent({eventId: 'locked', endDate: at('2026-05-05T22:00:00Z')}), null);
+            assert.deepEqual(span('locked'), before);
+            assert.equal(changes.length, 0)
+        });
+
+        it('eventEditable: by default every bar is editable', () => {
+            scheduler.eventEditable = null;
+            assert.ok(bar('locked').cls.includes('neo-draggable'));
+            assert.ok(scheduler.moveEvent('locked', {endDate: at('2026-05-05T22:00:00Z')}))
+        });
+
+        it('lockResource: refuses another resource, from code and from a drag, with the dates of that move', () => {
+            const before = span('spring');
+
+            assert.equal(scheduler.moveEvent('spring', {resourceId: 'r2'}), null);
+            assert.equal(drop('spring', '2026-03-10T23:00:00Z', '2026-03-12T23:00:00Z', null, {resourceId: 'r2'}), false);
+            assert.deepEqual([scheduler.eventStore.get('spring').resourceId, ...span('spring')], ['r1', ...before]);
+
+            assert.ok(scheduler.moveEvent('spring', {resourceId: 'r1', endDate: at('2026-03-28T23:00:00Z')}));
+            scheduler.lockResource = false;
+            assert.deepEqual(scheduler.moveEvent('spring', {resourceId: 'r2'}), {resourceId: 'r2'})
+        });
+
+        it('eventFields.tooltip: the title attribute of the bar, none when empty', () => {
+            assert.equal(bar('spring').title, 'by train');
+            assert.equal('title' in bar('short'), false);
+            assert.equal('title' in bar('autumn'), false);
+            scheduler.eventFields = {tooltip: record => record.title + '!'};
+            assert.equal(bar('autumn').title, 'Cid!')
+        });
+
+        it('keeps whole days whole over a DST change: drag, resize and arrow keys', () => {
+            // neo's drop keeps the hours: two days onto 28 - 29 March end at 01:00
+            assert.ok(drop('spring', '2026-03-27T23:00:00Z', '2026-03-29T23:00:00Z'));
+            assert.deepEqual(span('spring'), ['2026-03-27T23:00', '2026-03-29T22:00']);
+            // the 23-hour day moved to a 24-hour one, and back
+            key('short', 'ArrowRight');
+            assert.deepEqual(span('short'), ['2026-03-29T22:00', '2026-03-30T22:00']);
+            key('short', 'ArrowLeft');
+            assert.deepEqual(span('short'), ['2026-03-28T23:00', '2026-03-29T22:00']);
+            // Shift + arrow: a day longer, a day shorter, never below one day
+            key('short', 'ArrowRight', true);
+            assert.deepEqual(span('short'), ['2026-03-28T23:00', '2026-03-30T22:00']);
+            key('short', 'ArrowLeft', true);
+            key('short', 'ArrowLeft', true);
+            assert.deepEqual(span('short'), ['2026-03-28T23:00', '2026-03-29T22:00']);
+            // a handle dragged over the 25-hour day, and the start handle
+            assert.ok(drop('autumn', '2026-10-22T22:00:00Z', '2026-10-25T23:00:00Z', 'end'));
+            assert.deepEqual(span('autumn'), ['2026-10-22T22:00', '2026-10-25T23:00']);
+            assert.ok(drop('autumn', '2026-10-23T22:00:00Z', '2026-10-25T23:00:00Z', 'start'));
+            assert.deepEqual(span('autumn'), ['2026-10-23T22:00', '2026-10-25T23:00']);
+            // the start handle on the end, with neo's shortest duration of 15 minutes: one day is left, the end stays
+            scheduler.minimumDuration = 15;
+            assert.ok(drop('autumn', '2026-10-25T22:45:00Z', '2026-10-25T23:00:00Z', 'start'));
+            assert.deepEqual(span('autumn'), ['2026-10-24T22:00', '2026-10-25T23:00'])
+        });
+
+        it('whole days: a move past the axis is refused; timed events and moves from code keep their hours', () => {
+            scheduler.timeAxis.set({end: '2026-03-28'});
+            key('spring', 'ArrowRight');
+            assert.deepEqual(span('spring'), ['2026-03-25T23:00', '2026-03-27T23:00']);
+            // nor a drop on the last day of an axis that ends at 18:00
+            scheduler.timeAxis.set({end: new Date('2026-03-28T17:00:00Z')});
+            assert.equal(drop('spring', '2026-03-26T17:00:00Z', '2026-03-28T17:00:00Z'), false);
+            assert.deepEqual(span('spring'), ['2026-03-25T23:00', '2026-03-27T23:00']);
+            scheduler.timeAxis.set({end: '2027-01-01'});
+
+            key('timed', 'ArrowRight');
+            key('timed', 'ArrowRight');
+            assert.deepEqual(span('timed'), ['2026-03-29T08:00', '2026-03-30T08:00']);
+            // the 23-hour day at the end of the axis, from code
+            scheduler.timeAxis.set({end: '2026-03-30'});
+            scheduler.moveEvent('spring', {startDate: '2026-03-29', endDate: at('2026-03-29T22:00:00Z')});
+            assert.deepEqual(span('spring'), ['2026-03-28T23:00', '2026-03-29T22:00']);
+            // whatever the snapping
+            scheduler.timeAxis.set({end: '2027-01-01', snapMinutes: 60});
+            scheduler.moveEvent('timed', {startDate: at('2026-03-28T23:00:00Z'), endDate: at('2026-03-29T22:00:00Z')});
+            assert.deepEqual(span('timed'), ['2026-03-28T23:00', '2026-03-29T22:00']);
+            scheduler.timeAxis.set({snapMinutes: 1440});
+            // too short: raised to the full minimum, as neo does
+            scheduler.timeAxis.set({end: '2027-01-01'});
+            scheduler.moveEvent('spring', {startDate: at('2026-03-10T23:00:00Z'), endDate: at('2026-03-10T23:00:00Z')});
+            assert.deepEqual(span('spring'), ['2026-03-10T23:00', '2026-03-11T23:00']);
+            scheduler.moveEvent('spring', {startDate: at('2026-03-26T05:00:00Z'), endDate: at('2026-03-28T05:00:00Z')});
+            assert.deepEqual(span('spring'), ['2026-03-26T05:00', '2026-03-28T05:00'])
+        });
+
+        it('eventChange leaves the source record alone; rebuildEvents() puts the bar back', () => {
+            const before = span('spring');
+
+            key('spring', 'ArrowRight');
+            assert.equal(changes.length, 1);
+            assert.equal(scheduler.getSourceRecord(changes[0].record.id), events[0]);
+            assert.equal(events[0].startDate, '2026-03-25T23:00:00Z');
+            assert.notDeepEqual(span('spring'), before);
+            scheduler.rebuildEvents();
+            assert.deepEqual(span('spring'), before)
+        });
+
+        it('Enter fires eventClick with neo\'s editor off, also on a refused bar; not when read-only', () => {
+            key('spring', 'Enter');
+            key('locked', 'Enter');
+            assert.deepEqual(clicks.map(({record}) => record), [events[0], events[4]]);
+            assert.equal(clicks[1].eventRecord, scheduler.eventStore.get('locked'));
+
+            scheduler.readOnly = true;
+            key('spring', 'Enter');
+            assert.equal(clicks.length, 2)
+        })
+    })
 });

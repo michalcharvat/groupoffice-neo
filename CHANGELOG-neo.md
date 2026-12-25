@@ -1,3 +1,4 @@
+- Core: in the new web client a module can use the resource scheduler for editing: it decides per bar whether it can be dragged and resized, can keep bars on their own row and give them a tooltip, and opens its own dialog by click or Enter; bars of whole days stay whole days across the change to and from summer time
 - Address book: Security: SQL injection fixed in the filter that looks for duplicate contacts. Any logged-in user could use it to read data from the whole database, also without access to the address book
 - Core: in the new web client reminders that have expired, e.g. of an event that is over, are no longer shown after login, and a shown one goes away when it expires
 - Calendar: in the new web client a reminder set before the start that you see only after the event started (e.g. you were logged out) says "Started: ..." instead of looking like one for an upcoming event

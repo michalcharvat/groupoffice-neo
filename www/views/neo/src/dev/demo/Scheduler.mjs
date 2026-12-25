@@ -44,7 +44,8 @@ const backgrounds = [
 
 /**
  * @summary Dev demo of GO.scheduler.Scheduler: three resource levels as a tree, crew-like records mapped by
- * eventFields, read-only toggle, eventRenderer, eventClick, background bands, slotClick, zoom presets and a growing range.
+ * eventFields, read-only toggle, travel bars that refuse edits, bars locked to their row, tooltips, eventRenderer,
+ * eventClick, eventChange, background bands, slotClick, zoom presets and a growing range.
  * @class GO.dev.demo.Scheduler
  * @extends Neo.container.Base
  */
@@ -92,11 +93,14 @@ class SchedulerDemo extends Container {
             backgrounds,
             growRange      : true,
             zoom           : 'month',
-            eventFields    : {startDate: 'startTime', endDate: 'endTime', title: 'name', resourceId: r => `${r.vesselId}-${r.rankId}`},
+            eventFields    : {startDate: 'startTime', endDate: 'endTime', title: 'name', resourceId: r => `${r.vesselId}-${r.rankId}`, tooltip: r => `${r.name}: ${r.type}`},
+            // after "Toggle readOnly": travel bars stay, the others move and resize on their own row
+            eventEditable  : r => r.type !== 'travel',
+            lockResource   : true,
             eventRenderer  : record => ({html: `<i class="go-icon">person</i> ${escapeHtml(record.name)}`, cls: `go-dev-scheduler-${record.type}`}),
             resourceColumns: [{dataField: 'name', text: 'Vessel', type: 'tree', width: 220, locked: 'start'}],
             timeAxis       : {start: '2026-11-01', end: '2026-12-01', tickUnit: 'day', tickStep: 1, majorTickUnit: 'week', pxPerMinute: 0.04, snapMinutes: 60},
-            listeners      : {eventClick: 'up.onEventClick', slotClick: 'up.onSlotClick', rangeChange: 'up.onRangeChange'}
+            listeners      : {eventChange: 'up.onEventChange', eventClick: 'up.onEventClick', slotClick: 'up.onSlotClick', rangeChange: 'up.onRangeChange'}
         }]
     }
 
@@ -106,6 +110,14 @@ class SchedulerDemo extends Container {
      */
     onEventClick({record}) {
         this.getReference('output').text = `eventClick: #${record.id} ${record.name}`
+    }
+
+    /**
+     * @summary Shows a moved or resized event; a module saves here and calls rebuildEvents() when that fails.
+     * @param {Object} data
+     */
+    onEventChange({action, record, startDate, endDate}) {
+        this.getReference('output').text = `eventChange: ${action} #${record.id} ${startDate.toISOString()} – ${endDate.toISOString()}`
     }
 
     /**
@@ -133,12 +145,13 @@ class SchedulerDemo extends Container {
     }
 
     /**
-     * @summary Switches read-only on and off.
+     * @summary Switches read-only on and off; neo's own editor stays off, so Enter on a bar fires eventClick too.
      */
     onToggleReadOnly() {
         const scheduler = this.getReference('scheduler');
 
         scheduler.readOnly = !scheduler.readOnly;
+        scheduler.editable = false;
         this.getReference('output').text = 'readOnly: ' + scheduler.readOnly
     }
 

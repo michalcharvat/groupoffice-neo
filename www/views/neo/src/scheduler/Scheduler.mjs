@@ -31,7 +31,9 @@ const userLocale = () => {
     }
 };
 
-const dayMinutes = 1440;
+const dayMinutes = 1440,
+      dayMs      = dayMinutes * 60000,
+      hourMs     = 3600000;
 
 /**
  * @summary A source date (Date, ms or ISO text with an offset) as a Date.
@@ -101,10 +103,22 @@ class Scheduler extends NeoScheduler {
         /**
          * Event field => source field name or function(record): startDate, endDate, resourceId, title, cls, point
          * (truthy: a point in time, drawn as a dot with the title on hover, e.g. `point: record => !record.endDate`),
-         * color (a hex colour with or without '#', e.g. a project's: the bar's border, its fill tinted from it)
+         * color (a hex colour with or without '#', e.g. a project's: the bar's border, its fill tinted from it),
+         * tooltip (text of the bar's title attribute; empty: none)
          * @member {Object} eventFields={}
          */
         eventFields: {},
+        /**
+         * record => Boolean, by source record: false refuses drag, resize and keyboard moves of that bar; null: every
+         * bar is editable. Call rebuildEvents() when its answer changes without a change of the events.
+         * @member {Function|null} eventEditable=null
+         */
+        eventEditable: null,
+        /**
+         * True: an event stays on its resource; a move to another row is refused as a whole, its dates too
+         * @member {Boolean} lockResource=false
+         */
+        lockResource: false,
         /**
          * True: no drag, resize, event editor or keyboard moves
          * @member {Boolean} readOnly_=false
@@ -160,6 +174,9 @@ class Scheduler extends NeoScheduler {
 
     /** True while neo's zoomTo() runs: its scrollToDate() passes an instant */
     #zooming = false
+
+    /** True while moveEvent() writes whole days: the day of a DST change can have 23 hours */
+    #movingDays = false
 
     /**
      * @summary Normalises source records into neo event data: {id, resourceId, startDate, endDate, title, cls}.
@@ -356,8 +373,11 @@ class Scheduler extends NeoScheduler {
         me.barRenderer = (descriptor, {vdom}) => {
             const record = me.getSourceRecord(descriptor.bar?.id);
 
-            // neo marks every bar draggable (move cursor)
-            me.readOnly && (vdom.cls = vdom.cls.filter(cls => cls !== 'neo-draggable'));
+            // neo marks every bar draggable (move cursor) and gives all of them resize handles
+            if (!me.isEventEditable(descriptor.bar?.id)) {
+                vdom.cls = vdom.cls.filter(cls => cls !== 'neo-draggable');
+                vdom.cn  = vdom.cn?.filter(child => !child.cls?.includes('neo-resizable'))
+            }
 
             const color = record && me.eventFields?.color && Scheduler.colorStyle(read(record, me.eventFields.color));
 
@@ -366,6 +386,10 @@ class Scheduler extends NeoScheduler {
             // a point's label is hidden by its size: the title on hover
             record && me.eventFields?.point && read(record, me.eventFields.point) &&
                 (vdom.title = String(read(record, me.eventFields.title || 'title') ?? ''));
+
+            const tooltip = record && me.eventFields?.tooltip ? read(record, me.eventFields.tooltip) : null;
+
+            tooltip != null && tooltip !== '' && (vdom.title = String(tooltip));
 
             return record && me.eventRenderer ? Scheduler.mergeBar(vdom, me.eventRenderer(record, descriptor)) : vdom
         };
@@ -703,7 +727,31 @@ class Scheduler extends NeoScheduler {
     }
 
     /**
+     * @summary Whether the user may move and resize an event: not read-only and not refused by eventEditable.
+     * @param {String|Number|null} eventId
+     * @returns {Boolean}
+     */
+    isEventEditable(eventId) {
+        const {eventEditable, readOnly} = this,
+              record = this.getSourceRecord(eventId);
+
+        return !readOnly && (!eventEditable || !!record && !!eventEditable(record))
+    }
+
+    /**
+     * @summary No drag or resize gesture on a bar that is not editable.
+     * @param {Neo.timeline.draggable.EventDragZone} zone
+     * @param {Object[]} path pointer path
+     * @param {Neo.data.Model} record the event record
+     * @returns {Object|null}
+     */
+    getBarDragContext(zone, path, record) {
+        return this.isEventEditable(record?.id) ? super.getBarDragContext(zone, path, record) : null
+    }
+
+    /**
      * @summary Read-only: arrow keys on a bar don't move or resize it (neo checks neither editable nor barDraggable).
+     * With neo's own editor off (editable: false) Enter fires eventClick, so a caller's dialog opens from the keyboard.
      * @param {Object} data
      * @returns {*}
      */
@@ -712,16 +760,108 @@ class Scheduler extends NeoScheduler {
             return
         }
 
+        if (data.key === 'Enter' && !this.editable && !this.readOnly) {
+            return this.onBarClick(data)
+        }
+
         return super.onBarKeyDown(data)
     }
 
     /**
-     * @summary Read-only: refuses every move, also from code and the editor (neo's single writer of event dates).
+     * @summary neo's single writer of event dates: refuses a move, also from code and the editor, when read-only, when
+     * eventEditable refuses the event and, with lockResource, to another resource. Whole days stay whole days.
      * @param {...*} args see Neo.scheduler.Container.moveEvent()
-     * @returns {*} null when read-only
+     * @returns {Object|null} the applied changes; null when refused or nothing changed
      */
     moveEvent(...args) {
-        return this.readOnly ? null : super.moveEvent(...args)
+        const me = this,
+              {eventIdOrRecord, changes, meta} = me.normalizeMoveEventArgs(args[0], args[1], args[2], args.length),
+              record = me.resolveEventRecord(eventIdOrRecord);
+
+        if (!record || !changes || !me.isEventEditable(record.id) ||
+            me.lockResource && changes.resourceId !== undefined && String(changes.resourceId) !== String(record.resourceId)) {
+            return null
+        }
+
+        const axis = me.timeAxis,
+              days = me.wholeDayChanges(record, changes, meta);
+
+        // a move past the axis: neo would cut the dates to it by the hour
+        if (days && meta.source !== 'resize' && (+(days.startDate ?? record.startDate) < +axis.start || +days.endDate > +axis.end)) {
+            return null
+        }
+
+        const next  = {...changes, ...days},
+              start = axis?.toDate(next.startDate ?? record.startDate),
+              end   = axis?.toDate(next.endDate ?? record.endDate);
+
+        // also from code: the 23-hour day is a whole day, neo's minimum of 24 hours would move its dates
+        me.#movingDays = !!days || !!axis &&
+            end - start >= me.getMinimumDurationMs() - hourMs && me.isMidnight(start) && me.isMidnight(end);
+
+        try {
+            return super.moveEvent(record, next, meta)
+        } finally {
+            me.#movingDays = false
+        }
+    }
+
+    /**
+     * @summary Whether an instant is midnight in the axis zone.
+     * @param {Date} date
+     * @returns {Boolean}
+     */
+    isMidnight(date) {
+        return +this.timeAxis.parseDayKey(this.timeAxis.dayKey(date)) === +date
+    }
+
+    /**
+     * @summary The dates of a drag, resize or key step on an event of whole days (midnight to midnight, day snapping)
+     * as midnights again: neo adds hours, which lands at 23:00 or 01:00 across a DST change.
+     * @param {Neo.data.Model} record
+     * @param {Object} changes {startDate, endDate}
+     * @param {Object} meta {source, resizeEdge}
+     * @returns {Object|null} the changed dates; null: not such an event or gesture
+     * @protected
+     */
+    wholeDayChanges(record, {startDate, endDate}, {source, resizeEdge}) {
+        const me       = this,
+              axis     = me.timeAxis,
+              // half a day on: the midnight an hour before or after the date
+              nearest  = date => axis.parseDayKey(axis.dayKey(new Date(+date + dayMs / 2))),
+              days     = ms => Math.max(1, Math.round(ms / dayMs));
+
+        if (!['drag', 'resize', 'keyboard'].includes(source) || !axis || axis.snapMinutes % dayMinutes ||
+            !me.isMidnight(record.startDate) || !me.isMidnight(record.endDate)) {
+            return null
+        }
+
+        const start = startDate == null ? null : nearest(startDate);
+
+        if (start && !resizeEdge) {
+            return {startDate: start, endDate: axis.addTick(start, 'day', days(record.endDate - record.startDate))}
+        }
+
+        const least = days(me.getMinimumDurationMs()),
+              end   = nearest(endDate ?? record.endDate);
+
+        // the start handle: the end stays, the start stops the shortest duration before it
+        if (start && +end === +record.endDate) {
+            return {startDate: new Date(Math.min(+start, +axis.addTick(end, 'day', -least))), endDate: end}
+        }
+
+        return {
+            ...start && {startDate: start},
+            endDate: new Date(Math.max(+end, +axis.addTick(start ?? record.startDate, 'day', least)))
+        }
+    }
+
+    /**
+     * @summary neo's shortest duration, an hour less while whole days are written (a DST day has 23 hours).
+     * @returns {Number} milliseconds
+     */
+    getMinimumDurationMs() {
+        return super.getMinimumDurationMs() - (this.#movingDays ? hourMs : 0)
     }
 
     /**
