@@ -53,6 +53,23 @@ class TimelineColumn extends NeoTimelineColumn {
     }
 
     /**
+     * @summary No announcement of neo's scheduling menu: Enter and Space fire eventClick (GO.scheduler.Scheduler#onBarKeyDown()).
+     * @param {...*} args
+     * @returns {Object}
+     */
+    buildBarVdom(...args) {
+        const node = super.buildBarVdom(...args),
+              menu = this.parent?.t?.('neo.scheduler.keyboard.menu');
+
+        if (node?.['aria-haspopup'] === 'menu') {
+            delete node['aria-haspopup'];
+            node['aria-description'] = node['aria-description']?.replace(menu, '').replace(/ +/g, ' ').trim()
+        }
+
+        return node
+    }
+
+    /**
      * @summary Adds the row's background bands behind its bars, like neo's non-working bands.
      * @param {Object} data
      * @returns {Object}

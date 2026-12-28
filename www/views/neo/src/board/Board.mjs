@@ -1,5 +1,5 @@
 import NeoBoard           from '../../node_modules/neo.mjs/src/board/Container.mjs';
-import {registerCardItem} from '../../node_modules/neo.mjs/src/board/CardItems.mjs';
+import CardItems          from '../../node_modules/neo.mjs/src/board/CardItems.mjs';
 import Store              from '../../node_modules/neo.mjs/src/data/Store.mjs';
 import {avatarHtml}       from '../Format.mjs';
 import client             from '../jmap/Client.mjs';
@@ -10,7 +10,7 @@ import CardModel          from './CardModel.mjs';
 import SortZone           from './SortZone.mjs';
 
 // Tags in their own colours: {name, color}
-registerCardItem('goTags', record => record.tags?.length ? {
+CardItems.registerCardItem('goTags', record => record.tags?.length ? {
     cls: ['neo-board-card-tags'],
     cn : record.tags.map(tag => ({
         tag  : 'span',
@@ -21,7 +21,7 @@ registerCardItem('goTags', record => record.tags?.length ? {
 } : null);
 
 // Due date, icons and the assignee's avatar in one row; neo's due date classes give the overdue look
-registerCardItem('goMeta', record => {
+CardItems.registerCardItem('goMeta', record => {
     const cn = [];
 
     record.due && cn.push({

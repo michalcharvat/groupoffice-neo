@@ -719,7 +719,7 @@ column). Give such a grid `grid-auto-rows: max-content; align-content: start`.
 
 ## neo.mjs upgrades
 
-`neo.mjs` is pinned in `views/neo/package.json` (14.2.0 since 2026-12-16; read the release
+`neo.mjs` is pinned in `views/neo/package.json` (14.3.0 since 2026-12-28; read the release
 notes' "Upgrading from" section and diff `src/` of both versions). After a
 bump run `npm install`, `npm run build-themes` and check what we patch or override against the
 new neo source. Compare with the old version side by side: a second container on another port
@@ -728,6 +728,22 @@ screenshots of the same pages (`magick compare -metric AE -fuzz 3%`); a 13.4 →
 was below 0.1 % of its pixels after the fixes. A variable GO sets that neo stopped reading fails
 silently: list the custom properties set in `resources/scss/go` that neither the new neo CSS nor GO reads
 but the old neo did (14.1: the `--cmp-list-item-surface-*` list backgrounds).
+
+14.3 (2026-12-28):
+
+- Lists: `autoDestroyStore` is gone. A list destroys the store it built from a config; a store instance passed in
+  belongs to whoever created it. No GO class sets the config any more.
+- Timeline keys (Scheduler, Gantt): arrows move the focus between bars, Ctrl + Left / Right moves a bar, Ctrl + Shift +
+  Left / Right resizes it, and only when the bar node carries `data-keyboard-step`. `GO.scheduler.Scheduler` and `GO.gantt.Gantt`
+  answer neo's `canKeyboardStep(record)` with their per record lock (`isEventEditable()` / `isTaskEditable()`).
+- Dialog: a close requested while the opening animation fails was forgotten and the dialog stayed; `GO.Window`
+  `animateShow()` closes it then. Closing a modal dialog calls `Neo.main.DomAccess.syncModalMask` (stubbed in unit tests).
+- Modal dialogs: neo makes everything outside the top modal dialog `inert`, except floating components whose
+  `parentComponent` is in it (`Neo.main.ModalScope`). GO menus and main-thread nodes have no such owner and could not be
+  clicked or focused: `src/main/ModalScope.mjs` gives whatever is painted above the dialog that owner.
+- `Neo.board.CardItems`: `registerCardItem()` is a method of the default export, no named export.
+- `String` model fields turn 0 and false into '0' and 'false' (they stayed a number and a Boolean before).
+- Dock: `onDockZoneDocumentChange()` takes one object `{descriptor, document, source}` (sf/workspaces).
 
 14.1 (2026-12-01):
 
@@ -1015,7 +1031,7 @@ the resources and field mappings. First user: amd/crew Crew Planning.
 | `resourceColumns` | neo's resource columns; `type: 'tree'` on the first one gives the expand/collapse arrows (`GO.grid.TreeColumn`, see below); default one tree column "Name" on `name` |
 | `events` | a `GO.data.JmapStore` (rebuilt on `load`, `loadMore`, `recordChange`; the scheduler does not load it) or an array of plain objects |
 | `eventFields` | `{startDate, endDate, resourceId, title, cls, tooltip}`: each a field name of the source record or a function `record => value`; defaults are the same names (`tooltip`: none). `tooltip` is plain text for the bar's `title` attribute; an empty one leaves it out. See also `point` and `color`. A record without `id` or resource, or ending before it starts, is left out. Dates are instants (ISO with offset or Z, Date, ms) and are shown in the user's time zone (`DateUtil.toUserTime()`) |
-| `readOnly` | true: no drag, no resize handles, no EventEditor, no keyboard moves (neo's ArrowLeft / ArrowRight on a focused bar ignore `editable` and `barDraggable`, the wrapper blocks them) and `moveEvent()` returns null. Switching it off again turns drag, resize and the editor on; false at construction leaves neo's `barDraggable`, `resizableBars` and `editable` as passed |
+| `readOnly` | true: no drag, no resize handles, no EventEditor, no keyboard moves (Ctrl + Left / Right, with Shift the length) and `moveEvent()` returns null. Switching it off again turns drag, resize and the editor on; false at construction leaves neo's `barDraggable`, `resizableBars` and `editable` as passed |
 | `eventEditable` | `record => Boolean`, by source record; default null: every bar. A refused bar has no drag, no resize handles and no keyboard moves, and `moveEvent()` returns null for it; it still opens by click and Enter. When its answer changes without a change of the events (rights loaded later), call `rebuildEvents()` |
 | `lockResource` | true: `moveEvent()` refuses another resource, also from a drag: the whole move is refused, its dates too. Moves on the event's own row work |
 | `eventRenderer(record, descriptor)` | `{html, cls}` merged into neo's bar node: `html` replaces the label (escape it yourself), `cls` (string or array) is added. A string (also `''`) sets the label text. Don't pass neo's own `barRenderer`: the wrapper sets it to run `eventRenderer` (neo's returned object would replace the whole bar node) |
@@ -1165,7 +1181,7 @@ zone was destroyed meanwhile only removes its proxy and the chart's `neo-is-drag
 
 How it sits on neo (the spike, 2026-12-18; line numbers neo 14.2.0, `N` = `node_modules/neo.mjs`):
 
-- Every date edit (drag, resize, keyboard ArrowLeft/Right, code) goes `moveTask` → `isServiceTask` → `consultScheduleService`
+- Every date edit (drag, resize, Ctrl + ArrowLeft/Right, code) goes `moveTask` → `isServiceTask` → `consultScheduleService`
   (`N/src/gantt/Container.mjs` 1320, 1251, 963) when `schedule` has `moveTask`. The wrapper sets `schedule = {moveTask,
   linkTasks}` and overrides `consultScheduleService()`: the edit-lock check, the hold, the event, `{status: 'pending'}`.
   `commitTimelineEdit()` then returns false and nothing is written. A resize proposal carries only the changed date key.

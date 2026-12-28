@@ -584,7 +584,10 @@ describe('GO.NavGrid singleSelect', () => {
 
             // what the list subscribes (list.Base afterSetMounted()); the keys given: jsdom has no layout to detect them
             data = {id: nav.list.id, selector: nav.list.getNavigableItemSelector(), nextKey: 'ArrowDown', previousKey: 'ArrowUp'};
-            navigator.subscribe(data);
+            // jsdom only takes its own AbortSignal
+            const {AbortController} = globalThis;
+            globalThis.AbortController = win.AbortController;
+            try {navigator.subscribe(data)} finally {globalThis.AbortController = AbortController}
             row.focus();
             assert.equal(data.activeItem, row, 'the focused row is the active item');
             // the key event's target is the focused row, as in a browser

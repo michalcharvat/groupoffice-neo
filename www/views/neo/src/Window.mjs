@@ -412,6 +412,23 @@ class Window extends BaseDialog {
     }
 
     /**
+     * @summary Closed while it still opens, and the opening animation fails: neo would forget the close with it
+     * @param {...*} args
+     * @returns {Promise<void>}
+     */
+    async animateShow(...args) {
+        try {
+            await super.animateShow(...args)
+        } catch (e) {
+            if (!this.isClosing) {
+                throw e
+            }
+
+            this.close(false)
+        }
+    }
+
+    /**
      * An animation that fails (its target or the dialog gone before the measurement) still ends
      * the close: neo's animateHide() would stop before its closeOrHide(false), and the dialog
      * would stay open with isClosing set, deaf to further close clicks.
@@ -515,6 +532,7 @@ class Window extends BaseDialog {
     }
 
     /**
+     * @summary Ends a header drag whose window popped out: resets neo's drag state, adopts the popup when one waits.
      * @param {Object} data
      * @param {Boolean} [cancelled]
      */
@@ -524,6 +542,7 @@ class Window extends BaseDialog {
         me.dragStartAbortController?.abort();
         me.dragStartAbortController = null;
         me.dragStartOpacity         = undefined;
+        me.dragStartRect            = null;
         me.isDragging               = false;
 
         // the zone ends a cancel it handles itself (dialog/Base.mjs onDragCancel())

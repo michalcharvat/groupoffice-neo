@@ -1,10 +1,10 @@
 import {component, credentials, expect, jmap, login, openModule, test, until} from './neuralLink.mjs';
 
 // GO.emailtemplate.GridPanel / GO.pdftemplate.GridPanel and their dialogs on the dev demo (#dev/core/Templates: the
-// core module, key "neo-dev-demo"), coverage card C10. Add, copy and paste, search, edit, delete like a user; the end
+// Dev module, key "neo-dev-demo"), coverage card C10. Add, copy and paste, search, edit, delete like a user; the end
 // state is read over JMAP.
 const prefix = `e2e tpl ${Date.now()}`,
-	  owner  = {module: {package: 'core', name: 'core'}, key: 'neo-dev-demo'};
+	  owner  = {module: {package: 'community', name: 'dev'}, key: 'neo-dev-demo'};
 
 /** the test's templates of the demo on the server */
 async function serverTemplates(page, entity, properties = ['name']) {

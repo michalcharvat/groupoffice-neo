@@ -223,6 +223,10 @@ export async function openModule(app, route) {
 		  {windowId} = await app.getComponent(mainId, ['windowId']),
 		  name = route.split('/')[0];
 
+	// right after the login the shell routes to the start page: a route set just before that would be replaced by it
+	// (a user without a start page has no hash: go on after 5 s)
+	await until(async () => (await app.getComponent(mainId, ['activeHash'])).activeHash, 'the start page', 5000).catch(() => {});
+
 	// always routed: the worker's activeHash can lag behind the address (a closed tab's fallback route on its way)
 	await app.setRoute(route, windowId);
 

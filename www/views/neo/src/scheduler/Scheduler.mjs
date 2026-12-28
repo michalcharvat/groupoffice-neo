@@ -750,17 +750,36 @@ class Scheduler extends NeoScheduler {
     }
 
     /**
-     * @summary Read-only: arrow keys on a bar don't move or resize it (neo checks neither editable nor barDraggable).
-     * With neo's own editor off (editable: false) Enter fires eventClick, so a caller's dialog opens from the keyboard.
+     * @summary Ctrl + arrows edit a bar unless read-only, also with neo's own editor off (`editable: false`): neo ties the
+     * two together.
+     * @returns {Boolean}
+     */
+    canKeyboardEdit() {
+        return this.keyboardEditable ?? !this.readOnly
+    }
+
+    /**
+     * @summary No keyboard moves of a bar that is not editable.
+     * @param {Neo.data.Model} record the event record
+     * @returns {Boolean}
+     */
+    canKeyboardStep(record) {
+        return super.canKeyboardStep(record) && this.isEventEditable(record.id)
+    }
+
+    /**
+     * @summary With neo's own editor off (editable: false) Enter and Space fire eventClick, so a caller's dialog opens from
+     * the keyboard instead of neo's menu with scheduling commands.
      * @param {Object} data
      * @returns {*}
      */
     onBarKeyDown(data={}) {
-        if (this.readOnly && (data.key === 'ArrowLeft' || data.key === 'ArrowRight')) {
-            return
-        }
+        const path      = data.path || [],
+              {barNode} = this.extractBarTarget(path);
 
-        if (data.key === 'Enter' && !this.editable && !this.readOnly) {
+        if ((data.key === 'Enter' || data.key === ' ') && !this.editable && !this.readOnly
+            // as neo: no other key held, and not in a control inside the bar
+            && !data.altKey && !data.ctrlKey && !data.metaKey && !data.shiftKey && (!barNode || path[0]?.id === barNode.id)) {
             return this.onBarClick(data)
         }
 

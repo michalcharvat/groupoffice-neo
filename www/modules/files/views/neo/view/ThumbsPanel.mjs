@@ -133,11 +133,6 @@ class ThumbsPanel extends TextList {
          */
         cls: ['go-files-thumbs'],
         /**
-         * The file grid owns the store
-         * @member {Boolean} autoDestroyStore=false
-         */
-        autoDestroyStore: false,
-        /**
          * @member {Boolean} showMore=true
          */
         showMore: true,
