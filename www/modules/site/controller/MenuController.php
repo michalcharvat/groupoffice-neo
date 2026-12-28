@@ -172,6 +172,8 @@ class MenuController extends \GO\Base\Controller\AbstractJsonController {
 		
 		if(!$model)
 			Throw new \Exception('Model with id: '.$id.' not found.');
+
+		$model->requireSitePermission(\GO\Base\Model\Acl::READ_PERMISSION);
 		
 		return $model;
 	}

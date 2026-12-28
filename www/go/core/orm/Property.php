@@ -511,7 +511,8 @@ abstract class Property extends Model {
 
 	private static function queryRelation($cls, array $where, Relation $relation, $readOnly, $owner): Statement
 	{
-		$cacheKey = static::class.':'.$relation->name;
+		// a read only query selects fewer columns, and its models can't be saved
+		$cacheKey = static::class.':'.$relation->name.($readOnly ? ':readOnly' : '');
 
 		if(!isset(self::$cachedRelationStmts[$cacheKey])) {
 			/** @var Entity $cls */
@@ -2401,6 +2402,42 @@ abstract class Property extends Model {
 		}
 	}
 
+	/**
+	 * Names of properties that not everybody who may read this model may see, like the rates of an employee
+	 *
+	 * The API returns null for them, templates can't use them and the history doesn't show their values, unless
+	 * {@see mayReadPrivateProperties()} returns true.
+	 *
+	 * @return string[]
+	 */
+	public static function privateProperties(): array
+	{
+		return [];
+	}
+
+	/**
+	 * Check if the current user may see the {@see privateProperties()}
+	 *
+	 * @return bool
+	 */
+	protected function mayReadPrivateProperties(): bool
+	{
+		return true;
+	}
+
+	/**
+	 * Check if a property must be hidden from the current user
+	 *
+	 * PHP code can still use the property. Call this before you give a value to a user in another way than the API.
+	 *
+	 * @param string $name
+	 * @return bool
+	 */
+	public final function isPropertyHidden(string $name): bool
+	{
+		return in_array($name, static::privateProperties(), true) && !$this->mayReadPrivateProperties();
+	}
+
 	public function toArray(?array $properties = null): array
 	{
 		if (empty($properties)) {
@@ -2408,6 +2445,12 @@ abstract class Property extends Model {
 		}
 
 		$arr = parent::toArray($properties);
+
+		foreach (array_intersect(static::privateProperties(), array_keys($arr)) as $name) {
+			if ($this->isPropertyHidden($name)) {
+				$arr[$name] = null;
+			}
+		}
 
 		// change empty maps into null so that the JSON will be null instead of []
 		foreach(static::getMapping()->getRelations() as $relation) {

@@ -406,4 +406,5 @@ Settings -> Accounts -> Double click account -> Folders.' => 'Ihre Mailbox ist v
   'This message has been identified as spam.' => 'Diese Nachricht wurde als Spam erkannt.',
   'Unchanged' => 'Unverändert',
   '{count} messages' => '{count} Nachrichten',
+  'The mail server has changed. Please enter the password again.' => 'Der Mailserver wurde geändert. Bitte geben Sie das Passwort erneut ein.',
 );

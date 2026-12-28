@@ -137,6 +137,10 @@ try {
 
 		GO::$ignoreAclPermissions = false;
 
+		// Installer::installLegacy() does this for a real installation
+		go()->getSettings()->databaseVersion = go()->getVersion();
+		go()->getSettings()->save();
+
 		// fake URL
 		go()->getSettings()->URL = "http://localhost";
 		echo "Done\n\n";
@@ -181,6 +185,8 @@ try {
 	// The install runs in Dutch, so the translated install is tested too, but the tests check English messages. Tests that
 	// act as the admin would otherwise switch the language to Dutch for the tests after them.
 	go()->getDbConnection()->update('core_user', ['language' => 'en'], ['id' => User::ID_SUPER_ADMIN])->execute();
+	// The session still has the admin of the Dutch install, and sets the language of that user when a test acts as the admin
+	GO::session()->setCurrentUser(\GO\Base\Model\User::model()->findByPk(User::ID_SUPER_ADMIN, false, true, true));
 	go()->getLanguage()->setLanguage('en');
 
 	go()->rebuildCache();

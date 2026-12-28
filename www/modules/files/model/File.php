@@ -93,6 +93,20 @@ class File extends \GO\Base\Db\ActiveRecord implements \GO\Base\Mail\AttachableI
 	}
 
 	/**
+	 * Properties of a file that the system sets. Only administrators may send them.
+	 *
+	 * The download link is made with getEmailDownloadURL(), which requires delete permission for a link that deletes
+	 * the file when it expires. A lock is set with lock() or by files/file/submit in the name of the user.
+	 * "extension" isn't listed: the properties dialog sends it with the name, and it's taken from the name on save.
+	 *
+	 * @return string[]
+	 */
+	public function systemAttributes(): array {
+		return ['user_id', 'muser_id', 'ctime', 'mtime', 'size', 'status_id', 'version',
+			'expire_time', 'random_code', 'delete_when_expired', 'locked_user_id', 'lock_id', 'lock_expires_at'];
+	}
+
+	/**
 	 * Returns the table name
 	 */
 	public function tableName() {
@@ -669,6 +683,27 @@ class File extends \GO\Base\Db\ActiveRecord implements \GO\Base\Mail\AttachableI
 	 * @return boolean
 	 * @throws AccessDenied
 	 */
+	/**
+	 * Save the file
+	 *
+	 * Moving it to another folder requires create permission on that folder. The permission check of save() doesn't
+	 * see this, because the level is kept from before the folder was changed.
+	 *
+	 * @param bool $ignoreAcl
+	 * @return bool
+	 * @throws AccessDenied
+	 */
+	public function save($ignoreAcl = false) {
+		if(!$ignoreAcl && !$this->isNew && $this->isModified('folder_id')) {
+			$destination = empty($this->folder_id) ? null : Folder::model()->findByPk($this->folder_id, false, true);
+			if(!$destination || !$destination->checkPermissionLevel(\GO\Base\Model\Acl::CREATE_PERMISSION)) {
+				throw new AccessDenied();
+			}
+		}
+
+		return parent::save($ignoreAcl);
+	}
+
 	public function move(Folder $destinationFolder,bool $appendNumberToNameIfExists=false, bool $ignoreAcl = false)
 	{
 
@@ -1057,7 +1092,8 @@ class File extends \GO\Base\Db\ActiveRecord implements \GO\Base\Mail\AttachableI
 		// Only create the trash record when the file was moved
 		go()->getDbConnection()->beginTransaction();
 		try {
-			if (!$this->move($trashFolder, true)) {
+			// The delete permission is checked above. Users have no permission on the trash folder itself.
+			if (!$this->move($trashFolder, true, true)) {
 				throw new Exception("Unable to move file to trash");
 			}
 

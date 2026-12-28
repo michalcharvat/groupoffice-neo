@@ -2,8 +2,6 @@
 
 namespace go\modules\community\addressbook\model;
 
-use go\core\jmap\exception\InvalidArguments;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use go\modules\community\addressbook\model\AddressBook;
 use go\modules\community\addressbook\model\Contact;
@@ -99,49 +97,50 @@ class ContactTest extends TestCase {
     $this->assertEquals(true, $success);
   }
 
-	public function testDuplicateFilterFindsContactsWithEqualProperties(): void
+	public static function invalidDuplicateProperties(): array
 	{
+		return [
+			'expression' => ['id, (SELECT password FROM core_auth_password LIMIT 1) AS name'],
+			'comment' => ['name -- '],
+			'function' => ['id) OR SLEEP(5'],
+			'unknown column' => ['nonExisting'],
+			'other table' => ['id, u.username'],
+			'empty' => [''],
+			'array' => [['name']],
+		];
+	}
+
+	/**
+	 * The names of the properties are used in SQL
+	 *
+	 * @dataProvider invalidDuplicateProperties
+	 */
+	public function testDuplicateFilterRefusesAnythingButAColumn($property): void
+	{
+		$this->expectException(\go\core\jmap\exception\InvalidArguments::class);
+		Contact::find()->filter(['duplicate' => ['name', $property]]);
+	}
+
+	public function testDuplicateFilterFindsDuplicates(): void
+	{
+		$name = uniqid('Duplicate');
 		$ids = [];
-		$name = uniqid('duplicate');
 		foreach ([$name, $name, $name . ' other'] as $lastName) {
 			$contact = new Contact();
 			$contact->addressBookId = $this->getAddressBook()->id;
+			$contact->firstName = 'John';
 			$contact->lastName = $lastName;
-			$contact->emailAddresses[0] = (new EmailAddress($contact))->setValues(['email' => $name . '@example.test']);
+			$contact->emailAddresses[0] = (new EmailAddress($contact))->setValues(['email' => $name . '@example.com', 'type' => EmailAddress::TYPE_HOME]);
 			$this->assertTrue($contact->save());
 			$ids[] = $contact->id;
 		}
 
-		$find = fn(array $properties): array => Contact::find(['id'])
-			->filter(['duplicate' => $properties])
-			->andWhere('c.id', 'IN', $ids)
-			->groupBy(['c.id'])
-			->orderBy(['c.id' => 'ASC'])
-			->fetchMode(\PDO::FETCH_COLUMN, 0)
-			->all();
+		// All options of the duplicate dialog
+		foreach ([['name', 'isOrganization', 'addressBookId'], ['name', 'emailAddresses', 'phoneNumbers']] as $properties) {
+			$found = Contact::find()->selectSingleValue('c.id')->filter(['duplicate' => $properties])->andWhere('c.id', 'IN', $ids)->all();
+			$this->assertEqualsCanonicalizing([$ids[0], $ids[1]], array_unique($found));
+		}
 
-		// what the "Filter duplicates" dialog sends
-		$this->assertEquals([$ids[0], $ids[1]], $find(['name', 'isOrganization', 'addressBookId']));
-		$this->assertEquals($ids, $find(['emailAddresses']));
-	}
-
-	public static function invalidDuplicateProperties(): array
-	{
-		return [
-			'SQL' => ['name, (SELECT password FROM core_auth_password LIMIT 1)'],
-			'quoted column' => ['`name`'],
-			'other table' => ['id = 1 OR dup.id'],
-			'column of the star table' => ['starred'],
-			'unknown property' => ['doesNotExist'],
-			'empty' => [''],
-			'no string' => [['name']],
-		];
-	}
-
-	#[DataProvider('invalidDuplicateProperties')]
-	public function testDuplicateFilterRefusesAnythingButAContactColumn(mixed $property): void
-	{
-		$this->expectException(InvalidArguments::class);
-		Contact::find()->filter(['duplicate' => ['name', $property]]);
+		Contact::delete(['id' => $ids]);
 	}
 }

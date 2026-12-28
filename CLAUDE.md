@@ -50,6 +50,9 @@ See `www/views/goui/CLAUDE.md` for running and writing mocha tests.
 
 The app runs in Docker (the docker-groupoffice-development checkout, service `groupoffice`, with a `db` service for MariaDB). This repo is mounted as the source. Run PHP, phpunit and CLI commands inside the container, not on the host.
 
+- Bigger features get their own checkout and container: a git worktree in `docker-groupoffice-development/src/<name>` on branch `<name>`, with a service `groupoffice-<name>` in `compose.override.yaml` (own port and database). "New project", "new checkout" or "dev container" means this, not a separate repository.
+- When a request can mean different setups, name the one you'll use and ask before building it.
+
 ## Commits and changelog
 
 - Commit each feature or fix in separate commits.
@@ -77,6 +80,7 @@ The rules for language files, argument order and adding translations are in `doc
 - Admin-only or privileged behaviour needs a test that proves the guard actually fires. Recent fixes (#1593) were guards that never triggered.
 - Don't trust client-supplied properties on save, and never expose secrets to the browser.
 - Take the client IP from the existing `IpAddress` util, never from `X-Forwarded-For` directly.
+- The database collation ignores accents and case, so a match in a query is not proof that two values are the same: `john@exämple.com` also finds `john@example.com`. After finding an account by e-mail address or username, compare it with `go\core\mail\Util::isSameAddress()` before you give access or send something secret, and send to the stored address, never to the one from the request. The Semgrep rule `go-user-by-email-without-exact-match` checks this for lookups with `User::find()`.
 - In controller methods, load entities with `$this->getEntity()` or `findEntity()`, which check read permission, not `Model::findById($params[...])`, which checks nothing. Methods that change data or send mail need a write or manage check on the entity or its container.
 - Don't override `checkModulePermissions()` to return true without another guard, don't pass `$params` straight to `setValues()`, and don't return SQL in responses unless the debugger is enabled.
 - When you change a public controller method, check its permission guard first. Every public method of a JMAP controller can be called by any user with access to the module.

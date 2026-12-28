@@ -225,6 +225,7 @@ rules:
               - pattern: $Q->select($SQL, ...)
               - pattern: $Q->join($T, $A, $SQL, ...)
               - pattern: $Q->addRawCondition($SQL, ...)
+              - pattern: $Q->addRawCondition($V1, $SQL, ...)
               - pattern: $DB->query($SQL)
               - pattern: $DB->exec($SQL)
               - pattern: $DB->prepare($SQL, ...)
@@ -353,6 +354,12 @@ rules:
           - pattern-inside: |
               function $F(..., $params, ...) { ... }
           - pattern: $params
+      # Request headers. SERVER_NAME can be the Host header too, depending on the web server configuration.
+      - patterns:
+          - pattern: $_SERVER[$H]
+          - metavariable-regex:
+              metavariable: $H
+              regex: ^["']?(HTTP_\w+|SERVER_NAME)["']?$
     pattern-sanitizers:
       - pattern: escapeshellarg(...)
       - pattern: escapeshellcmd(...)
@@ -699,6 +706,133 @@ rules:
           ...
 
   # ---------------------------------------------------------------------------------------------------------------
+  # Look-alike addresses
+  # ---------------------------------------------------------------------------------------------------------------
+
+  - id: go-user-by-email-without-exact-match
+    languages: [php]
+    severity: ERROR
+    message: >-
+      A user is looked up by e-mail address, but the collation of the database ignores accents: john@exämple.com also
+      finds the user with john@example.com, and that domain can belong to somebody else. Compare the address of the
+      user with go\core\mail\Util::isSameAddress() before giving access or sending something, and send to the address
+      of the user instead of the one from the request.
+    metadata:
+      category: security
+      cwe: "CWE-178: Improper Handling of Case Sensitivity"
+    paths:
+      exclude:
+        - "**/vendor/**"
+        - "**/node_modules/**"
+        - "**/install/**"
+    patterns:
+      # The query is for users: User::find()->where()->orWhere(), or $query = User::find(); $query->where()
+      - pattern-either:
+          - patterns:
+              - pattern-either:
+                  - pattern: $Q->$WHERE([..., $COLUMN => $EMAIL, ...])
+                  - pattern: $Q->$WHERE($COLUMN, $OPERATOR, $EMAIL)
+              - metavariable-pattern:
+                  metavariable: $Q
+                  patterns:
+                    - pattern: <... $USER::find(...) ...>
+                    - metavariable-regex:
+                        metavariable: $USER
+                        regex: ^(.*\\)?User$
+          - patterns:
+              - pattern-either:
+                  - pattern: $Q->$WHERE([..., $COLUMN => $EMAIL, ...])
+                  - pattern: $Q->$WHERE($COLUMN, $OPERATOR, $EMAIL)
+              - pattern-inside: |
+                  $Q = <... $USER::find(...) ...>;
+                  ...
+              - metavariable-regex:
+                  metavariable: $USER
+                  regex: ^(.*\\)?User$
+      - metavariable-regex:
+          metavariable: $WHERE
+          regex: ^(where|andWhere|orWhere)$
+      - metavariable-regex:
+          metavariable: $COLUMN
+          regex: ^['"]?([a-z]+\.)?(email|recoveryEmail)['"]?$
+      # The address is compared after the query
+      - pattern-not-inside: |
+          function $F(...) {
+            ...
+            if (<... Util::isSameAddress(...) ...>) { ... }
+            ...
+          }
+      - pattern-not-inside: |
+          function $F(...) {
+            ...
+            return <... Util::isSameAddress(...) ...>;
+          }
+
+  - id: go-ownership-setter
+    languages: [php]
+    severity: ERROR
+    message: >-
+      A public setter of an entity is a property that clients can write with JMAP "set", and readOnlyProps() doesn't
+      apply to it. This one sets who owns the item or which permissions it has, so a user with write permission can
+      take the item over or see what only its owner may see (the calendar owner, GHSA-45rc-w86f-cm9j). Check the
+      permission in the setter, or refuse the change in canCreate() and canUpdate() of the controller and mark this
+      line with nosemgrep and the place of the check.
+    metadata:
+      category: security
+      cwe: "CWE-639: Authorization Bypass Through User-Controlled Key"
+    paths:
+      exclude:
+        - "**/vendor/**"
+        - "**/node_modules/**"
+    patterns:
+      - pattern-inside: |
+          class $CLASS extends $PARENT {
+            ...
+          }
+      - metavariable-regex:
+          metavariable: $PARENT
+          # Not the legacy \GO\Base\Model: its setters aren't JMAP properties
+          regex: ^(?!.*GO\\Base).*(Entity|Property|Model)$
+      - pattern: |
+          public function $SETTER(...) { ... }
+      - metavariable-regex:
+          metavariable: $SETTER
+          regex: ^set(OwnerId|Owner|AclId|UserId|CreatedBy|ModifiedBy|CreatorId)$
+      # The setter checks the user itself
+      - pattern-not-regex: (isAdmin|hasPermissionLevel|getPermissionLevel)\(
+
+  - id: go-set-on-server-entity
+    languages: [php]
+    severity: ERROR
+    message: >-
+      Logs, the search index and principals are only written by the server. They have the permissions of the item
+      they are about, so with a "set" method a user who may change the item can change or delete its history or its
+      search record (LogEntry/set and Search/set were removed for this). Remove the method, or let it throw
+      Forbidden.
+    metadata:
+      category: security
+      cwe: "CWE-285: Improper Authorization"
+    paths:
+      exclude:
+        - "**/vendor/**"
+        - "**/node_modules/**"
+    patterns:
+      - pattern-inside: |
+          class $CLASS extends $PARENT {
+            ...
+          }
+      - metavariable-regex:
+          metavariable: $PARENT
+          regex: .*EntityController$
+      - metavariable-regex:
+          metavariable: $CLASS
+          regex: ^(Search|Principal|EntityType|.*LogEntry|.*Log|.*History|.*Audit)$
+      - pattern: |
+          public function set(...) { ... }
+      - pattern-not: |
+          public function set(...) { throw $E; }
+
+  # ---------------------------------------------------------------------------------------------------------------
   # Deleting
   # ---------------------------------------------------------------------------------------------------------------
 
@@ -730,3 +864,130 @@ rules:
                   - pattern: $E->$M(...)->single()
       # A count, sum or other aggregate returns one value for all entities
       - pattern-not-regex: (?i)selectSingleValue\(\s*["'](count|sum|min|max|avg)\s*\(
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # Stored XSS: text of users that is shown as HTML
+  # ---------------------------------------------------------------------------------------------------------------
+
+  - id: go-xss-tree-node-text
+    languages: [php]
+    severity: ERROR
+    message: >-
+      The ExtJS tree shows the "text" of a node as HTML, so a name with a script in it runs for everybody who sees the
+      tree. Encode it with htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').
+    metadata:
+      category: security
+      cwe: "CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"
+    paths:
+      exclude:
+        - "**/vendor/**"
+        - "**/node_modules/**"
+        - "**/modules/site/**"
+    patterns:
+      - pattern-either:
+          - pattern: "['text' => $M->$P, ...]"
+          - pattern: "[..., 'text' => $M->$P, ...]"
+          - pattern: $N['text'] = $M->$P;
+      # a model or record in a variable, like $folder->name
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^\$\w+$
+      # PDF table columns also have a "text", but TCPDF doesn't run scripts
+      - pattern-not-inside: new $CLASS(...)
+
+  - id: go-xss-format-column-closure
+    languages: [php]
+    severity: ERROR
+    message: >-
+      The column model encodes attributes and string formats like '$model->name' as HTML, but not the result of a
+      function. Legacy grids show the value as HTML, so use a string format or encode the value with
+      \GO\Base\Util\StringHelper::encodeHtml().
+    metadata:
+      category: security
+      cwe: "CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"
+    paths:
+      exclude:
+        - "**/vendor/**"
+        - "**/node_modules/**"
+    pattern-either:
+      - pattern: $CM->formatColumn($N, function($MODEL) { return $MODEL->$P; }, ...)
+      - pattern: $CM->formatColumn($N, function($MODEL) { return $MODEL->$R->$P; }, ...)
+
+  - id: go-xss-template-raw
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      "{field:raw}" puts the value in the page as HTML. For text, use "{field}", which Ext.XTemplate encodes. For HTML
+      of users, like a text from the HTML editor, use {[DOMPurify.sanitize(values.field || "")]} and sanitize it on
+      save with StringUtil::sanitizeHtml().
+    metadata:
+      category: security
+      cwe: "CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"
+    paths:
+      exclude:
+        - "**/vendor/**"
+        - "**/node_modules/**"
+        - "**/dist/**"
+        - "**/ext-all*.js"
+    pattern-regex: \{[\w.]+:raw\}
+
+  - id: go-xss-template-code-block
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Ext.XTemplate encodes "{field}", but not a code block like "{[values.field]}". Use "{field}" or
+      {[Ext.util.Format.htmlEncode(values.field)]}.
+    metadata:
+      category: security
+      cwe: "CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"
+    paths:
+      exclude:
+        - "**/vendor/**"
+        - "**/node_modules/**"
+        - "**/dist/**"
+        - "**/ext-all*.js"
+    patterns:
+      - pattern-regex: \{\[\s*values(\.\w+|\[[^\]]+\])+\s*\]\}
+      # numbers: ids, lengths and the records of a grid group
+      - pattern-not-regex: \{\[\s*values\.rs\b
+      - pattern-not-regex: (\.id|Id|_id|\.length)\s*\]\}
+
+  - id: go-xss-qtip-not-encoded
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      The browser decodes the ext:qtip attribute and the tooltip shows the result as HTML. A value that isn't HTML
+      encoded yet must be encoded twice: Ext.util.Format.htmlEncode(Ext.util.Format.htmlEncode(value)). A value that
+      a legacy store already encoded needs one more htmlEncode().
+    metadata:
+      category: security
+      cwe: "CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"
+    paths:
+      exclude:
+        - "**/vendor/**"
+        - "**/node_modules/**"
+        - "**/dist/**"
+        - "**/ext-all*.js"
+    pattern-regex: ext:q(tip|title)=\\?"(['"]\s*\+|\$\{)(?!\s*(?:Ext\.util\.Format\.htmlEncode\(|Ext\.util\.Format\.nl2br\(Ext\.util\.Format\.htmlEncode\(|go\.util\.Format\.htmlEncode\(|t\(|GO\.summary\.formatCalendarQtip\())
+
+  - id: go-xss-tree-node-settext
+    languages: [javascript]
+    severity: ERROR
+    message: >-
+      setText() of a tree node shows the text as HTML. Encode names of users with Ext.util.Format.htmlEncode().
+    metadata:
+      category: security
+      cwe: "CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"
+    paths:
+      exclude:
+        - "**/vendor/**"
+        - "**/node_modules/**"
+        - "**/dist/**"
+        - "**/ext-all*.js"
+    patterns:
+      - pattern-either:
+          - pattern: $N.setText($X.$P)
+          - pattern: $N.setText($X.data.$P)
+      - metavariable-regex:
+          metavariable: $N
+          regex: (?i).*node.*

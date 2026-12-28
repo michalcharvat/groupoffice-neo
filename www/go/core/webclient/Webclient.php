@@ -144,8 +144,8 @@ class Webclient {
 	 * The command of a legacy external URL: `?r=&f=<base64 JSON>` (GO::createExternalUrl())
 	 *
 	 * @param mixed $f the `f` query parameter
-	 * @return array{m: string, f: string, p: mixed}|null null when missing or invalid: the module and
-	 *     function names may only hold letters (the classic client calls `GO.<m>.<f>()` with them).
+	 * @return array{m: string, f: string, p: mixed}|null null when missing or invalid: anybody can make
+	 *     such a link, so only the functions of GO::EXTERNAL_FUNCTIONS are launched.
 	 *     The parameters of `email.showComposer` are reduced to the mail fields, see composerValues().
 	 */
 	public static function externalCommand($f): ?array
@@ -157,7 +157,7 @@ class Webclient {
 		$command = json_decode((string) base64_decode($f), true);
 
 		if (!is_array($command) || !is_string($command['m'] ?? null) || !is_string($command['f'] ?? null)
-			|| !preg_match('/^[a-z_]+$/', $command['m']) || !preg_match('/^[a-z]+$/i', $command['f'])) {
+			|| !\GO::isExternalFunction($command['m'], $command['f'])) {
 			return null;
 		}
 

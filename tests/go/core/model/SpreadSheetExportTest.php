@@ -2,10 +2,11 @@
 namespace go\core\model;
 
 use go\core\auth\TemporaryState;
+use go\core\controller\SpreadSheetExport as SpreadSheetExportController;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Saved spreadsheet exports belong to a user. Other users may use them but not change them or create them for others.
+ * Saved spreadsheet exports belong to a user. Other users can't see them, change them or create them for others.
  */
 class SpreadSheetExportTest extends TestCase
 {
@@ -61,12 +62,22 @@ class SpreadSheetExportTest extends TestCase
 		$this->assertSame(Acl::LEVEL_MANAGE, SpreadSheetExport::findById($this->export->id)->getPermissionLevel());
 	}
 
-	public function testOtherUserMayOnlyRead()
+	public function testOtherUserCantRead()
 	{
 		go()->setAuthState(new TemporaryState($this->other->id));
 		$export = SpreadSheetExport::findById($this->export->id);
-		$this->assertSame(Acl::LEVEL_READ, $export->getPermissionLevel());
-		$this->assertFalse($export->hasPermissionLevel(Acl::LEVEL_WRITE));
+		$this->assertSame(0, $export->getPermissionLevel());
+
+		$this->assertNotContains($this->export->id, $this->queryIds());
+		$this->assertSame([], (new SpreadSheetExportController())->get(['ids' => [$this->export->id]])['list']);
+
+		go()->setAuthState(new TemporaryState($this->owner->id));
+		$this->assertEquals([$this->export->id], $this->queryIds());
+	}
+
+	private function queryIds(): array
+	{
+		return (new SpreadSheetExportController())->query(['filter' => []])['ids'];
 	}
 
 	public function testUserCannotCreateExportForOthers()
@@ -83,5 +94,49 @@ class SpreadSheetExportTest extends TestCase
 		$export = SpreadSheetExport::findById($this->export->id);
 		$export->userId = $this->other->id;
 		$this->assertFalse($export->hasPermissionLevel(Acl::LEVEL_WRITE));
+	}
+
+	/**
+	 * Send a change through the API
+	 *
+	 * @return SpreadSheetExport|null The export as it's stored afterwards
+	 */
+	private function set(User $actingUser, array $params): ?SpreadSheetExport
+	{
+		go()->setAuthState(new TemporaryState($actingUser->id));
+		(new SpreadSheetExportController())->set($params);
+		go()->setAuthState(new TemporaryState(User::ID_SUPER_ADMIN));
+		return SpreadSheetExport::findById($this->export->id);
+	}
+
+	/**
+	 * The controller compared the user with the owner sent by the client
+	 */
+	public function testOtherUserCannotTakeOverExportWithTheApi()
+	{
+		$export = $this->set($this->other, ['update' => [$this->export->id => ['userId' => $this->other->id, 'name' => 'Mine']]]);
+		$this->assertEquals($this->owner->id, $export->userId);
+		$this->assertSame('Test export', $export->name);
+	}
+
+	public function testOtherUserCannotChangeOrDeleteWithTheApi()
+	{
+		$export = $this->set($this->other, ['update' => [$this->export->id => ['name' => 'Changed']]]);
+		$this->assertSame('Test export', $export->name);
+		$this->assertNotNull($this->set($this->other, ['destroy' => [$this->export->id]]));
+	}
+
+	public function testOwnerCannotGiveExportToAnotherUserWithTheApi()
+	{
+		$export = $this->set($this->owner, ['update' => [$this->export->id => ['userId' => $this->other->id]]]);
+		$this->assertEquals($this->owner->id, $export->userId);
+	}
+
+	public function testOwnerMayChangeAndDeleteWithTheApi()
+	{
+		$export = $this->set($this->owner, ['update' => [$this->export->id => ['name' => 'Changed', 'columns' => ['id']]]]);
+		$this->assertSame('Changed', $export->name);
+		$this->assertSame(['id'], $export->getColumns());
+		$this->assertNull($this->set($this->owner, ['destroy' => [$this->export->id]]));
 	}
 }

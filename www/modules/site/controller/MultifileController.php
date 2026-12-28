@@ -13,11 +13,14 @@ class MultifileController extends \GO\Base\Controller\AbstractJsonController {
 		
 		if(!isset($params['field_id']))
 			Throw new \GO\Base\Exception\NotFound('NO FIELD ID GIVEN');
+
+		// Adding and deleting files is checked by the model
+		$field = new \GO\Site\Model\MultifileFile();
+		$field->model_id = $params['model_id'];
+		$field->field_id = $params['field_id'];
+		$field->requireSitePermission(\GO\Base\Model\Acl::READ_PERMISSION);
 		
 		// When a file is added to the multifileview
-		if(isset($params['addFileStorageFilesById']) || isset($params['delete_keys'])){
-			$this->requireManage();
-		}
 		if(isset($params['addFileStorageFilesById'])){
 			$files = json_decode($params['addFileStorageFilesById'],true);
 			foreach($files as $fileId){
@@ -88,21 +91,6 @@ class MultifileController extends \GO\Base\Controller\AbstractJsonController {
 	}
 
 	/**
-	 * Changes need manage permission on the module: no custom field type of GroupOffice 26
-	 * creates multi file fields any more, so the record that owns model_id and field_id
-	 * can't be checked
-	 *
-	 * @throws \GO\Base\Exception\AccessDenied
-	 */
-	private function requireManage(): void
-	{
-		$module = \go\core\model\Module::findByName('legacy', 'site');
-		if (!$module || empty($module->getUserRights()->mayManage)) {
-			throw new \GO\Base\Exception\AccessDenied();
-		}
-	}
-
-	/**
 	 * Only files the user may read can be added
 	 *
 	 * @throws \GO\Base\Exception\AccessDenied
@@ -124,12 +112,11 @@ class MultifileController extends \GO\Base\Controller\AbstractJsonController {
 	
 	
 	public function actionAdd($params){
-		$this->requireManage();
 		
 		$this->checkFile($params['file_id'] ?? 0);
 
 		$model = new \GO\Site\Model\MultifileFile();
-		$model->setAttributes($params);
+		$model->setAttributes(\GO\Site\SiteModule::editableAttributes($model, $params));
 		$model->save();
 		
 		echo $this->renderSubmit($model);
@@ -142,7 +129,6 @@ class MultifileController extends \GO\Base\Controller\AbstractJsonController {
 	 * @throws \GO\Base\Exception
 	 */
 	public function actionSaveSort($params){
-		$this->requireManage();
 
 		if(!isset($params['sort']))
 			Throw new \GO\Base\Exception('Failed to save the sort.');

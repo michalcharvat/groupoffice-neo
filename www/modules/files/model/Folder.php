@@ -84,6 +84,18 @@ class Folder extends \GO\Base\Db\ActiveRecord {
 
 	public static $deleteInDatabaseOnly = false;
 
+	/**
+	 * Properties of a folder that the system sets. Only administrators may send them.
+	 *
+	 * With "acl_id" a user would give a folder the permissions of something else, and sharing is done with "share".
+	 * "readonly" marks the folders that the system made, like home folders.
+	 *
+	 * @return string[]
+	 */
+	public function systemAttributes(): array {
+		return ['acl_id', 'user_id', 'muser_id', 'quota_user_id', 'readonly', 'visible', 'ctime', 'mtime'];
+	}
+
 	protected function init() {
 		$this->columns['name']['required'] = true;
 		return parent::init();
@@ -479,7 +491,9 @@ class Folder extends \GO\Base\Db\ActiveRecord {
 			if(!$this->fsFolder->exists()){
 
 				//if the filesystem folder is missing check if we need to move it when the name or parent folder changes.
-				if($this->isModified('name')){
+				// When the parent changes too, the move below renames it. Renaming here would rename another folder that
+				// has the old name in the new parent, like in the trash.
+				if($this->isModified('name') && !$this->isModified('parent_id')){
 
 					Folder::model()->clearFolderCache();
 
@@ -519,7 +533,7 @@ class Folder extends \GO\Base\Db\ActiveRecord {
 
 				$newFsFolder = new \GO\Base\Fs\Folder(\GO::config()->file_storage_path . dirname($newRelPath));
 
-				if (!$fsFolder->move($newFsFolder))
+				if (!$fsFolder->move($newFsFolder, $this->name))
 					throw new Exception("Could not rename folder on the filesystem");
 
 				$this->notifyUsers(
@@ -609,7 +623,48 @@ class Folder extends \GO\Base\Db\ActiveRecord {
 		if(!$this->isModified() && !$this->isCustomFieldsModified() ){ // this will make it possible to set the "notify" in a folder see afterSubmit
 			return true;
 		}
+
+		if(!$ignoreAcl && ($this->isNew || $this->isModified('parent_id'))) {
+			$this->checkParentPermission();
+		}
+
 		return parent::save($ignoreAcl);
+	}
+
+	/**
+	 * Check if the user may put this folder in its parent folder, and take it out of the old one when it's moved.
+	 *
+	 * The permission check of save() isn't enough for this: the level is kept from before the parent was changed, and
+	 * a folder with its own ACL never looks at its parent.
+	 *
+	 * @throws \GO\Base\Exception\AccessDenied
+	 */
+	private function checkParentPermission(): void
+	{
+		if(\GO::$ignoreAclPermissions || (\GO::user() && \GO::user()->isAdmin())) {
+			return;
+		}
+
+		// Only administrators can make folders at the top
+		$parent = empty($this->parent_id) ? null : Folder::model()->findByPk($this->parent_id, false, true);
+		if(!$parent || !$parent->checkPermissionLevel(\GO\Base\Model\Acl::CREATE_PERMISSION)) {
+			throw new \GO\Base\Exception\AccessDenied();
+		}
+
+		if($this->isNew) {
+			return;
+		}
+
+		// Moving a folder away is like deleting it from the old folder
+		$aclId = $this->isModified('acl_id') ? $this->getOldAttributeValue('acl_id') : $this->acl_id;
+		if(!($aclId > 0)) {
+			$oldParent = Folder::model()->findByPk($this->getOldAttributeValue('parent_id'), false, true);
+			$aclId = $oldParent ? $oldParent->findAclId() : false;
+		}
+
+		if(!$aclId || \GO\Base\Model\Acl::getUserPermissionLevel($aclId) < \GO\Base\Model\Acl::DELETE_PERMISSION) {
+			throw new \GO\Base\Exception\AccessDenied();
+		}
 	}
 	
 	public function clearFolderCache(){
@@ -1260,7 +1315,9 @@ class Folder extends \GO\Base\Db\ActiveRecord {
 			$destinationFsFolder = $copy->fsFolder->parent();
 //			$copy->fsFolder->delete();
 			try{ // $copy directory already made but copy() might throw an exception when coping in the source folder
-				if(!$this->fsFolder->copy($destinationFsFolder, $newName)) {
+				// Only the folder itself is made here. What is in it is copied below, so subfolders that the user may not
+				// read are not copied.
+				if(!$this->fsFolder->copy($destinationFsFolder, $newName, false)) {
 					return false;
 				}
 			} catch(Exception $e) {
@@ -1273,8 +1330,7 @@ class Folder extends \GO\Base\Db\ActiveRecord {
 			//if folder exist then merge the folder.
 		}
 
-		$stmt = $this->folders();
-		while($folder = $stmt->fetch()){
+		foreach($this->getReadableSubFolders() as $folder){
 			if(!$folder->copy($copy))
 				return false;
 		}
@@ -1286,6 +1342,55 @@ class Folder extends \GO\Base\Db\ActiveRecord {
 		}
 
 		return true;
+	}
+
+	/**
+	 * Get the subfolders that the current user may read, after adding what is new on disk to the database.
+	 *
+	 * A subfolder can have permissions of its own, so being allowed to read this folder doesn't mean the user may read
+	 * everything in it. Use this instead of the "folders" relation or the folder on disk when copying or archiving for a
+	 * user.
+	 *
+	 * @return Folder[]
+	 */
+	public function getReadableSubFolders(): array
+	{
+		if($this->fsFolder->exists()) {
+			$this->checkFsSync();
+		}
+
+		// System code that ignores permissions, like copying a template, gets all folders.
+		$stmt = \GO::$ignoreAclPermissions ? $this->folders() : $this->getSubFolders();
+
+		return $stmt->fetchAll();
+	}
+
+	/**
+	 * Get the files in this folder and its subfolders that the current user may read, to put in an archive.
+	 *
+	 * The folder on disk is not used, because it also holds subfolders that the user may not read.
+	 *
+	 * @param string $name The name of this folder in the archive
+	 * @return array<string, string|null> The name in the archive with the path on disk, or null for an empty folder
+	 */
+	public function getArchiveEntries(string $name): array
+	{
+		$entries = [];
+
+		foreach($this->getReadableSubFolders() as $folder) {
+			$entries += $folder->getArchiveEntries($name . '/' . $folder->name);
+		}
+
+		$stmt = $this->files();
+		while($file = $stmt->fetch()){
+			$entries[$name . '/' . $file->name] = $file->fsFile->path();
+		}
+
+		if(empty($entries)) {
+			$entries[$name] = null;
+		}
+
+		return $entries;
 	}
 
 	protected function getThumbURL() {
@@ -1444,8 +1549,8 @@ class Folder extends \GO\Base\Db\ActiveRecord {
 	}
 
 	public function copyContentsFrom(Folder $sourceFolder, $mergeFolders=false){
-		$stmt = $sourceFolder->folders();
-		while($subfolder = $stmt->fetch()){
+		// only the subfolders that the user may read
+		foreach($sourceFolder->getReadableSubFolders() as $subfolder){
 
 			$subfolder->systemSave=true;
 			if(!$mergeFolders){

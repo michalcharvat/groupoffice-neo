@@ -29,7 +29,7 @@ class SiteController extends \GO\Base\Controller\AbstractJsonController {
 	}
 	
 	protected function actionLoad($params) {
-		$model = \GO\Site\Model\Site::model()->createOrFindByParams($params);
+		$model = \GO\Site\Model\Site::model()->createOrFindByParams(['id' => $params['id'] ?? null]);
 		
 		echo $this->renderForm($model);
 	}

@@ -690,9 +690,9 @@ class Contact extends AclItemEntity {
 													break;
 
 													default:
-														// ends up as a column name in the SQL
-														if(!is_string($property) || !static::getMapping()->getTable('addressbook_contact')->getColumn($property)) {
-															throw new InvalidArguments("Invalid property for filter 'duplicate'");
+														// The name is used in SQL, so it must be a column
+														if(!is_string($property) || !static::getMapping()->getTable('addressbook_contact')->hasColumn($property)) {
+															throw new InvalidArguments("Invalid property for the 'duplicate' filter");
 														}
 														$props[] = 'c.' . $property;
 													break;

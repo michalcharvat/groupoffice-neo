@@ -414,8 +414,16 @@ public function historyLog(): bool|array
 			$log['recoveryHash'][0] = "MASKED";
 		}
 
-		if(isset($log['password'][1])) {
+		if(isset($log['recoveryHash'][1])) {
 			$log['recoveryHash'][1] = "MASKED";
+		}
+	}
+
+	if(isset($log['recoveryEmail'])) {
+		foreach([0, 1] as $i) {
+			if(isset($log['recoveryEmail'][$i])) {
+				$log['recoveryEmail'][$i] = "MASKED";
+			}
 		}
 	}
 
@@ -541,6 +549,29 @@ public function historyLog(): bool|array
 		return go()->getModel()->getUserRights()->mayChangeUsers && !$this->isAdmin() && $this->hasPermissionLevel(Acl::LEVEL_READ);
 	}
 
+	/**
+	 * The recovery address is often a private address
+	 */
+	public static function privateProperties(): array
+	{
+		return array_merge(parent::privateProperties(), ['recoveryEmail']);
+	}
+
+	/**
+	 * The user, administrators and users with the "mayChangeUsers" right. Code without a user, like cron jobs, isn't
+	 * restricted.
+	 */
+	protected function mayReadPrivateProperties(): bool
+	{
+		$state = go()->getAuthState();
+		if(!$state) {
+			return true;
+		}
+
+		return $state->isAuthenticated()
+			&& ($this->id == $state->getUserId() || $state->isAdmin() || !empty(go()->getModel()->getUserRights()->mayChangeUsers));
+	}
+
 	/** @noinspection PhpCastIsUnnecessaryInspection */
 	protected function init() {
 		parent::init();
@@ -590,13 +621,21 @@ public function historyLog(): bool|array
    */
 	public function checkPassword(string $password): bool
 	{
-		$auth = new Authenticate();
-		$success = $auth->passwordLogin($this->username, $password);
+		// The username can be changed in the same request as the password is given in. Always check with the stored
+		// username, and only accept the password when it's of this user. Otherwise the password of another account
+		// would be accepted after setting its username.
+		$username = $this->isNew() ? $this->username : ($this->getOldValue('username') ?? $this->username);
 
-		if($success) {
-			$this->passwordVerified = true;
+		$auth = new Authenticate();
+		$user = $auth->passwordLogin($username, $password);
+
+		if(!$user || $this->id === null || $user->id != $this->id) {
+			return false;
 		}
-		return $success !== false;
+
+		$this->passwordVerified = true;
+
+		return true;
 	}
 	
 	/**
@@ -807,6 +846,8 @@ public function historyLog(): bool|array
 				$this->setValidationError('email', ErrorCode::MALFORMED);
 			} else {
 
+				// Also refuses an address that only differs in accents from the one of another user
+				// nosemgrep: go-user-by-email-without-exact-match
 				$id = User::find()->selectSingleValue('id')->where(['email' => $this->email])->single();
 
 				if ($id && $id != $this->id) {
@@ -1779,6 +1820,8 @@ public function historyLog(): bool|array
 
 	public static function findOrCreateByUsername(string $username, string $email, string $displayName, array $values = [], array $properties = []) : User {
 
+		// Only used to find the customer of an imported ticket, it doesn't give access.
+		// nosemgrep: go-user-by-email-without-exact-match
 		$user = User::find($properties)
 			->where(['username' => $username])
 			->orWhere(['email' => $email])

@@ -56,6 +56,13 @@ class Test extends Controller
 		$db->select('*')->from('core_user')->where(['username' => $params['username']]);
 		// ok: go-sql-from-request
 		$db->query("SELECT * FROM core_user WHERE id = " . (int) $params['id']);
+		// ruleid: go-sql-from-request
+		$criteria->addRawCondition($params['field'], '1');
+		// Both values of addRawCondition() are put in the SQL
+		// ruleid: go-sql-from-request
+		$criteria->addRawCondition('FROM_UNIXTIME(t.btime, "%Y%m")', $params['year'] . $params['month']);
+		// ok: go-sql-from-request
+		$criteria->addRawCondition('FROM_UNIXTIME(t.btime, "%Y")', (int) $params['year']);
 		// ok: go-sql-from-request
 		$db->select('*')->from('core_user')->where((new Criteria)->where('email', 'LIKE', '%' . $params['q'] . '%')->orWhere('displayName', 'LIKE', '%' . $params['q'] . '%'));
 	}
@@ -90,6 +97,22 @@ class Test extends Controller
 		exec('zip -r out.zip ' . $params['file']);
 		// ok: go-shell-from-request
 		exec('zip -r out.zip -- ' . escapeshellarg($params['file']));
+	}
+
+	public function shellFromHeader()
+	{
+		$cmd = 'php oninstall.php ' . explode(':', $_SERVER['HTTP_HOST'])[0];
+		// ruleid: go-shell-from-request
+		exec($cmd, $output, $ret);
+		// ruleid: go-shell-from-request
+		exec('php oninstall.php ' . $_SERVER['SERVER_NAME']);
+
+		$safe = 'php oninstall.php ' . escapeshellarg(explode(':', $_SERVER['HTTP_HOST'])[0]);
+		// ok: go-shell-from-request
+		exec($safe, $output, $ret);
+		// Set by the server, not by the client
+		// ok: go-shell-from-request
+		exec('ls ' . $_SERVER['DOCUMENT_ROOT']);
 	}
 
 	public function paths($params)
@@ -341,6 +364,43 @@ class EntityFromParamsTest extends \go\core\jmap\EntityController
 		$user = User::findById($params['userId']);
 	}
 
+	public function lookAlikeAddress($email)
+	{
+		// ruleid: go-user-by-email-without-exact-match
+		$user = User::find()->where(['email' => $email])->single();
+		// ruleid: go-user-by-email-without-exact-match
+		$user = User::find(['id'])->where('email', '=', $email)->single();
+		// ok: go-user-by-email-without-exact-match
+		$contact = Contact::find()->where(['email' => $email])->single();
+		// ok: go-user-by-email-without-exact-match
+		$user = User::find()->where(['id' => $email])->single();
+	}
+
+	public function lookAlikeRecoveryAddress($email)
+	{
+		// ruleid: go-user-by-email-without-exact-match
+		User::find()->where(['username' => $email])->orWhere(['recoveryEmail' => $email])->single()->sendRecoveryMail($email);
+	}
+
+	public function lookAlikeAddressInSteps($username, $email)
+	{
+		$query = User::find(['id'])->where(['username' => $username]);
+		if (!empty($email)) {
+			// ruleid: go-user-by-email-without-exact-match
+			$query->orWhere(['email' => $email]);
+		}
+		return $query->single();
+	}
+
+	public function exactAddress($email)
+	{
+		// ok: go-user-by-email-without-exact-match
+		$user = User::find()->where(['email' => $email])->single();
+		if (!$user || !Util::isSameAddress($user->email, $email)) {
+			throw new Forbidden();
+		}
+	}
+
 	public static function onTaskDelete(\go\core\orm\Query $query)
 	{
 		// ruleid: go-delete-query-single
@@ -359,5 +419,116 @@ class EntityFromParamsTest extends \go\core\jmap\EntityController
 		// ok: go-delete-query-single
 		foreach (Task::find()->mergeWith(clone $query) as $task) {
 		}
+	}
+}
+
+
+// Stored XSS: the tree shows the text of a node as HTML
+class XssTreeTest extends \GO\Base\Controller\AbstractController
+{
+	protected function actionTree($params)
+	{
+		$folder = \GO\Files\Model\Folder::model()->findByPk(1);
+
+		// ruleid: go-xss-tree-node-text
+		$node = array(
+			'text' => $folder->name,
+			'id' => $folder->id
+		);
+
+		// ruleid: go-xss-tree-node-text
+		$node = ['id' => $folder->id, 'text' => $folder->name, 'leaf' => true];
+
+		// ruleid: go-xss-tree-node-text
+		$node['text'] = $folder->name;
+
+		// ok: go-xss-tree-node-text
+		$node = ['id' => $folder->id, 'text' => htmlspecialchars($folder->name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')];
+
+		// ok: go-xss-tree-node-text
+		$node['text'] = \GO::t("Shared", "files");
+
+		// ok: go-xss-tree-node-text
+		$column = new \GO\Base\Util\PdfTableColumn(array('text' => $folder->name));
+
+		return $node;
+	}
+
+	protected function formatColumns(\GO\Base\Data\ColumnModel $columnModel)
+	{
+		// ruleid: go-xss-format-column-closure
+		$columnModel->formatColumn('comments', function($model) { return $model->comments; });
+
+		// ruleid: go-xss-format-column-closure
+		$columnModel->formatColumn('user', function($model) { return $model->user->name; });
+
+		// ok: go-xss-format-column-closure
+		$columnModel->formatColumn('comments', function($model) { return \GO\Base\Util\StringHelper::encodeHtml($model->comments); });
+
+		// ok: go-xss-format-column-closure
+		$columnModel->formatColumn('comments', '$model->comments');
+	}
+}
+
+class OwnedThing extends \go\core\acl\model\AclOwnerEntity
+{
+	protected $ownerId;
+	protected $userId;
+	protected $color;
+
+	// ruleid: go-ownership-setter
+	public function setOwnerId($id)
+	{
+		$this->ownerId = $id;
+	}
+
+	// ok: go-ownership-setter
+	public function setUserId($id)
+	{
+		if (go()->getAuthState()->isAdmin()) {
+			$this->userId = $id;
+		}
+	}
+
+	// ok: go-ownership-setter
+	public function setCreatedBy($id)
+	{
+		if (!$this->hasPermissionLevel(\go\core\model\Acl::LEVEL_MANAGE)) {
+			throw new Forbidden();
+		}
+		$this->createdBy = $id;
+	}
+
+	// ok: go-ownership-setter
+	public function setColor($color)
+	{
+		$this->color = $color;
+	}
+}
+
+class AuditLog extends \go\core\jmap\EntityController
+{
+	// ruleid: go-set-on-server-entity
+	public function set($params)
+	{
+		return $this->defaultSet($params);
+	}
+}
+
+class Principal extends \go\core\jmap\EntityController
+{
+	// ok: go-set-on-server-entity
+	public function set($params)
+	{
+		throw new Forbidden();
+	}
+}
+
+class Note extends \go\core\jmap\EntityController
+{
+	// ok: go-set-on-server-entity
+	public function set($params)
+	{
+		return $this->defaultSet($params);
 	}
 }

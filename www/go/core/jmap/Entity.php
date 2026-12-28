@@ -86,12 +86,34 @@ abstract class Entity  extends OrmEntity {
 					$modified[$k][0][$sub] = $mod[0];
 					$modified[$k][1][$sub] = $mod[1];
 				}
+				$modified[$k] = self::maskPrivateProperties($modified[$k], $changed[0]::privateProperties());
+			} else if (isset($changed[1]) && $changed[1] instanceof Property && !empty($changed[1]::privateProperties())) {
+				$modified[$k] = self::maskPrivateProperties([$changed[0] ?? null, $changed[1]->toArray()], $changed[1]::privateProperties());
 			}
 		}
 
 		return $modified;
 	}
 
+
+	/**
+	 * Hide the values of private properties in the history, because everybody who may read the item can read it
+	 *
+	 * @param array $change The new and the old values, by property name
+	 * @param string[] $names
+	 * @return array
+	 */
+	private static function maskPrivateProperties(array $change, array $names): array
+	{
+		foreach ($change as $i => $values) {
+			foreach ($names as $name) {
+				if (isset($values[$name])) {
+					$change[$i][$name] = 'MASKED';
+				}
+			}
+		}
+		return $change;
+	}
 
 	/**
 	 * Get the current state of this entity
@@ -268,6 +290,15 @@ abstract class Entity  extends OrmEntity {
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * Clients can't set the files folder. It gets the permissions of the entity and is deleted with it, so with the ID of
+	 * another folder a user would get access to that folder, or delete it.
+	 */
+	public static function readOnlyProps(): array
+	{
+		return array_merge(parent::readOnlyProps(), ['filesFolderId']);
 	}
 
 	/**
@@ -798,10 +829,17 @@ abstract class Entity  extends OrmEntity {
    */
 	public static function getUserProperties(): array
 	{
+		$mapping = static::getMapping();
 		$p = [];
-		foreach(static::getMapping()->getTables() as $table) {
+		foreach($mapping->getTables() as $table) {
 			if($table->isUserTable) {
-				$p = array_merge($p, $table->getColumnNames());
+				foreach($table->getColumnNames() as $name) {
+					// The user table can have a column that isn't mapped and has the name of a shared property
+					$column = $mapping->getColumn($name);
+					if(!$column || $column->table === $table) {
+						$p[] = $name;
+					}
+				}
 			}
 		}
 		

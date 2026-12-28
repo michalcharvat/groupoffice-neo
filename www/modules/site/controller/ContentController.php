@@ -107,11 +107,19 @@ class ContentController extends \GO\Base\Controller\AbstractJsonController {
 			$model->save();
 			echo $this->renderSubmit($model);
 		}  else {
-			$remoteComboFields = array();
-		
-			echo $this->renderForm($model, $remoteComboFields, array(
-					'baseslug'=>$model->baseslug, 
-					'parentslug'=>$model->parentslug));
+			$slugs = array('baseslug' => $model->baseslug, 'parentslug' => $model->parentslug);
+
+			if(!$model->checkSitePermission(Acl::WRITE_PERMISSION)) {
+				// renderForm() needs write permission, but neo shows the content read only to users who may read the site
+				echo $this->renderJson(array('success' => true, 'data' => array_merge($model->getAttributes(), $slugs, array(
+					'permission_level' => Acl::READ_PERMISSION,
+					'write_permission' => false,
+					'customFields' => $model->getCustomFields()
+				))));
+				return;
+			}
+
+			echo $this->renderForm($model, array(), $slugs);
 		}
 	}
 	
@@ -186,6 +194,8 @@ class ContentController extends \GO\Base\Controller\AbstractJsonController {
 		if(!$model)
 			Throw new \Exception('No content item found with the following id: '.$id);
 
+		$model->requireSitePermission(\GO\Base\Model\Acl::READ_PERMISSION);
+
 		return $model;
 	}
 	
@@ -220,8 +230,9 @@ class ContentController extends \GO\Base\Controller\AbstractJsonController {
 					$response = $site->loadContentNodes();
 				} else {
 					$parentNode = \GO\Site\Model\Content::model()->findByPk($parentId);
-					if($parentNode && (string) $parentNode->site_id === (string) $site->id)
+					if($parentNode && (string) $parentNode->site_id === (string) $site->id) {
 						$response = $parentNode->getChildrenTree();
+					}
 				}
 				break;
 //			case 'news':
