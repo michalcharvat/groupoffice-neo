@@ -16,6 +16,8 @@ describe('wait dialog, text window, password prompt', () => {
 // the dialogs Neo.create() made during a test, by className
 const create = Neo.create;
 let created;
+// no DOM in the tests: neo syncs the mask when a modal dialog goes
+Neo.main.DomAccess.syncModalMask ??= () => Promise.resolve();
 beforeEach(() => {
     created = [];
     Neo.create = (...args) => {
@@ -140,11 +142,12 @@ describe('GO.WaitDialog', () => {
         let calls = 0;
         Neo.config.unitTestMode = false;
         try {
-            const p = WaitDialog.run({appName: 'test', windowId: 3}, async () => calls++);
-            await assert.rejects(WaitDialog.run({appName: 'test', windowId: 3}, async () => calls++), /already running/);
+            const first  = assert.rejects(WaitDialog.run({appName: 'test', windowId: 3}, async () => calls++), /closed before/),
+                  second = assert.rejects(WaitDialog.run({appName: 'test', windowId: 3}, async () => calls++), /already running/);
             assert.equal(created.filter(c => c.className === 'GO.WaitDialog').length, 1);
+            // in the same tick: it mounts in the next one
             last('GO.WaitDialog').destroy();
-            await assert.rejects(p, /closed before/)
+            await Promise.all([first, second])
         } finally {
             Neo.config.unitTestMode = true
         }

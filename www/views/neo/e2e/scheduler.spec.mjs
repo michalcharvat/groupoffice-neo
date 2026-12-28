@@ -52,21 +52,27 @@ test('scheduler: a bar click reports its record, an empty track the row and date
 	await expect(output).toHaveText(/^slotClick: Bosun (?!Invalid).*2026/)
 });
 
-test('scheduler: read-only bars stay put with the arrow keys; editable ones move', async ({neuralLink, page}) => {
+test('scheduler: read-only bars stay put with Ctrl + arrow keys; editable ones move', async ({neuralLink, page}) => {
 	const {bar, output} = await openDemo(page, neuralLink),
 		  ann = bar('Ann Berg'),
 		  x0  = (await ann.boundingBox()).x;
 
 	await ann.focus();
-	await page.keyboard.press('ArrowRight');
+	await page.keyboard.press('Control+ArrowRight');
 	await page.waitForTimeout(300);
 	expect((await ann.boundingBox()).x, 'read-only: the bar stays').toBe(x0);
 
 	await page.getByRole('button', {name: 'Toggle readOnly'}).click();
 	await expect(output).toHaveText('readOnly: false');
 
+	// an arrow alone moves the focus, not the bar
 	await ann.focus();
 	await page.keyboard.press('ArrowRight');
+	await page.waitForTimeout(300);
+	expect((await ann.boundingBox()).x, 'an arrow without Ctrl: the bar stays').toBe(x0);
+
+	await ann.focus();
+	await page.keyboard.press('Control+ArrowRight');
 	await expect.poll(async () => (await ann.boundingBox()).x, 'editable: the bar moves right').toBeGreaterThan(x0)
 });
 
@@ -155,7 +161,7 @@ test('scheduler: a refused bar has no handles and stays; a bar is not dropped on
 	await expect(output).not.toHaveText(/eventChange/);
 
 	await li.focus();
-	await page.keyboard.press('ArrowRight');
+	await page.keyboard.press('Control+ArrowRight');
 	await page.waitForTimeout(500);
 	expect(await place(li), 'refused key: the bar stays').toEqual(liPlace);
 	await expect(output).not.toHaveText(/eventChange/);

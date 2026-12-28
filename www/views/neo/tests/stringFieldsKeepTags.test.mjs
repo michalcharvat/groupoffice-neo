@@ -38,7 +38,7 @@ describe('String fields keep their value (stringFieldsKeepTags)', () => {
         assert.equal(store.get('1').name, RAW);
         assert.equal(store.get('1').n, '5');
         store.get('1').set({n: 0});
-        assert.equal(store.get('1').n, 0);
+        assert.equal(store.get('1').n, '0');
         assert.equal(store.get('2').name, XSS);
 
         store.get('1').set({name: 'a <b> c'});

@@ -731,6 +731,15 @@ class Gantt extends NeoGantt {
     }
 
     /**
+     * @summary No keyboard moves (Ctrl + arrows) of a task the user may not edit.
+     * @param {Neo.data.Model} record
+     * @returns {Boolean}
+     */
+    canKeyboardStep(record) {
+        return super.canKeyboardStep(record) && this.isTaskEditable(record)
+    }
+
+    /**
      * @summary Double click or Enter on a bar: fires taskOpen with the source record instead of neo's editor.
      * @param {String|Number|Neo.data.Model} taskIdOrRecord
      * @param {String|null} barId

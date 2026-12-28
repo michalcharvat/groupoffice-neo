@@ -35,11 +35,6 @@ class DayList extends PhoneList {
          */
         baseCls: ['go-phone-list', 'neo-list', 'neo-buffered-list', 'go-cal-day-list'],
         /**
-         * Its own store: destroyed with the list
-         * @member {Boolean} autoDestroyStore=true
-         */
-        autoDestroyStore: true,
-        /**
          * @member {Object} itemConfig={module: ScheduleTile}
          */
         itemConfig: {module: ScheduleTile}

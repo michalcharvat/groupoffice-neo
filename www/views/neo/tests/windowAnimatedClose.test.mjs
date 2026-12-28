@@ -52,7 +52,7 @@ describe('GO.Window animated close', () => {
         assert.deepEqual([state.closes, state.destroys], [1, 1])
     });
 
-    it('a missing animation target still ends in destroy(), with one close event', async () => {
+    it('closed while it opens, with a missing animation target: still ends in destroy(), with one close event', async () => {
         const state = create(Promise.resolve([{height: 1, left: 0, top: 0, width: 1}, null])), {win} = state;
 
         win.close();

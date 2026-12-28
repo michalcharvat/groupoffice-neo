@@ -117,11 +117,6 @@ class PhoneList extends Buffered {
          */
         baseCls: ['go-phone-list', 'neo-list', 'neo-buffered-list'],
         /**
-         * The grid shares its store; the list must not destroy it
-         * @member {Boolean} autoDestroyStore=false
-         */
-        autoDestroyStore: false,
-        /**
          * px of dp(1), from the grid (its theme density)
          * @member {Number} dp_=.864
          * @reactive
@@ -364,20 +359,12 @@ class PhoneList extends Buffered {
     }
 
     /**
-     * @summary Lets go of the old store: neo's list/Base binds the new one but never unbinds the old one, which
-     * (not destroyed here, autoDestroyStore false) would keep rebuilding the list.
+     * @summary The sections follow the store.
      * @param {Neo.data.Store|null} value
      * @param {Neo.data.Store|null} oldValue
      * @protected
      */
     afterSetStore(value, oldValue) {
-        oldValue && !oldValue.isDestroyed && oldValue !== value && oldValue.un({
-            filter      : 'onStoreFilter',
-            load        : 'onStoreLoad',
-            recordChange: 'onStoreRecordChange',
-            sort        : 'onStoreSort',
-            scope       : this
-        });
         this.updateSections();
         super.afterSetStore(value, oldValue)
     }

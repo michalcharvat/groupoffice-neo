@@ -270,18 +270,18 @@ describe('GO.scheduler.Scheduler', () => {
             scheduler.growRange = false;
         });
 
-        it('does not move a read-only bar with the arrow keys', () => {
+        it('does not move a read-only bar with Ctrl + arrow keys', () => {
             const event = scheduler.eventStore.get('7'),
                   start = +event.startDate,
-                  path  = [{cls: ['neo-timeline-bar'], data: {eventId: '7'}}];
+                  path  = [{cls: ['neo-timeline-bar'], data: {eventId: '7', keyboardStep: 'true'}}];
 
-            scheduler.onBarKeyDown({key: 'ArrowRight', path});
-            scheduler.onBarKeyDown({key: 'ArrowLeft', shiftKey: true, path});
+            scheduler.onBarKeyDown({key: 'ArrowRight', ctrlKey: true, path});
+            scheduler.onBarKeyDown({key: 'ArrowLeft', ctrlKey: true, shiftKey: true, path});
             assert.equal(+scheduler.eventStore.get('7').startDate, start);
 
             // the guard is what stops it: an editable scheduler moves the same bar
             scheduler.readOnly = false;
-            scheduler.onBarKeyDown({key: 'ArrowRight', path});
+            scheduler.onBarKeyDown({key: 'ArrowRight', ctrlKey: true, path});
             assert.notEqual(+scheduler.eventStore.get('7').startDate, start);
             scheduler.readOnly = true;
         });
@@ -294,8 +294,8 @@ describe('GO.scheduler.Scheduler', () => {
         const at   = text => new Date(text),
               ISO  = date => new Date(date).toISOString().slice(0, 16),
               span = id => [ISO(scheduler.eventStore.get(id).startDate), ISO(scheduler.eventStore.get(id).endDate)],
-              path = id => [{cls: ['neo-timeline-bar'], data: {eventId: id}}],
-              key  = (id, key, shiftKey=false) => scheduler.onBarKeyDown({key, shiftKey, path: path(id)}),
+              path = id => [{cls: ['neo-timeline-bar'], data: {eventId: id, keyboardStep: 'true'}}],
+              key  = (id, key, shiftKey=false) => scheduler.onBarKeyDown({key, ctrlKey: key.startsWith('Arrow'), shiftKey, path: path(id)}),
               // what neo's drag zone commits on a drop
               drop = (id, startDate, endDate, resizeEdge=null, more={}) => scheduler.commitTimelineEdit(scheduler.eventStore.get(id),
                   {startDate: at(startDate), endDate: at(endDate), ...more}, {resizeEdge, source: resizeEdge ? 'resize' : 'drag'}),
@@ -385,7 +385,7 @@ describe('GO.scheduler.Scheduler', () => {
             assert.equal(bar('autumn').title, 'Cid!')
         });
 
-        it('keeps whole days whole over a DST change: drag, resize and arrow keys', () => {
+        it('keeps whole days whole over a DST change: drag, resize and Ctrl + arrow keys', () => {
             // neo's drop keeps the hours: two days onto 28 - 29 March end at 01:00
             assert.ok(drop('spring', '2026-03-27T23:00:00Z', '2026-03-29T23:00:00Z'));
             assert.deepEqual(span('spring'), ['2026-03-27T23:00', '2026-03-29T22:00']);
@@ -394,7 +394,7 @@ describe('GO.scheduler.Scheduler', () => {
             assert.deepEqual(span('short'), ['2026-03-29T22:00', '2026-03-30T22:00']);
             key('short', 'ArrowLeft');
             assert.deepEqual(span('short'), ['2026-03-28T23:00', '2026-03-29T22:00']);
-            // Shift + arrow: a day longer, a day shorter, never below one day
+            // Ctrl + Shift + arrow: a day longer, a day shorter, never below one day
             key('short', 'ArrowRight', true);
             assert.deepEqual(span('short'), ['2026-03-28T23:00', '2026-03-30T22:00']);
             key('short', 'ArrowLeft', true);

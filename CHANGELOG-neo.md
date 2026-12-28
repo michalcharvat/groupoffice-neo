@@ -1,4 +1,5 @@
 - Core: includes GroupOffice 26.0.73 with its security fixes, see CHANGELOG.md
+- Core: neo.mjs updated to 14.3.0. In a scheduler or Gantt chart the arrow keys now move between the bars, Ctrl + Left or Right moves the focused bar and Ctrl + Shift + Left or Right makes it longer or shorter, when the bar can be edited
 - Two factor authentication: in the new web client enabling or disabling it in My account no longer asks whether to load changes made by someone else
 - Address book: in the new web client a link of a contact saved with a space in front of it opens again
 - Core: in the new web client a module can use the resource scheduler for editing: it decides per bar whether it can be dragged and resized, can keep bars on their own row and give them a tooltip, and opens its own dialog by click or Enter; bars of whole days stay whole days across the change to and from summer time
