@@ -58,7 +58,7 @@ class JsonResponseTest extends TestCase
 
 		ob_start();
 		try {
-			require \GO::config()->root_path . 'views/Extjs3/Default.php';
+			require \GO::config()->root_path . 'go/base/view/templates/Default.php';
 		} finally {
 			$output = ob_get_clean();
 		}

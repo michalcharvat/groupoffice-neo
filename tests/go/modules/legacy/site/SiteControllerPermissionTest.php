@@ -279,7 +279,7 @@ class SiteControllerPermissionTest extends TestCase
 		$this->runAction(new ContentController(), 'actionCreate', [['site_id' => self::$site->id, 'parent_id' => self::$content->id, 'isNew' => 0, 'id' => self::$otherContent->id, 'title' => 'Hijacked', 'baseslug' => 'hijacked']], self::$writer, true);
 		$this->assertSame('Other', $this->contentTitle(self::$otherContent->id));
 
-		$_POST = ['isNew' => 0, 'id' => self::$otherMenu->id, 'site_id' => self::$site->id, 'label' => 'Hijacked'];
+		$_POST = ['isNew' => 0, 'id' => self::$otherMenu->id, 'site_id' => self::$site->id, 'label' => 'Hijacked', 'menu_slug' => 'hijacked'];
 		try {
 			$this->runAction(new MenuController(), 'actionCreate', [self::$site->id], self::$writer, true);
 		} finally {
