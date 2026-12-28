@@ -129,9 +129,9 @@ class TemplatePickerDialog extends Window {
             // the default of the current From account (the server's `checked` is of the account at load)
             selected = String(me.composer.defaultTemplateId());
 
-        // only the name comes HTML encoded (formatEmailSelectionRecord), the group name is raw
+        // the names come HTML encoded (formatEmailSelectionRecord)
         me.getReference('grid').store.data = me.composer.templates
-            .map(tpl => ({...tpl, name: unescapeHtml(tpl.name), group_name: tpl.group_name || '', isDefault: String(tpl.template_id) === selected}))
+            .map(tpl => ({...tpl, name: unescapeHtml(tpl.name), group_name: unescapeHtml(tpl.group_name), isDefault: String(tpl.template_id) === selected}))
             .filter(tpl => !query || `${tpl.name} ${tpl.group_name}`.toLowerCase().includes(query))
             .sort((a, b) =>
                 (a.template_id === 0 ? -1 : b.template_id === 0 ? 1 : 0) ||

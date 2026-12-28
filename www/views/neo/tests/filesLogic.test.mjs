@@ -45,7 +45,7 @@ describe('files: names, icons and tree nodes', () => {
         assert.equal(util.fileIcon({extension: 'xyz'}), 'description')
     });
 
-    it('tree nodes: folders decoded with their state, files as f:<id> with raw names, not draggable', () => {
+    it('tree nodes: folders decoded with their state, files as f:<id> with decoded names, not draggable', () => {
         const [folder] = [util.toTreeNode({id: 3, text: 'A &amp; B', iconCls: 'ic-home', expanded: true, readonly: 1, draggable: true,
             children: [{id: 3, leaf: true, text: 'x &amp; y.txt', extension: 'txt', path: 'p/x', size: 4}]})];
 
@@ -54,7 +54,7 @@ describe('files: names, icons and tree nodes', () => {
         assert.equal(folder.icon, 'home');
         assert.equal(folder.expanded, true);
         assert.equal(folder.readonly, true);
-        assert.deepEqual(folder.children[0], {id: 'f:3', fileId: '3', text: 'x &amp; y.txt', icon: 'article', children: [],
+        assert.deepEqual(folder.children[0], {id: 'f:3', fileId: '3', text: 'x & y.txt', icon: 'article', children: [],
             check: false, path: 'p/x', size: 4, extension: 'txt', draggable: false});
         assert.equal(util.toTreeNode({id: 4, text: 'empty', expanded: true, children: []}).expanded, false, 'no children: collapsed');
         assert.equal(util.treeIcon('ic-unknown'), 'folder')

@@ -90,7 +90,7 @@ export function renderName(contact) {
  * @returns {String}
  */
 export function transformUrl(url, type) {
-    url = String(url || '');
+    url = String(url || '').trim();
 
     if (/^https?:\/\//i.test(url)) {
         return url

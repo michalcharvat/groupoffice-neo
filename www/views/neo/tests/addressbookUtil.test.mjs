@@ -52,7 +52,8 @@ describe('addressbook util', () => {
         assert.equal(transformUrl('jan', 'linkedin'), 'https://linkedin.com/in/jan');
         assert.equal(transformUrl('jan', 'instagram'), 'https://www.instagram.com/jan');
         assert.equal(transformUrl('example.com', 'homepage'), 'http://example.com');
-        assert.equal(transformUrl('HTTPS://example.com/x', 'twitter'), 'HTTPS://example.com/x')
+        assert.equal(transformUrl('HTTPS://example.com/x', 'twitter'), 'HTTPS://example.com/x');
+        assert.equal(transformUrl(' https://example.com/x ', 'homepage'), 'https://example.com/x')
     });
 
     it('indexChar(): the upper case first letter without its accent', () => {

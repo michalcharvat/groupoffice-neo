@@ -1,3 +1,5 @@
+- Core: includes GroupOffice 26.0.73 with its security fixes, see CHANGELOG.md
+- Address book: in the new web client a link of a contact saved with a space in front of it opens again
 - Core: in the new web client a module can use the resource scheduler for editing: it decides per bar whether it can be dragged and resized, can keep bars on their own row and give them a tooltip, and opens its own dialog by click or Enter; bars of whole days stay whole days across the change to and from summer time
 - Address book: Security: SQL injection fixed in the filter that looks for duplicate contacts. Any logged-in user could use it to read data from the whole database, also without access to the address book
 - Core: in the new web client reminders that have expired, e.g. of an event that is over, are no longer shown after login, and a shown one goes away when it expires

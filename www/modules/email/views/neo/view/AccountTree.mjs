@@ -159,7 +159,7 @@ class AccountTree extends TreePanel {
 
         (me.passwordAsked ??= new Set()).add(node.accountId);
 
-        if (await promptImapPassword(me, node.accountId, node.data?.text || node.text) && !me.isDestroyed) {
+        if (await promptImapPassword(me, node.accountId, node.text) && !me.isDestroyed) {
             me.passwordAsked.delete(node.accountId);
             me.reload().catch(e => console.error('AccountTree', e))
         }
