@@ -102,6 +102,33 @@ class MultifileControllerTest extends TestCase
 		$this->assertSame([(int) $this->file->id], $this->store('writer'));
 	}
 
+	public function testReaderCannotAddOwnFile(): void
+	{
+		$this->actAs($this->users['reader']->id);
+		$folder = Folder::model()->findHomeFolder(\GO\Base\Model\User::model()->findByPk($this->users['reader']->id));
+		file_put_contents($folder->fsFolder->path() . '/own.txt', 'own');
+		$file = $folder->addFile('own.txt');
+		$this->assertTrue($file->checkPermissionLevel(\GO\Base\Model\Acl::READ_PERMISSION));
+		$this->actAs(\go\core\model\User::ID_SUPER_ADMIN);
+
+		try {
+			foreach ([
+				['Store', $this->params() + ['addFileStorageFilesById' => json_encode([$file->id])]],
+				['Add', $this->params() + ['file_id' => $file->id]],
+			] as [$action, $params]) {
+				try {
+					$this->runAction('reader', MultifileController::class, $action, $params);
+					$this->fail('A reader added a file with ' . $action);
+				} catch (AccessDenied $e) {
+				}
+			}
+			$this->assertSame([(int) $this->file->id], $this->store('writer'));
+			$this->assertFalse(\GO\Site\Model\MultifileFile::model()->findByPk($this->params() + ['file_id' => $file->id]));
+		} finally {
+			$folder->delete(true);
+		}
+	}
+
 	public function testWriterCanAddAndDelete(): void
 	{
 		$this->assertSame([(int) $this->file->id], $this->store('writer', $this->params(1) + ['addFileStorageFilesById' => json_encode([$this->file->id])]));
