@@ -41,9 +41,11 @@ export function isEnforced(user, settings) {
  * @param {Boolean} [opts.closable=true] false: cancelling the prompt asks again
  * @param {Neo.component.Base} [opts.mask] masked "Loading..." while a request runs (ExtJS requestSecret()), not while
  * the password prompt is open
+ * @param {Neo.component.Base} [opts.origin=opts.mask] the component that saves: a dialog around it (My account) takes the
+ * change without asking whether someone else made it
  * @returns {Promise<Object|null>} the updated properties the server returns, null when cancelled
  */
-export async function saveWithPassword({appName, windowId, userId, data, title, message, askFirst = false, closable = true, mask = null}) {
+export async function saveWithPassword({appName, windowId, userId, data, title, message, askFirst = false, closable = true, mask = null, origin = mask}) {
     let password = null,
         ask      = askFirst,
         wrong    = false;
@@ -70,7 +72,7 @@ export async function saveWithPassword({appName, windowId, userId, data, title, 
         mask && !mask.isDestroyed && (mask.isLoading = t('Loading...'));
 
         try {
-            response = await client.call('User/set', {update: {[userId]: update}})
+            response = await client.call('User/set', {update: {[userId]: update}}, {origin})
         } catch (e) {
             // a missing or wrong password of an OTP secret fails the whole call (OtpAuthenticator throws Forbidden):
             // ask (again), as ExtJS otp.enable() does after any failure. Administrators skip the password check, so

@@ -97,6 +97,9 @@ class OtpSettingsPanel extends Container {
         }
     }
 
+    /**
+     * @summary Disables OTP right away, after the current password was asked.
+     */
     async onDisable() {
         let me   = this,
             self = String(me.user.id) === String(client.user?.id);
@@ -107,6 +110,7 @@ class OtpSettingsPanel extends Container {
                 windowId: me.windowId,
                 userId  : me.user.id,
                 data    : {otp: null},
+                origin  : me,
                 title   : t('Disable OTP Authenticator'),
                 message : sentences(t('When disabling OTP Authenticator this step will be removed from the login process.'),
                           t('Provide your current password to disable OTP Authenticator.')),

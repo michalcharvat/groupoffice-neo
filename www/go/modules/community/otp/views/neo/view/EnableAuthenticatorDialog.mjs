@@ -174,6 +174,9 @@ class EnableAuthenticatorDialog extends Window {
         button.disabled = false
     }
 
+    /**
+     * @summary Enables OTP with the typed code, asks for the current password when the server wants it.
+     */
     async onSave() {
         let me     = this,
             field  = me.getReference('verify'),
@@ -195,7 +198,8 @@ class EnableAuthenticatorDialog extends Window {
                 userId  : me.userId,
                 data    : {otp: {secret: me.secret, verify: code}},
                 title   : t('Enable OTP Authenticator'),
-                message : t('Provide your current password before you can enable OTP Authenticator.')
+                message : t('Provide your current password before you can enable OTP Authenticator.'),
+                origin  : me.mask
             });
 
             // the password prompt was cancelled: not enabled, the dialog stays
