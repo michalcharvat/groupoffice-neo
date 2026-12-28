@@ -49,6 +49,9 @@ class Wopi extends Controller
 
     $this->token = $token;
 
+    // The token is only for this file. No session, or the holder of the token would get a session of the user.
+    \GO\Base\Session::disableForRequest();
+
     $s = new TemporaryState();
     $s->setUserId($token->userId);
     go()->setAuthState($s);
@@ -293,11 +296,12 @@ class Wopi extends Controller
   /**
    * Lock the file (WOPI Lock)
    *
-   * @apiPermission A WOPI access token for this file (authenticate() and findFile()) and read permission on the file (File::findByPk()).
+   * @apiPermission A WOPI access token for this file (authenticate() and findFile()), and write permission on the file and on the WOPI service (requireWrite()). A lock keeps others from changing the file, so a reader may not set or remove one.
    */
   public function lock($fileId)
   {
 		$file = $this->findFile($fileId);
+    $this->requireWrite($file);
 
     $oldLockId = Request::get()->getHeader("X-WOPI-OldLock");
 
@@ -386,12 +390,13 @@ class Wopi extends Controller
   /**
    * Refresh the lock of the file (WOPI RefreshLock)
    *
-   * @apiPermission A WOPI access token for this file (authenticate() and findFile()) and read permission on the file (File::findByPk()).
+   * @apiPermission A WOPI access token for this file (authenticate() and findFile()), and write permission on the file and on the WOPI service (requireWrite()). A lock keeps others from changing the file, so a reader may not set or remove one.
    */
   public function refreshLock($fileId)
   {
 		go()->debug("WOPI: refreshLock($fileId)");
     $file = $this->findFile($fileId);
+    $this->requireWrite($file);
     $id = Request::get()->getHeader("X-WOPI-Lock");
     go()->debug($id);
 
@@ -407,11 +412,12 @@ class Wopi extends Controller
   /**
    * Unlock the file (WOPI Unlock)
    *
-   * @apiPermission A WOPI access token for this file (authenticate() and findFile()) and read permission on the file (File::findByPk()).
+   * @apiPermission A WOPI access token for this file (authenticate() and findFile()), and write permission on the file and on the WOPI service (requireWrite()). A lock keeps others from changing the file, so a reader may not set or remove one.
    */
   public function unlock($fileId)
   { 
     $file = $this->findFile($fileId);
+    $this->requireWrite($file);
     $id = Request::get()->getHeader("X-WOPI-Lock");
 
 

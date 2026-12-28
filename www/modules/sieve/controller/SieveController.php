@@ -12,14 +12,26 @@ class SieveController extends \GO\Base\Controller\AbstractModelController{
 		parent::__construct();
 	}
 	
-	private function _sieveConnect($accountId) {		
+	/**
+	 * Filters and the out of office reply are part of the account settings, so they need manage permission
+	 *
+	 * @throws \GO\Base\Exception\AccessDenied
+	 * @throws \GO\Base\Exception\NotFound
+	 */
+	private function _findAccount($accountId): \GO\Email\Model\Account
+	{
 		$accountModel = \GO\Email\Model\Account::model()->findByPk($accountId);
 		if (empty($accountModel)) {
 			throw new \GO\Base\Exception\NotFound();
 		}
 
-		// Filters and the out of office reply are part of the account settings
 		$accountModel->requirePermissionLevel(\GO\Base\Model\Acl::MANAGE_PERMISSION);
+
+		return $accountModel;
+	}
+
+	private function _sieveConnect($accountId) {		
+		$accountModel = $this->_findAccount($accountId);
 
 		if (!empty($accountModel))
 		$connectResponse = $this->_sieve->connect(
@@ -51,7 +63,6 @@ class SieveController extends \GO\Base\Controller\AbstractModelController{
 
 			go()->debug($e);
 
-			// only the message: the trace shows file paths and arguments
 			$error = $e->getMessage();
 		}
 		$extensions = array();
@@ -293,14 +304,8 @@ class SieveController extends \GO\Base\Controller\AbstractModelController{
 	}
 	
 	protected function actionAccountAliases($params) {
-		$accountModel = \GO\Email\Model\Account::model()->findByPk($params['account_id']);
-		if (!$accountModel) {
-			throw new \GO\Base\Exception\NotFound();
-		}
-		// the aliases fill the addresses of the out of office reply, which only users who manage the account may change
-		$accountModel->requirePermissionLevel(\GO\Base\Model\Acl::MANAGE_PERMISSION);
-
 		$response = array();
+		$this->_findAccount($params['account_id']);
 		$aliasesStmt = \GO\Email\Model\Alias::model()->findByAttribute('account_id',$params['account_id']);
 		$aliases = array();
 		while ($aliasModel = $aliasesStmt->fetch()) {

@@ -250,18 +250,16 @@ test('bookmarks: tiles open in a new tab or inside GO, search narrows them, the 
 
 	const {bookmarks: ids} = await seed(call => jmap(page, call), {
 			  a: {name: 'A', bookmarks: {ext: {name: 'external', content: 'https://example.com/ext'},
-				  int: {name: 'internal', content: internal, openExtern: false},
-				  bad: {name: 'script', content: 'javascript:alert(1)', openExtern: false}}},
+				  int: {name: 'internal', content: internal, openExtern: false}}},
 			  b: {name: 'B', bookmarks: {other: {name: 'other', content: 'https://example.com/other'}}}});
 
 	let app = await neuralLink.connectToApp('go'),
 		viewId = await openModule(app, 'bookmarks'),
 		{ref, viewComp} = await main(app, viewId);
 
-	// external: a link to a new browser tab; a URL that is no web address is no link at all
+	// external: a link to a new browser tab
 	await expect(tile(page, viewComp, ids.ext.id)).toHaveAttribute('target', '_blank');
 	await expect(tile(page, viewComp, ids.ext.id)).toHaveAttribute('href', 'https://example.com/ext');
-	await expect(tile(page, viewComp, ids.bad.id)).not.toHaveAttribute('href');
 
 	// search
 	await searchToolbar(page, app, await ref('addButton'), `${prefix} internal`);

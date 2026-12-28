@@ -1,3 +1,55 @@
+28-12-2026: 26.0.73
+- Forms: Security: A user with only read permission on a form could get the personal link of a participant and submit the form as that person. Only the participant and users with write permission on the form can get the link now
+- Newsletters: Fixed: A newsletter sent to an empty address list couldn't be opened, and newsletters created after it were not sent
+- Core: Security: We ran a security audit of the whole code base, including the business and pro modules, and fixed the problems it found. Upgrading is recommended. You don't have to change any settings, but some things work differently:
+  - Changing e-mail and PDF templates requires manage permission on the module, or in Finance on the book or business (write permission on a debtor profile). Newsletter templates can still be changed by every user of Newsletters. Check your invoice templates for changes you don't expect
+  - Moving files and folders requires create permission on the destination and delete permission on the source, also with WebDAV
+  - The password of an e-mail account must be entered again, or OAuth2 authorized again, when its host changes
+  - A login with OpenID Connect or OAuth2 is only linked to an existing account when the provider says the e-mail address is verified
+  - Changing a workflow process requires write permission on it, and action types are for administrators only
+- Core: Security: A script in an HTML custom field could get past the HTML sanitizer and run in the browser of another user who edits the item. Reported by Ugur Celik #38533
+- Core: Security: A user could read the title and first part of the text of items of other users through the e-mail of an alert (GHSA-5pgr-9834-3ppg)
+- Core: Security: Any user could rename and take over the task and calendar categories of other users and the global ones (GHSA-hq29-f9f5-c5h7)
+- Core: Security: A user could read the password hash and recovery code of other users with the template filter "dump" in an address book label, and take over the account. When you can't upgrade right away, check the web server log for requests of "Contact/labels" you don't expect (GHSA-4wfv-664w-mrmv)
+- Core: Security: A user could read items of other users with the template filter "links" in an address book label. Linking now requires read permission on both items (GHSA-g5j3-v93r-95h9)
+- Core: Security: SQL injection through the template filter "findEntity" in an address book label (GHSA-r9hf-m78f-2h7c)
+- Core: Security: A user could list and download the files of other users with the template filter "findEntity" in an address book label (GHSA-h6xw-h4g6-946h)
+- Core: Security: A user who may add items to a shared address book, notebook or other shared item could become its manager (GHSA-45rc-w86f-cm9j)
+- Core: Security: With batch edit a user with write permission could give a record the permissions or owner of another record (GHSA-46g4-cp9q-x265)
+- Files: Security: A user could take away a file of somebody else by using its ID for a file version (GHSA-2w9w-45j9-cfqm)
+- Postfixadmin: Security: Any logged in user could set the password of every mailbox and add mailboxes and aliases. Setting a password, saving a mailbox and reading the usage through this module now require the "serverclient_token" of config.php (GHSA-fqf2-3jwr-f4r5)
+- Core: Fixed login problems when GroupOffice runs on a domain and also on its subdomains, like example.com and test.example.com. Update all these installations, and log in or out once on the main domain to remove the old cookie #1671
+- Core: Fixed: An error in the system settings of one module removed "System settings" from the menu
+- Core: Fixed: An installation that stopped halfway was seen as complete. GroupOffice now refuses it, and an error in one module no longer stops the installation of the others
+- Support: Fixed: Administrators didn't have "System settings" in the menu when Support was installed without the E-mail module
+- Projects: When a user who may not see the rates of an employee adds that employee to a project, the server fills in the rates
+- Files: Fixed: Moving a folder to the trash, or to another folder under a new name, could swap or rename a folder with the same name in the destination
+- E-mail: Fixed an error when opening a message that contains an invalid character code #1669
+- E-mail: Fixed: The rest of a message was not shown after a </div> too many in the HTML #38533
+
+28-12-2026: 26.0.72
+- incomplete release.
+
+24-12-2026: 26.0.71
+- Comments: Security: Any user with access to the comments module could see that an item they have no access to has comments, how many and their ID's. The text, author and date were not visible. Only comments the user may read are found now. You don't have to change any settings. Reported by kta1kri (GHSA-7r39-pfj2-g9x7)
+- Support: Security: A customer could get the ID's of the tickets of other customers in the same support list by changing the request. Only their own tickets are found now. You don't have to change any settings
+- Billing: Security: Any user with access to the billing module could read data from the whole database, such as the invoices of other books, through the income export and the monthly invoice export. The year and month are now only accepted as numbers. You don't have to change any settings
+- Core: Security: A link starting with "go:" in the old detail panels, such as tickets, could run JavaScript in the browser of the user who clicked it. These links were not used anymore and don't run code now. You don't have to change any settings
+- Forms: the reminder was also sent to participants who had already submitted the form #38530
+- Core: Security: A user who may change an item, like a contact or a task, could give it the files folder of another item through the API, and then read or delete the files in that folder. The files folder of an item can't be set through the API anymore. No configuration is needed.
+- Core: Security: Somebody without an account could take over the account of a user, also of an administrator, with the "lost password" form. The link was sent to a look-alike of the user's address, like john@exämple.com for john@example.com, which can be a domain of somebody else. The link is now only sent to the address of the user itself. You don't have to change any settings #38532. (Reported by Zackary Loevseth)
+- Core: Security: A login with OpenID Connect or OAuth2 could be linked to an existing user whose e-mail address only differs in accents. This is now refused #38532
+- LDAP Authenticator: Security: An LDAP account could take over a user whose e-mail address only differs in accents. The account is now skipped with a message that names both addresses #38532
+- IMAP Authenticator: Security: Somebody with a mailbox on the IMAP server could log in as a user whose username only differs in accents, like jöhn@example.com as john@example.com. This is now refused #38532
+- S/MIME: Security: The public certificate of a contact could be replaced by, or a message encrypted with, the certificate of an address that only differs in accents. Each address now has its own certificate #38532
+- LDAP Authenticator: Security: The group sync could add a user to a group whose username or e-mail address only differs in accents from the LDAP member. Only an exact match becomes a member now #38532
+- Address book: Security: Any user with access to the address book could read data from the whole database, such as password hashes, through the search for duplicates. It only accepts existing fields now. Reported by Michal Charvat (GHSA-46hm-q6g5-9jv7)
+- Custom CSS: Security: Any user with access to the module could save JavaScript that runs in the browser of every user. By default only administrators have access. Saving now needs the manage permission of the module. Check these permissions if other users than administrators maintain the CSS. Reported by Michal Charvat (GHSA-p5pg-xpr3-c2p3)
+- E-mail favorites: Security: Users could get the ID's of the favorite folders of other users. Reported by Michal Charvat (GHSA-w3f9-29vj-f2x3)
+- Sieve: Security: Users could read the e-mail aliases of accounts of other users, and an error returned internal details of the server. Listing aliases now needs manage permission on the account. Reported by Michal Charvat (GHSA-pp6m-8mv7-pqm3)
+- Site: Security: Users with access to the module could read, change and delete the content and menus of every website, and visitors of a website with a search page could delete content. The permissions of the website are now checked: read to view, write to change and delete to remove content. Check the permissions of your websites if users can't edit them anymore. Reported by Michal Charvat (GHSA-q89m-ff7r-6qcf)
+- Core: Security: A user who may only read an item, like a shared e-mail account or folder, could change it by adding an internal property to the request, and a user with write permission could make themselves the owner. This applied to all modules that use the old framework. These properties are now ignored
+
 22-12-2026: 26.0.70
 - Contracts: Creating or opening a contract failed with "Cannot read properties of null (reading 'decimals')" in the browser console, because the module settings were missing
 

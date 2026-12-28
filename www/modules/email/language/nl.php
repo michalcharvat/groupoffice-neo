@@ -403,4 +403,5 @@ Instellingen -> Accounts -> Dubbelklik account -> Mappen.',
   'Unchanged' => 'Ongewijzigd',
   '{count} messages' => '{count} berichten',
   'Linked when the message is sent' => 'Wordt gekoppeld als het bericht wordt verzonden',
+  'The mail server has changed. Please enter the password again.' => 'De mailserver is gewijzigd. Voer het wachtwoord opnieuw in.',
 );

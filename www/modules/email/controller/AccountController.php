@@ -151,7 +151,9 @@ class AccountController extends \GO\Base\Controller\AbstractModelController
 		}
 
 		// $model->isNew() does not work!
-		if(isset($params['oauth2_client_id']) && !empty($params['oauth2_client_id']) && empty($params['id'])) {
+		// Changing the host removes the OAuth tokens, see Account::clearOAuthTokensForNewServer()
+		$serverChanged = array_key_exists('host', $modifiedAttributes) || array_key_exists('smtp_host', $modifiedAttributes);
+		if(!empty($params['oauth2_client_id']) && (empty($params['id']) || $serverChanged)) {
 			$response['needs_refresh_token'] = true;
 		}
 		return parent::afterSubmit($response, $model, $params, $modifiedAttributes);
@@ -311,7 +313,7 @@ class AccountController extends \GO\Base\Controller\AbstractModelController
 					$nodeId=base64_encode('account_' . $account->id);
 
 					$node = array(
-						'text' => $alias->email,
+						'text' => htmlspecialchars($alias->email, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
 						'name' => $alias->email,
 						'id' => $nodeId,
 						'isAccount'=>true,

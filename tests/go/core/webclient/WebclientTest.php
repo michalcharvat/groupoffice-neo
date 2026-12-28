@@ -200,6 +200,7 @@ class WebclientTest extends TestCase
 			// the classic client calls GO.<m>.<f>() with them
 			'script in module' => [self::external('email;alert(1)//', 'showComposer', [])],
 			'script in function' => [self::external('email', 'x(1);y', [])],
+			'function not in GO::EXTERNAL_FUNCTIONS' => [self::external('files', 'openFile', ['id' => 1])],
 			'array module' => [base64_encode(json_encode(['m' => ['email'], 'f' => 'showComposer']))],
 		];
 	}

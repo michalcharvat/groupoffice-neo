@@ -40,7 +40,7 @@ class TrashGrid extends GridPanel {
             dataField: 'deletedByUser',
             text     : t('Deleted by'),
             width    : 160,
-            renderer : ({value}) => escapeHtml(value || '')
+            renderer : ({value}) => escapeHtml(decodeEntities(value))
         }, {
             dataField: 'deletedAt',
             text     : t('Deleted at'),

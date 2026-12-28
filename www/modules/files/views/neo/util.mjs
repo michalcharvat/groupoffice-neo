@@ -66,12 +66,12 @@ export function treeIcon(iconCls) {
 export function toTreeNode(n) {
     const children = Array.isArray(n.children) ? n.children.map(c => toTreeNode(c)) : undefined;
 
-    // file nodes carry raw names and paths (_addFileNodes()), unlike the folder nodes
+    // names come HTML encoded, paths raw (_addFileNodes())
     if (n.leaf) {
         return {
             id       : 'f:' + n.id,
             fileId   : String(n.id),
-            text     : String(n.text ?? ''),
+            text     : decodeEntities(n.text),
             icon     : fileIcon(n),
             children : [],
             check    : false,
