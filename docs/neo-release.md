@@ -101,6 +101,7 @@ Not tested yet: replacing an
 installed Intermesh `groupoffice` package with `groupoffice-neo` (the old package's `prerm` runs
 dbconfig-common's remove step; the database and `/etc/groupoffice/config.php` should stay, as they
 are only removed on purge). Do that on a test VM before the first live upgrade.
-The `postinst` runs `cli.php core/System/upgrade` only on an upgrade of the same package name, so after
-replacing `groupoffice` with `groupoffice-neo` run it by hand (as www-data). The deb still declares
+The `postinst` runs `cli.php core/System/upgrade` and then `core/Neo/build` (a failed build doesn't stop the
+installation: pages load the unminified files and the first one after 10 minutes builds again) only on an upgrade of the same package name, so after
+replacing `groupoffice` with `groupoffice-neo` run both by hand (as www-data). The deb still declares
 PHP >= 8.1 like Intermesh's, although GroupOffice 26 needs 8.2.

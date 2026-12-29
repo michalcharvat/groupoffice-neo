@@ -30,5 +30,8 @@ chown www-data:www-data /var/lib/groupoffice
 if [ -z "$2" ]; then
   echo "Please finish the install in the browser";
 else
-  su -s /bin/bash -c '/usr/share/groupoffice/cli.php core/System/upgrade' www-data
+  su -s /bin/bash -c '/usr/share/groupoffice/cli.php core/System/upgrade' www-data || exit $?
+  # Spares the first page load the wait. When this fails the pages load the unminified files and
+  # build again after 10 minutes, so the package installs anyway.
+  su -s /bin/bash -c '/usr/share/groupoffice/cli.php core/Neo/build' www-data || echo "The neo client was not built: pages load the unminified files, the build is tried again after 10 minutes"
 fi

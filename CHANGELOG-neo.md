@@ -1,3 +1,4 @@
+- Debian package: an upgrade now also builds the files of the new web client, so the first user after it no longer waits for that
 - Core: includes GroupOffice 26.0.73 with its security fixes, see CHANGELOG.md
 - Core: neo.mjs updated to 14.3.0. In a scheduler or Gantt chart the arrow keys now move between the bars, Ctrl + Left or Right moves the focused bar and Ctrl + Shift + Left or Right makes it longer or shorter, when the bar can be edited
 - Two factor authentication: in the new web client enabling or disabling it in My account no longer asks whether to load changes made by someone else
